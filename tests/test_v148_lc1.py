@@ -50,7 +50,7 @@ def main():
         go(page, 390, 844)
         rows = page.evaluate("() => [...document.querySelectorAll('#credits-reader li')].map(li => [li.querySelector('strong').textContent.trim(), li.querySelector('a').getAttribute('href')])")
         names = [r[0] for r in rows]
-        check("Pot-label reader lists Tesseract, Leptonica and libtiff in that order", names == ["Tesseract engine and English data", "Leptonica", "libtiff"], rows)
+        check("Pot-label reader lists Tesseract, Leptonica and libtiff first, in that order (LG2 added more rows after them)", names[:3] == ["Tesseract engine and English data", "Leptonica", "libtiff"], rows)
         hrefs = dict(rows)
         check("the new links point at the two licence files", hrefs.get("Leptonica") == "ocr/LICENSE-leptonica.txt" and hrefs.get("libtiff") == "ocr/LICENSE-libtiff.txt", hrefs)
         base = page.url.split("#")[0].rsplit("/", 1)[0] + "/"
