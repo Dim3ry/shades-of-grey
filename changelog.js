@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v183", date: "1 Dec 2026", changes: [
+        "The privacy page now says typed Gear items can be sent in a shop link, and Credits lists more of the label reader's libraries.",
+        "Fixes and tidying."
+      ] },
       { version: "v182", date: "1 Dec 2026", changes: [
         "Several recipes and basing tips have an extra step or a clearer note, and Edit details no longer shows a grey hint line.",
         "Fixes and tidying."
