@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v182", date: "1 Dec 2026", changes: [
+        "Several recipes and basing tips have an extra step or a clearer note, and Edit details no longer shows a grey hint line.",
+        "Fixes and tidying."
+      ] },
       { version: "v181", date: "1 Dec 2026", changes: [
         "Shopping, Gear: a Brushes group in + Add gear, and you can type your own item and add it to the list.",
         "Fixes and tidying."

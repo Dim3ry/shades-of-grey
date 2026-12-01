@@ -187,8 +187,8 @@ def lint_recipe(r, R, groups):
     if r.get("group") not in [g["key"] for g in groups]:
         add("group", f"unknown group {r.get('group')!r}")
     steps = r.get("steps", [])
-    if not 3 <= len(steps) <= 4:                                                         # v32 line 150
-        add("steps", f"{len(steps)} steps (3 or 4 allowed)")
+    if not 3 <= len(steps) <= 5:                                                         # v32 line 150
+        add("steps", f"{len(steps)} steps (3 to 5 allowed)")
     if not re.fullmatch(r"[A-Za-z' -]{4,40}", r.get("name", "")):                       # v32 line 162
         add("name", f"must match [A-Za-z' -]{{4,40}}: {r.get('name')!r}")
     for field in ("name", "summary"):                                                    # v32 line 178
@@ -242,8 +242,8 @@ def lint_tip(x, R, groups):
         add("materials", f"{len(x['materials'])} materials (3 to 6 allowed)")
     if not 3 <= len(x["howto"]) <= 5:
         add("howto", f"{len(x['howto'])} how-to steps (3 to 5 allowed)")
-    if not 0 <= len(x["paintSteps"]) <= 5:
-        add("paintSteps", f"{len(x['paintSteps'])} paint steps (0 to 5 allowed)")
+    if not 0 <= len(x["paintSteps"]) <= 6:
+        add("paintSteps", f"{len(x['paintSteps'])} paint steps (0 to 6 allowed)")
     for i, m in enumerate(x["materials"], 1):                                                 # v33 line 169
         if not (0 < len(m) <= 70 and "\n" not in m and not m.endswith(".")):
             add(f"materials[{i}]", f"must be 1-70 characters, one line, no closing full stop ({len(m)}): {m!r}")

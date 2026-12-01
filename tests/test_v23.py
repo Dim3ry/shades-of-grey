@@ -359,19 +359,15 @@ def main():
                 tag = f"{appearance}-{width}"
                 open_unit(page, 2)
                 st = page.evaluate("""(sel) => { const d = document.querySelector(sel + ' details.edit-details');
-                    const s = d.querySelector('summary'), h = d.querySelector('.edit-details-hint');
-                    const r = s.getBoundingClientRect(), cs = getComputedStyle(s), hc = getComputedStyle(h);
+                    const s = d.querySelector('summary');
+                    const r = s.getBoundingClientRect(), cs = getComputedStyle(s);
                     const bg = getComputedStyle(document.querySelector(sel)).backgroundColor;
-                    return { h: r.height, l: r.left, r: r.right, vw: window.innerWidth, col: cs.color, hint: hc.color, bg,
-                             hintFits: h.getBoundingClientRect().right <= r.right + 0.5 && h.getBoundingClientRect().left >= r.left - 0.5 }; }""",
+                    return { h: r.height, l: r.left, r: r.right, vw: window.innerWidth, col: cs.color, bg }; }""",
                                  card(2))
                 check(f"{tag}: the Edit details heading is at least 44 px tall", st["h"] >= 43.5, st["h"])
                 check(f"{tag}: the heading is inside the screen", st["l"] >= 0 and st["r"] <= st["vw"] + 0.5, st)
-                check(f"{tag}: the little hint fits inside the heading row", st["hintFits"], st)
                 check(f"{tag}: heading text is easy to read (contrast 4.5 or more)", contrast(rgb(st["col"]), rgb(st["bg"])) >= 4.5,
                       (st["col"], st["bg"]))
-                check(f"{tag}: hint text is easy to read (contrast 4.5 or more)", contrast(rgb(st["hint"]), rgb(st["bg"])) >= 4.5,
-                      (st["hint"], st["bg"]))
                 check(f"{tag}: closed, nothing scrolls sideways", no_sideways(page))
                 if width == 390:
                     shot(page, f"v23-panel-closed-{appearance}-{width}.png")
