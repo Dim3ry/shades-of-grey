@@ -45,6 +45,14 @@ const WHERE_TO_BUY = {
   "foam-bushes-and-shrubs": { kind: "basing", types: ["clump foliage", "scatter foliage"] },
 };
 
+// ===== GR1: Gear groups that belong to no Guides entry (plain data) =====
+// GEAR_EXTRA_GROUPS = [{ title, types }]. Shown as their own group in Shopping > Gear > + Add gear, next to the Guides groups. Kept apart
+// from WHERE_TO_BUY on purpose: that table is one key per Guides entry (and a test fails on a key with no entry), and these are not
+// tied to any Guides text. Generic product types only: no brand names, no model names.
+const GEAR_EXTRA_GROUPS = [
+  { title: "Brushes", types: ["base brush", "layer brush", "detail brush", "drybrush", "makeup brush for drybrushing", "wash brush", "basing brush", "old brush for glue and texture"] },
+];
+
 // ===== HS2: the short safety line (plain data) =====
 // Entries that touch sprays, solvents, glue, resin, heat or dust show one quiet line under their text (Guides only, never under a
 // Mentor answer). HOBBY_SAFETY_KEYS = { entry key: kind }, kind "guide" (guides-data.js) or "basing" (basing-tips.js), the same idea as

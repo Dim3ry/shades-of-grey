@@ -93,7 +93,7 @@ def main():
         page.click("#shop-add-btn")
         check("types are grouped under a guide title", page.locator("#shop-add-slot .shop-add-group").count() >= 3)
         page.fill(".shop-add-search", "wet palette")
-        row = page.locator("#shop-add-slot .shop-add-item", has_text="Wet palette").first
+        row = page.locator("#shop-add-slot .shop-add-item:not(.shop-add-own)", has_text="Wet palette").first   # GR1: typed text now also offers its own row at the top; this check is about the listed type's row
         row.get_by_role("button", name="Add to shopping list").click()
         page.wait_for_timeout(200)
         check("Gear is added once and the tab count follows",
