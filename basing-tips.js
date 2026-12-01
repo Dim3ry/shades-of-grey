@@ -436,7 +436,7 @@ const BASING_TIPS = [
   { key: "coloured-liquid-pools", group: "cold", name: "Blood and slime pools", summary: "Glossy blood, slime or glowing ooze pooled in the hollows of a base",
     materials: ["Thick clear gloss water effect or clear resin", "Clear tinting inks or see-through paints in red, green or yellow", "Tiny glass beads or silica beads for bubbles", "A toothpick or silicone shaping tool", "Dead-looking dark grass tufts"],
     howto: [
-      "Paint the hollow first: pale for blood, dark for murky slime, bright yellow for glowing ooze.",
+      "Paint the hollow first, pale for blood, dark for murky slime and bright yellow for glowing ooze.",
       "Glaze the pool bed with ink so it looks deeper in the middle and lighter at the edges.",
       "Stir a very small drop of ink into the clear gloss and pour it in thin layers, as it shrinks while drying.",
       "While the last layer is wet, drop in a few tiny beads so they sink halfway and look like bubbles.",
