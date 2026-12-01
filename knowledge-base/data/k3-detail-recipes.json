@@ -751,12 +751,20 @@
           "note": "Dark brown with black, lined into recesses and around each detail."
         },
         {
+          "technique": "Layer",
+          "coats": 1,
+          "mix": 100,
+          "look": "a bright bronze",
+          "hex": "#c8914a",
+          "note": "Bronze again on the raised parts."
+        },
+        {
           "technique": "Edge highlight",
           "coats": 1,
           "mix": 100,
           "look": "a pale bronze",
           "hex": "#dcc49a",
-          "note": "Re-layer bronze on raised parts, then bronze and silver on the edges."
+          "note": "Bronze mixed with silver on the edges."
         }
       ]
     },
@@ -1951,12 +1959,20 @@
           "note": "Silver over gold looks brighter than a lighter gold."
         },
         {
+          "technique": "Layer",
+          "coats": 1,
+          "mix": 100,
+          "look": "a bright red",
+          "hex": "#c4213a",
+          "note": "A few scattered gems in bright colours."
+        },
+        {
           "technique": "Varnish",
           "coats": 1,
           "mix": 100,
           "look": "a clear gloss",
           "hex": "#fafafa",
-          "note": "Paint a few scattered gems in bright colours, then gloss them."
+          "note": "Gloss the gems only."
         }
       ]
     },
@@ -2052,7 +2068,15 @@
           "mix": 100,
           "look": "a deep teal green",
           "hex": "#2c5a50",
-          "note": "A few coats, then a thin wash of black in the gaps between scales."
+          "note": "A few thin coats for a deep, even base."
+        },
+        {
+          "technique": "Wash",
+          "coats": 1,
+          "mix": 40,
+          "look": "a black",
+          "hex": "#101614",
+          "note": "Thinly, into the gaps between scales."
         },
         {
           "technique": "Layer",
@@ -2132,7 +2156,7 @@
           "mix": 70,
           "look": "a black",
           "hex": "#111111",
-          "note": "All over and kept off flat plates, or use a brown shade for a warmer, dirtier grey."
+          "note": "All over, or use a brown shade for a warmer, dirtier grey."
         },
         {
           "technique": "Layer",
@@ -2532,7 +2556,15 @@
           "mix": 100,
           "look": "a gunmetal",
           "hex": "#7c8086",
-          "note": "Raised areas, then a light silver drybrush on the top edges."
+          "note": "Back onto the raised areas."
+        },
+        {
+          "technique": "Dry brush",
+          "coats": 1,
+          "mix": 100,
+          "look": "a light silver",
+          "hex": "#d6d9dc",
+          "note": "Light silver on the top edges."
         },
         {
           "technique": "Wash",
@@ -3356,7 +3388,15 @@
           "mix": 100,
           "look": "a cool blue green",
           "hex": "#3f6b5c",
-          "note": "Several thin coats, then a wash of dark green all over."
+          "note": "Several thin coats."
+        },
+        {
+          "technique": "Wash",
+          "coats": 1,
+          "mix": 50,
+          "look": "a dark green",
+          "hex": "#1f3b32",
+          "note": "All over."
         },
         {
           "technique": "Stipple",
@@ -3380,7 +3420,15 @@
           "mix": 60,
           "look": "a warm brown",
           "hex": "#7a4626",
-          "note": "Into panel lines and pits, then pale khaki on the top edges."
+          "note": "Into panel lines and pits."
+        },
+        {
+          "technique": "Edge highlight",
+          "coats": 1,
+          "mix": 100,
+          "look": "a pale khaki",
+          "hex": "#cfc699",
+          "note": "On the top edges."
         }
       ]
     },
@@ -4492,7 +4540,15 @@
           "mix": 100,
           "look": "a dusky pink",
           "hex": "#a46a76",
-          "note": "Add bone to the base for the edges and a glaze on top surfaces."
+          "note": "Add bone to the base colour for the edges."
+        },
+        {
+          "technique": "Glaze",
+          "coats": 1,
+          "mix": 30,
+          "look": "a soft plum",
+          "hex": "#6a2f4c",
+          "note": "Thinly over the top surfaces."
         },
         {
           "technique": "Edge highlight",

@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v185", date: "1 Dec 2026", changes: [
+        "Pitted green armour has a last step for the pale khaki edges.",
+        "Fixes and tidying."
+      ] },
       { version: "v184", date: "1 Dec 2026", changes: [
         "Your Palette has a Filters button like Models: show only some statuses (Owned, Running low, Empty, Wishlist, Not owned), pick a brand or change the order.",
         "Scan a pot and Paste a list now sit side by side."

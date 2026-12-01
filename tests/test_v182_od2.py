@@ -2,7 +2,7 @@
 
 1. A unit's Edit details heading has no grey hint line.
 2. A sample of changed recipes and tips show the new text (green-scales, pitted-green-armour, light-rust, sea-waves, beach-shoreline).
-3. A five step recipe (light-rust) in Colour ideas: 390, 360 and 320 px, dark and light, no sideways scroll, no control under 44 px.
+3. A five step recipe (light-rust) and the six step pitted-green-armour (v185) in Colour ideas: 390, 360 and 320 px, dark and light, no sideways scroll, no control under 44 px.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -40,7 +40,7 @@ def main():
         gs = r["green-scales"]["steps"]
         check("green-scales: a thin black wash step 2 into the gaps", len(gs) == 5 and gs[1]["technique"] == "Wash" and gs[1]["note"] == "Thinly, into the gaps between scales." and gs[0]["note"] == "A few thin coats for a deep, even base.", gs[:2])
         pg = r["pitted-green-armour"]["steps"]
-        check("pitted-green-armour: dark green wash after the base, five steps", len(pg) == 5 and pg[0]["note"] == "Several thin coats." and pg[1]["technique"] == "Wash" and pg[1]["note"] == "All over.", pg[:2])
+        check("pitted-green-armour: dark green wash after the base (six steps since v185, the khaki edge step was added)", len(pg) == 6 and pg[0]["note"] == "Several thin coats." and pg[1]["technique"] == "Wash" and pg[1]["note"] == "All over.", pg[:2])
         lr = r["light-rust"]["steps"]
         check("light-rust: a light silver dry brush after the layer", len(lr) == 5 and lr[3]["technique"] == "Dry brush" and lr[3]["note"] == "Light silver on the top edges." and lr[2]["note"] == "Back onto the raised areas.", lr[2:4])
         b = {x["key"]: x for x in page.evaluate("BASING_TIPS")}
@@ -49,7 +49,7 @@ def main():
         bs = b["beach-shoreline"]
         check("beach-shoreline: ripples first, putty listed, six materials", bs["howto"][0].startswith("For wind ripples, before any glue") and any(m.startswith("Putty") for m in bs["materials"]) and len(bs["materials"]) == 6, bs["materials"])
 
-        print("\n--- 3. A five step recipe at phone widths ---")
+        print("\n--- 3. Five and six step recipes at phone widths ---")
         for width, height in ((390, 844), (360, 640), (320, 640)):
             for scheme in ("dark", "light"):
                 c = browser.new_context(viewport={"width": width, "height": height}, service_workers="block", reduced_motion="reduce", color_scheme=scheme)
@@ -58,12 +58,13 @@ def main():
                 t.load(pg2, recipes=t.RECIPES, units=t.UNITS)
                 t.edit_recipe(pg2, 106)
                 t.open_panel(pg2)
-                click_card_chip(pg2, '#detail-chips [data-detail="light-rust"]')
-                quiet(pg2)
-                rows = pg2.locator("#detail-list button.idea-pick")
-                small = pg2.evaluate("""() => [...document.querySelectorAll('#detail-list button, #detail-add-all')]
-                    .filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.textContent.slice(0, 30))""")
-                check(f"{width} px {scheme}: five rows, no sideways scroll, no control under 44 px", rows.count() == 5 and t.no_sideways(pg2) and not small, (rows.count(), small))
+                for key, steps in (("light-rust", 5), ("pitted-green-armour", 6)):   # one page per width and scheme: the same six pages as before v185
+                    click_card_chip(pg2, f'#detail-chips [data-detail="{key}"]')
+                    quiet(pg2)
+                    rows = pg2.locator("#detail-list button.idea-pick")
+                    small = pg2.evaluate("""() => [...document.querySelectorAll('#detail-list button, #detail-add-all')]
+                        .filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.textContent.slice(0, 30))""")
+                    check(f"{key} {width} px {scheme}: {steps} rows, no sideways scroll, no control under 44 px", rows.count() == steps and t.no_sideways(pg2) and not small, (rows.count(), small))
                 c.close()
         browser.close()
 

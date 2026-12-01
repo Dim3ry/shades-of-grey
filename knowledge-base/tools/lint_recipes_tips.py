@@ -187,8 +187,8 @@ def lint_recipe(r, R, groups):
     if r.get("group") not in [g["key"] for g in groups]:
         add("group", f"unknown group {r.get('group')!r}")
     steps = r.get("steps", [])
-    if not 3 <= len(steps) <= 5:                                                         # v32 line 150
-        add("steps", f"{len(steps)} steps (3 to 5 allowed)")
+    if not 3 <= len(steps) <= 6:                                                         # v32 line 150
+        add("steps", f"{len(steps)} steps (3 to 6 allowed)")
     if not re.fullmatch(r"[A-Za-z' -]{4,40}", r.get("name", "")):                       # v32 line 162
         add("name", f"must match [A-Za-z' -]{{4,40}}: {r.get('name')!r}")
     for field in ("name", "summary"):                                                    # v32 line 178

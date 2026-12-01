@@ -373,7 +373,7 @@ def check_entry(rep, kind, entry, groups):
         if nm and not re.fullmatch(r"[A-Za-z' -]{3,40}", nm):
             rep.add(where, "'name' may only use letters, spaces, apostrophes and dashes (no digits or brackets)")
         need_str(rep, where, entry, "summary", 10, 100)
-        check_steps(rep, where, entry.get("steps"), "recipe", 3, 5)
+        check_steps(rep, where, entry.get("steps"), "recipe", 3, 6)
     elif kind == "basing-tips":
         if entry.get("group") not in groups.get(kind, DEFAULT_GROUPS[kind]):
             rep.add(where, f"'group' must be one of: {', '.join(groups.get(kind, DEFAULT_GROUPS[kind]))}")

@@ -12,7 +12,7 @@
 //  - A step names a TARGET COLOUR (a plain colour word and a hex), never a paint. app.js finds the nearest paint in
 //    your palette (yours first) and then in the built-in list.
 //  - Each recipe has: key (a short unique id), group (one of the keys below), name (technique or subject only),
-//    summary (one short line) and 3 to 5 steps.
+//    summary (one short line) and 3 to 6 steps.
 //  - Each step has: technique (one of the app's usual technique names), coats (a whole number), mix (the share of paint in
 //    the step, 100 = straight from the pot, lower = thinned), look (a plain colour word or two), hex (the target colour)
 //    and note (one short sentence).
@@ -1024,7 +1024,8 @@ const DETAIL_RECIPES = [
       { technique: "Wash", coats: 1, mix: 50, look: "a dark green", hex: "#1f3b32", note: "All over." },
       { technique: "Stipple", coats: 1, mix: 100, look: "a dark green", hex: "#1e2e28", note: "Random blobs, heavier low down, black in the deepest areas." },
       { technique: "Stipple", coats: 1, mix: 100, look: "a warm yellow green", hex: "#7d9a4a", note: "Smaller, controlled dabs on the highlight areas." },
-      { technique: "Wash", coats: 1, mix: 60, look: "a warm brown", hex: "#7a4626", note: "Into panel lines and pits, then pale khaki on the top edges." },
+      { technique: "Wash", coats: 1, mix: 60, look: "a warm brown", hex: "#7a4626", note: "Into panel lines and pits." },
+      { technique: "Edge highlight", coats: 1, mix: 100, look: "a pale khaki", hex: "#cfc699", note: "On the top edges." },
     ] },
   { key: "plum-red-rope", group: "material", name: "Plum red rope", summary: "A deep plum red for rope, cord and tassels",
     steps: [

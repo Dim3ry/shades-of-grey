@@ -155,7 +155,7 @@ def main():
         missing = [w for w in REQUIRED if w not in names_lower]
         check("every subject asked for is there: teeth, chitin, eyes and glow, rusty metal, oiled metal, bone, leather, cloth, gems and lenses, skin, wood, blood, verdigris, weathering",
               not missing, missing)
-        check("every recipe has three to five steps (limit raised from four in v182)", all(3 <= len(r["steps"]) <= 5 for r in recipes), [(r["key"], len(r["steps"])) for r in recipes])
+        check("every recipe has three to six steps (limit raised from four in v182 and from five in v185)", all(3 <= len(r["steps"]) <= 6 for r in recipes), [(r["key"], len(r["steps"])) for r in recipes])
         FIELDS = {"technique", "coats", "mix", "look", "hex", "note"}
         check("every step has exactly: technique, coats, mix, look, hex, note (and no paint name or brand field)", all(set(s) == FIELDS for r in recipes for s in r["steps"]))
         check("every technique is one of the app's usual technique names", all(s["technique"] in techniques for r in recipes for s in r["steps"]),
