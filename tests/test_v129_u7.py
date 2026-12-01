@@ -27,7 +27,8 @@ LOOKS = ["futuristic", "magical", "grounded"]
 STATES = ["neutral", "thinking", "pleased", "unsure", "finished"]
 THEMES = ["classic", "parchment", "forge", "bench"]
 # Classic and Parchment as James gave them; Grim Forge and Paint Bench are their own dark-mode good, note and muted (TH2 and TH4 changed them)
-WANT_T = {"classic": ["#5eead4", "#c4b5fd", "#8193ad"], "parchment": ["#8cbf7a", "#6fb8a6", "#a79877"]}
+WANT_T = {"classic": ["#5fe0ea", "#9098ff", "#8193ad"],  # OR1: Classic's Mentor colours became the app's cyan and indigo
+           "parchment": ["#8cbf7a", "#6fb8a6", "#a79877"]}
 
 def check(name, ok, detail=""):
     results.append(bool(ok))
@@ -128,10 +129,11 @@ def main():
         check("the loading ring's five segments are the round button's ring colours, in every theme, light and dark", all(same), same)
         # JF1: LR1's own strokes are back (MO6 had taken them out with its loading screen)
         lr_src = {m.group(1): m.group(2) for m in re.finditer(r"\.mo-load \.lr-s(\d) \{ stroke: (.*?); stroke-dasharray", html)}
-        check("LR1's five strokes are the theme colours (t3, t2, half t2 and half dot, dot, t1)", lr_src == {
+        # OR1: Classic sets steel and seg; other themes leave them unset and fall back to the old mix and dot
+        check("LR1's five strokes are the theme colours (t3, t2, steel or half t2 and half dot, seg or dot, t1)", lr_src == {
             "0": "var(--mentor-t3, var(--mentor-rim))", "1": "var(--mentor-t2, var(--mentor-b))",
-            "2": "color-mix(in srgb, var(--mentor-t2, var(--mentor-b)) 50%, var(--mentor-dot, var(--mentor-core)))",
-            "3": "var(--mentor-dot, var(--mentor-core))", "4": "var(--mentor-t1, var(--mentor-a))"}, lr_src)
+            "2": "var(--mentor-steel, color-mix(in srgb, var(--mentor-t2, var(--mentor-b)) 50%, var(--mentor-dot, var(--mentor-core))))",
+            "3": "var(--mentor-seg, var(--mentor-dot, var(--mentor-core)))", "4": "var(--mentor-t1, var(--mentor-a))"}, lr_src)
         page.evaluate(SET, ["forge", "dark"])
         before = page.evaluate(STROKES)
         page.evaluate("() => { settings.palette = 'greyscale'; applyPalette('greyscale'); }")

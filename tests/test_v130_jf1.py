@@ -155,7 +155,7 @@ def main():
         print("\n--- 3. The app icon is the round 7 Futuristic Mentor ---")
         BG = (0x0b, 0x12, 0x20)
         OLD = [(0x64, 0x74, 0x8b), (0x63, 0x66, 0xf1), (0x38, 0xbd, 0xf8), (0x22, 0xd3, 0xee), (0xa7, 0xf3, 0xd0), (0x7d, 0xd3, 0xfc), (0x22, 0x30, 0x4a)]
-        R7 = {"mint (t1)": (0x5e, 0xea, 0xd4), "violet (t2)": (0xc4, 0xb5, 0xfd), "slate (t3)": (0x81, 0x93, 0xad)}
+        R7 = {"cyan (t1)": (0x5f, 0xe0, 0xea), "indigo (t2)": (0x90, 0x98, 0xff), "slate (t3)": (0x81, 0x93, 0xad)}   # OR1: Classic's mint and violet became the app's cyan and indigo
         d = lambda a, b: max(abs(a[i] - b[i]) for i in range(3))
         for size in (192, 512):
             path = os.path.join(t.ROOT, f"icon-{size}.png")
@@ -168,7 +168,7 @@ def main():
             edge = [px[int(size / 2 + 0.42 * size * math.cos(a * math.pi / 90)), int(size / 2 + 0.42 * size * math.sin(a * math.pi / 90))] for a in range(180)]
             check(f"icon-{size}.png: {size} x {size}, the dark page colour in the corners and all round outside the middle 84% (room for a round or squircle mask)",
                   png_size(path) == (size, size) and d(px[1, 1], BG) <= 2 and all(d(c, BG) <= 6 for c in edge), (png_size(path), px[1, 1]))
-            check(f"icon-{size}.png: drawn from round 7's Futuristic look (its mint, violet and slate ring, its grey housing), not the old ring and dot",
+            check(f"icon-{size}.png: drawn from round 7's Futuristic look (its cyan, indigo and slate ring, its grey housing), not the old ring and dot",
                   old_like < 0.5 and all(n >= 10 for n in r7.values()) and len(fg) > 300, (round(old_like, 2), r7, len(fg)))
         icons = manifest.get("icons", [])
         listed = {(i.get("src"), i.get("sizes"), i.get("purpose")) for i in icons}

@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v187", date: "1 Dec 2026", changes: [
+        "Mentor and the app icon now use the Classic theme's cyan, green and indigo."
+      ] },
       { version: "v186", date: "1 Dec 2026", changes: [
         "Your Palette remembers whether you chose List or Swatches."
       ] },
