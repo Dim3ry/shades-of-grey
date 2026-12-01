@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v181", date: "1 Dec 2026", changes: [
+        "Shopping, Gear: a Brushes group in + Add gear, and you can type your own item and add it to the list.",
+        "Fixes and tidying."
+      ] },
       { version: "v180", date: "27 Nov 2026", changes: [
         "Models: search by name in Filters, fold a game away with its arrow, and the Recipes section now sits inside Details after the photos.",
         "Fixes and tidying."

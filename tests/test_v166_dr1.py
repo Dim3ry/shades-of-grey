@@ -5,7 +5,7 @@
 3. Remove safety copies: when drafts exist it says how much room they use (one line) and offers to throw them away;
    with no drafts there is no such line. With drafts only, the banner button still appears.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
-import json, os, sys
+import json, os, sys, datetime
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +36,8 @@ BOOK = {"v15": True, "paints": [], "recipes": [], "schemes": []}
 UNITS = [{"id": 1, "name": "Squad 1", "hobby": "40K", "faction": "Iron Wolves", "stage": 1, "count": 5,
           "added": "2026-10-01", "log": [["2026-10-01", 1]]}]
 DRAFTS = json.dumps({"paste": {"text": "recipe notes " * 12000}})   # about 150 KB
-COPY = json.dumps({"date": "2026-11-01", "stages": None, "models": UNITS * 3})
+# GR1 (v181): relative date, a fixed date aged past SAFETY_DAYS on 1 Dec 2026
+COPY = json.dumps({"date": (datetime.date.today() - datetime.timedelta(days=2)).isoformat(), "stages": None, "models": UNITS * 3})
 
 def start(page, extra):
     page.goto(t.URL)

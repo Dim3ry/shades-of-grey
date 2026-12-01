@@ -2522,7 +2522,7 @@
     // A product type (a wet palette, matt varnish) put on the list from a Where to buy row. It is not a paint: it lives in book.gear
     // (see cleanRecipeBook), one item per product type, and remembers the title of the Guides entry it came from. On the list it has
     // its own Gear section under the paints, with a Bought tick and Remove like a paint's; ticked Gear goes to Bought. The basket and
-    // Copy as text count it; the Buy these shop buttons stay paint-only. There is no box for typing your own Gear.
+    // Copy as text count it; the Buy these shop buttons stay paint-only. GR1: in the + Add gear box, typed text can be added as your own Gear item (same list, same Undo).
     function gearId(name) { return String(name || "").trim().toLowerCase(); }
     function gearList() { return Array.isArray(book.gear) ? book.gear : []; }
     function gearItems() { return gearList().filter(g => g.bought !== true); }   // on the list
@@ -3355,11 +3355,53 @@
         types.forEach(t => seen.add(gearId(t)));
         if (types.length) groups.push({ title: e ? e.title : key, types });
       }
+      // GR1: groups that belong to no Guides entry (Brushes), held in where-to-buy.js as GEAR_EXTRA_GROUPS, apart from WHERE_TO_BUY
+      for (const x of typeof GEAR_EXTRA_GROUPS !== "undefined" && Array.isArray(GEAR_EXTRA_GROUPS) ? GEAR_EXTRA_GROUPS : []) {
+        const types = (Array.isArray(x.types) ? x.types : []).filter(t => !seen.has(gearId(t)));
+        types.forEach(t => seen.add(gearId(t)));
+        if (types.length) groups.push({ title: x.title, types });
+      }
       groups.sort((a, b) => a.title.localeCompare(b.title));
+      const listedTypes = groups.flatMap(g => g.types);
+      // GR1: the row for what you typed. Text only, trimmed, one line, 60 characters; a listed product type (any capitals) uses that type's own name.
+      const typedName = () => {
+        const t = String(search.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+        return listedTypes.find(x => gearId(x) === gearId(t)) || t;
+      };
+      const buildOwnRow = (name) => {
+        const li = document.createElement("li");
+        li.className = "shop-item shop-add-item shop-add-own";
+        li.dataset.gear = gearId(name);
+        const slot = document.createElement("div");
+        slot.className = "shop-add-row";
+        slot.redrawAdd = () => {
+          slot.replaceChildren();
+          if (gearListed(name)) {
+            const done = document.createElement("span");
+            done.className = "shop-onlist";
+            done.tabIndex = -1;
+            done.textContent = "On your shopping list";
+            slot.appendChild(done);
+            return done;
+          }
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className = "plain-button";
+          add.textContent = `Add "${name}" to shopping list`;   // textContent: whatever was typed is only ever text
+          add.addEventListener("click", () => { if (!addGear(name, "Shopping")) return; const done = slot.querySelector(".shop-onlist"); if (done) done.focus(); });
+          slot.appendChild(add);
+          return add;
+        };
+        slot.redrawAdd();
+        li.appendChild(slot);
+        return li;
+      };
       const draw = () => {
         results.replaceChildren();
         const words = sameKey(search.value).split(/\s+/).filter(Boolean);
         let any = false;
+        const own = typedName();
+        if (own) { results.appendChild(buildOwnRow(own)); any = true; }
         for (const g of groups) {
           const types = g.types.filter(t => words.every(w => sameKey(t + " " + g.title).includes(w)));
           if (!types.length) continue;
@@ -24202,12 +24244,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=180".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=181".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v180";
+    const APP_VERSION = "v181";
     // FB1: the version number at the top of every screen is a button. One tap opens Tools, then Updates. The phone's Back button then returns to
     // the screen the person was on (versionFrom); any other move clears it, and Back is as before (to the Dashboard).
     document.getElementById("version-tag").textContent = APP_VERSION;
