@@ -67,7 +67,7 @@ About 20 starter questions in total.
 | `group` | `body`, `metal`, `material` or `light` |
 | `name` | 3 to 40 characters. Letters, spaces, apostrophes and dashes only. The technique or the thing being painted. |
 | `summary` | 10 to 100 characters. One short line. |
-| `steps` | 3 to 4 steps |
+| `steps` | 3 to 5 steps |
 
 Each step has exactly: `technique`, `coats`, `mix`, `look`, `hex`, `note`.
 
@@ -88,7 +88,7 @@ Each step has exactly: `technique`, `coats`, `mix`, `look`, `hex`, `note`.
 | `summary` | 10 to 100 characters. One short line. |
 | `materials` | 3 to 6 plain things, each up to 70 characters, no full stop at the end. No brand or product names. |
 | `howto` | 3 to 5 steps. One sentence each, up to 120 characters, ending in a full stop. |
-| `paintSteps` | 0 to 5 steps in the same shape as a recipe step. May be an empty list. |
+| `paintSteps` | 0 to 6 steps in the same shape as a recipe step. May be an empty list. |
 
 ## Banned words
 

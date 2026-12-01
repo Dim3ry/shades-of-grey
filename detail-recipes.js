@@ -12,7 +12,7 @@
 //  - A step names a TARGET COLOUR (a plain colour word and a hex), never a paint. app.js finds the nearest paint in
 //    your palette (yours first) and then in the built-in list.
 //  - Each recipe has: key (a short unique id), group (one of the keys below), name (technique or subject only),
-//    summary (one short line) and 3 or 4 steps.
+//    summary (one short line) and 3 to 5 steps.
 //  - Each step has: technique (one of the app's usual technique names), coats (a whole number), mix (the share of paint in
 //    the step, 100 = straight from the pot, lower = thinned), look (a plain colour word or two), hex (the target colour)
 //    and note (one short sentence).
@@ -332,7 +332,8 @@ const DETAIL_RECIPES = [
     ] },
   { key: "green-scales", group: "body", name: "Green scaly skin", summary: "A deep green scaled skin or pelt with pale tips",
     steps: [
-      { technique: "Base coat", coats: 2, mix: 100, look: "a deep teal green", hex: "#2c5a50", note: "A few coats, then a thin wash of black in the gaps between scales." },
+      { technique: "Base coat", coats: 2, mix: 100, look: "a deep teal green", hex: "#2c5a50", note: "A few thin coats for a deep, even base." },
+      { technique: "Wash", coats: 1, mix: 40, look: "a black", hex: "#101614", note: "Thinly, into the gaps between scales." },
       { technique: "Layer", coats: 1, mix: 100, look: "a mid green", hex: "#3f7a5a", note: "A brighter green mixed into the base, on the top of each scale." },
       { technique: "Edge highlight", coats: 1, mix: 100, look: "a pale grey green", hex: "#8fb39a", note: "Bright green and pale grey green mixed evenly, on the scale edges." },
       { technique: "Edge highlight", coats: 1, mix: 100, look: "a pale flesh", hex: "#e6c9b5", note: "Tiny dots on the most prominent scales only." },
@@ -548,7 +549,8 @@ const DETAIL_RECIPES = [
       { technique: "Base coat", coats: 2, mix: 100, look: "a bright bronze", hex: "#b07a3a", note: "A saturated bronze, or silver mixed with an orange-brown one-coat paint, in smooth coats." },
       { technique: "Wash", coats: 1, mix: 60, look: "an amber brown", hex: "#7a4a20", note: "All over, but don't let it pool." },
       { technique: "Shade", coats: 1, mix: 50, look: "a dark brown", hex: "#2d1f14", note: "Dark brown with black, lined into recesses and around each detail." },
-      { technique: "Edge highlight", coats: 1, mix: 100, look: "a pale bronze", hex: "#dcc49a", note: "Re-layer bronze on raised parts, then bronze and silver on the edges." },
+      { technique: "Layer", coats: 1, mix: 100, look: "a bright bronze", hex: "#c8914a", note: "Bronze again on the raised parts." },
+      { technique: "Edge highlight", coats: 1, mix: 100, look: "a pale bronze", hex: "#dcc49a", note: "Bronze mixed with silver on the edges." },
     ] },
   { key: "bright-steel-armour", group: "metal", name: "Bright steel and silver armour", summary: "Clean bright silver armour from a dark base, a wash and lighter drybrushes",
     steps: [
@@ -576,7 +578,8 @@ const DETAIL_RECIPES = [
       { technique: "Prime", coats: 1, mix: 100, look: "a gold", hex: "#c9a13a", note: "A gold spray makes treasure piles very quick." },
       { technique: "Wash", coats: 1, mix: 70, look: "a warm red brown", hex: "#8a4a32", note: "All over the coins, with a darker brown in the deepest gaps." },
       { technique: "Dry brush", coats: 1, mix: 100, look: "a light silver", hex: "#d6d8da", note: "Silver over gold looks brighter than a lighter gold." },
-      { technique: "Varnish", coats: 1, mix: 100, look: "a clear gloss", hex: "#fafafa", note: "Paint a few scattered gems in bright colours, then gloss them." },
+      { technique: "Layer", coats: 1, mix: 100, look: "a bright red", hex: "#c4213a", note: "A few scattered gems in bright colours." },
+      { technique: "Varnish", coats: 1, mix: 100, look: "a clear gloss", hex: "#fafafa", note: "Gloss the gems only." },
     ] },
   { key: "green-water-stains", group: "metal", name: "Green water stains", summary: "Cool green verdigris stains on dulled metal, set against rust",
     steps: [
@@ -615,7 +618,8 @@ const DETAIL_RECIPES = [
     steps: [
       { technique: "Prime", coats: 1, mix: 100, look: "a silver", hex: "#a8acb0", note: "A light coat of silver spray, with joints picked out in black." },
       { technique: "Wash", coats: 1, mix: 80, look: "a dark brown grey", hex: "#2a2622", note: "All over so every recess is dark and matte." },
-      { technique: "Layer", coats: 1, mix: 100, look: "a gunmetal", hex: "#7c8086", note: "Raised areas, then a light silver drybrush on the top edges." },
+      { technique: "Layer", coats: 1, mix: 100, look: "a gunmetal", hex: "#7c8086", note: "Back onto the raised areas." },
+      { technique: "Dry brush", coats: 1, mix: 100, look: "a light silver", hex: "#d6d9dc", note: "Light silver on the top edges." },
       { technique: "Wash", coats: 1, mix: 50, look: "a rust orange", hex: "#9a4a1e", note: "Thinned with medium, only into a few cracks and round rivets, as kept armour needs very little." },
     ] },
   { key: "metallic-blue", group: "metal", name: "Candy metallic blue", summary: "Shiny blue metal from see-through colour over silver",
@@ -954,7 +958,7 @@ const DETAIL_RECIPES = [
   { key: "grey-armour", group: "material", name: "Grey and blue-grey armour", summary: "Mid grey or blue grey armour, washed, layered back and edged in light grey",
     steps: [
       { technique: "Base coat", coats: 2, mix: 100, look: "a mid grey", hex: "#7d8288", note: "Two thin, even coats over a grey undercoat, and a blue grey works the same way." },
-      { technique: "Wash", coats: 1, mix: 70, look: "a black", hex: "#111111", note: "All over and kept off flat plates, or use a brown shade for a warmer, dirtier grey." },
+      { technique: "Wash", coats: 1, mix: 70, look: "a black", hex: "#111111", note: "All over, or use a brown shade for a warmer, dirtier grey." },
       { technique: "Layer", coats: 1, mix: 100, look: "a clean mid grey", hex: "#868b91", note: "Back on the flat panels, skipping the recesses." },
       { technique: "Edge highlight", coats: 1, mix: 100, look: "a light grey", hex: "#b9bec4", note: "Every edge, then paler grey on the sharpest corners and a few small scratches." },
     ] },
@@ -1016,7 +1020,8 @@ const DETAIL_RECIPES = [
     ] },
   { key: "pitted-green-armour", group: "material", name: "Pitted green armour", summary: "Cool blue green armour with mottled texture and warm brown pits",
     steps: [
-      { technique: "Base coat", coats: 2, mix: 100, look: "a cool blue green", hex: "#3f6b5c", note: "Several thin coats, then a wash of dark green all over." },
+      { technique: "Base coat", coats: 2, mix: 100, look: "a cool blue green", hex: "#3f6b5c", note: "Several thin coats." },
+      { technique: "Wash", coats: 1, mix: 50, look: "a dark green", hex: "#1f3b32", note: "All over." },
       { technique: "Stipple", coats: 1, mix: 100, look: "a dark green", hex: "#1e2e28", note: "Random blobs, heavier low down, black in the deepest areas." },
       { technique: "Stipple", coats: 1, mix: 100, look: "a warm yellow green", hex: "#7d9a4a", note: "Smaller, controlled dabs on the highlight areas." },
       { technique: "Wash", coats: 1, mix: 60, look: "a warm brown", hex: "#7a4626", note: "Into panel lines and pits, then pale khaki on the top edges." },
@@ -1085,7 +1090,8 @@ const DETAIL_RECIPES = [
     steps: [
       { technique: "Base coat", coats: 2, mix: 100, look: "a pinkish burgundy", hex: "#7a2a45", note: "Pink purple and deep red, three to one, with black added for cloth." },
       { technique: "Glaze", coats: 2, mix: 40, look: "a dark burgundy", hex: "#45172a", note: "The darker mix glazed towards the lower half." },
-      { technique: "Edge highlight", coats: 1, mix: 100, look: "a dusky pink", hex: "#a46a76", note: "Add bone to the base for the edges and a glaze on top surfaces." },
+      { technique: "Edge highlight", coats: 1, mix: 100, look: "a dusky pink", hex: "#a46a76", note: "Add bone to the base colour for the edges." },
+      { technique: "Glaze", coats: 1, mix: 30, look: "a soft plum", hex: "#6a2f4c", note: "Thinly over the top surfaces." },
       { technique: "Edge highlight", coats: 1, mix: 100, look: "a pale pink", hex: "#d4b4a8", note: "More pale cream, on the sharpest corners only." },
     ] },
   { key: "woodland-camo", group: "material", name: "Green forest camo", summary: "Olive forest camo with grey green blotches and cream shapes, tied together by a wash",

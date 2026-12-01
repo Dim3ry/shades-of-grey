@@ -176,7 +176,7 @@ def main():
         missing = [w for w in REQUIRED if w not in names_lower]
         check("every subject asked for is there: sand, snow, grass, mud, rock, cracked earth, rubble, lava (and gravel, moss, ash, ice)", not missing, missing)
         check("every tip has exactly: key, group, name, summary, materials, howto, paintSteps", all(set(x) == {"key", "group", "name", "summary", "materials", "howto", "paintSteps"} for x in tips))
-        check("every tip has 3 to 6 materials, 3 to 5 how-to steps and 0 to 5 paint steps", all(3 <= len(x["materials"]) <= 6 and 3 <= len(x["howto"]) <= 5 and 0 <= len(x["paintSteps"]) <= 5 for x in tips),
+        check("every tip has 3 to 6 materials, 3 to 5 how-to steps and 0 to 6 paint steps (limit raised from five in v182)", all(3 <= len(x["materials"]) <= 6 and 3 <= len(x["howto"]) <= 5 and 0 <= len(x["paintSteps"]) <= 6 for x in tips),
               [(x["key"], len(x["materials"]), len(x["howto"]), len(x["paintSteps"])) for x in tips])
         check("most tips have paint steps (paint steps are optional, but at least five in six give some; X8: was 10 of the 12)", len([x for x in tips if x["paintSteps"]]) * 6 >= len(tips) * 5)
         check("each materials line is a plain thing: short, one line, no full stop, and the materials of a tip are all different",
