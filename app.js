@@ -13476,7 +13476,7 @@
       span.appendChild(svg);
       return span;
     }
-    let paletteLayout = "swatches";   // "list" or "swatches" (swatches first; the choice is kept only while the app is open)
+    let paletteLayout = settings.paletteLayout === "list" ? "list" : "swatches";   // "list" or "swatches" (RV1: saved in settings.paletteLayout like paintSort; Swatches when nothing or anything else is saved)
     let swatchPickId = null;      // the paint opened in the Swatches view
     const paintOptionsOpen = new Map();   // paint id -> { open } for each paint's "More options"
 
@@ -13485,7 +13485,7 @@
       if (!box) return;
       box.replaceChildren();
       for (const [key, label] of [["list", "List"], ["swatches", "Swatches"]]) {
-        const chip = makeChip(label, paletteLayout === key, () => { paletteLayout = key; renderPalette(); });
+        const chip = makeChip(label, paletteLayout === key, () => { paletteLayout = key; settings.paletteLayout = key; saveSettings(); renderPalette(); });
         chip.dataset.layout = key;
         box.appendChild(chip);
       }
@@ -22628,6 +22628,7 @@
                factionColours: settings.factionColours,
                modelWishes: wishes(),   // WL1: the Models wish list. Older versions ignore it.
                factionView: currentFactionView(),   // AB8: Armies as rows or doughnuts. Older versions ignore it.
+               paletteLayout: paletteLayout === "list" ? "list" : "swatches",   // RV1: Your Palette as List or Swatches. Older versions ignore it.
                unitSort: currentUnitSort().mode === "custom" ? { mode: "custom", levels: currentUnitSort().levels } : { mode: currentUnitSort().mode },   // SF1: the Models order. Older versions ignore it.
                // v20: the look travels with the backup too. Older versions ignore these.
                palette: settings.palette, appearance: settings.appearance, theme: currentTheme(),   // v47: the theme too
@@ -23035,6 +23036,8 @@
               if ((unitsToo || wantedOnly) && !isList && Array.isArray(parsed.modelWishes)) { settings.modelWishes = cleanWishes(parsed.modelWishes); wishesChecked = true; }
               // AB8: backups from this version on hold the Armies view. Older ones don't, so yours stays (rows unless you chose doughnuts).
               if (unitsToo && !isList && (parsed.factionView === "rows" || parsed.factionView === "doughnuts")) settings.factionView = parsed.factionView;
+              // RV1: backups from this version on hold Your Palette as List or Swatches. Older ones don't, so yours stays. Anything odd is ignored.
+              if (unitsToo && !isList && (parsed.paletteLayout === "list" || parsed.paletteLayout === "swatches")) { settings.paletteLayout = parsed.paletteLayout; paletteLayout = parsed.paletteLayout; }
               // SF1: backups from this version on hold the Models order. Older ones don't, so yours stays. Anything odd is ignored.
               if (unitsToo && !isList && parsed.unitSort && typeof parsed.unitSort === "object" && !Array.isArray(parsed.unitSort)
                   && (parsed.unitSort.mode === "custom" || Object.prototype.hasOwnProperty.call(SORT_PRESETS, parsed.unitSort.mode))) settings.unitSort = parsed.unitSort;
@@ -24316,12 +24319,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=185".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=186".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v185";
+    const APP_VERSION = "v186";
     // FB1: the version number at the top of every screen is a button. One tap opens Tools, then Updates. The phone's Back button then returns to
     // the screen the person was on (versionFrom); any other move clears it, and Back is as before (to the Dashboard).
     document.getElementById("version-tag").textContent = APP_VERSION;
@@ -24930,7 +24933,7 @@
     // own copy in memory and saved over the other's changes. Now, when the OTHER window
     // saves, the browser tells this one (the "storage" event) and we load its changes.
     // Screen choices (which tab is open, sort order...) stay this window's own.
-    const VIEW_ONLY_SETTINGS = ["tab", "recipeView", "historyRange", "paintSort", "lastGame", "lastFaction", "unitSort", "foldedGames"];
+    const VIEW_ONLY_SETTINGS = ["tab", "recipeView", "historyRange", "paintSort", "paletteLayout", "lastGame", "lastFaction", "unitSort", "foldedGames"];
     const withoutViewSettings = (s) => {
       const copy = { ...s };
       for (const key of VIEW_ONLY_SETTINGS) delete copy[key];

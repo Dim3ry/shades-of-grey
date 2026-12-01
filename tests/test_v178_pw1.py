@@ -51,7 +51,7 @@ def main():
         check("and back to Swatches", page.locator(".swatch-tile").count() == 3)
         page.reload()
         open_palette(page)
-        check("a fresh app open shows Swatches again", page.locator(".swatch-tile").count() == 3)
+        check("after a reload Swatches (the saved choice) shows", page.locator(".swatch-tile").count() == 3)
 
         print("\n--- 2. Empty palette ---")
         load(page, paints=[], settings={"recipeView": "palette"})
