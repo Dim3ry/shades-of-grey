@@ -67,7 +67,7 @@ About 20 starter questions in total.
 | `group` | `body`, `metal`, `material` or `light` |
 | `name` | 3 to 40 characters. Letters, spaces, apostrophes and dashes only. The technique or the thing being painted. |
 | `summary` | 10 to 100 characters. One short line. |
-| `steps` | 3 to 5 steps |
+| `steps` | 3 to 6 steps |
 
 Each step has exactly: `technique`, `coats`, `mix`, `look`, `hex`, `note`.
 
