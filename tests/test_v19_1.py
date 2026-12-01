@@ -295,7 +295,8 @@ def main():
               "Buy these" in shop_help and all(n in shop_help for n in ["Firestorm", "Wayland", "Element", "Army Painter"]), shop_help)
         check("…and says they're plain links", "plain links" in shop_help, shop_help)
         privacy = page.text_content("#privacy")
-        check("Privacy explains shop links (only the paint's name goes out)", "Shop links" in privacy and "paint's name" in privacy, privacy)
+        # LG2 (v183): privacy wording now covers typed Gear items
+        check("Privacy explains shop links (only one name goes out, and only when tapped)", "Shop links" in privacy and "open the shop's website only when you tap one" in privacy and "carries just one name" in privacy and "the name of the paint, Gear item or model you tapped a link or Find on" in privacy, privacy)
         about = page.text_content("#about")
         check("About mentions shop links in what's sent", "shop link" in about, about)
         check("Help explains the CSV checks", "name" in (page.text_content("#help-csv-checks") or "")
