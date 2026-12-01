@@ -55,8 +55,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=183"></script>
-  <script src="early.js?v=183"></script>
+  <script src="mentor-looks.js?v=184"></script>
+  <script src="early.js?v=184"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -1506,6 +1506,9 @@
     .swatch-tile .status-marker { position: absolute; right: -4px; bottom: -4px; }
     .swatch-grid > .swatch-detail { grid-column: 1 / -1; }
     #palette-layout { margin-bottom: 0; }
+    /* PF1: Scan a pot and Paste a list share a row as equal buttons; if two do not fit side by side the row stacks them. */
+    .palette-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 10px; margin-top: 12px; }
+    .palette-tools .plain-button { white-space: nowrap; }
     .paint-options .more-info-panel { padding-top: 4px; }
     /* v18c-2: Remove and Merge into… under an open paint. */
     .merge-box { display: grid; gap: 8px; }
@@ -3616,16 +3619,17 @@
       <div id="palette-view" class="hidden">
         <div class="card">
           <div class="view-switch" id="palette-layout" role="group" aria-label="Show paints as"></div>
-          <select id="paint-sort" aria-label="Sort paints" style="width: 100%; margin-top: 10px;">
-            <option value="colour">Sort by colour</option>
-            <option value="name">Sort by name</option>
-            <option value="brand">Sort by brand</option>
-          </select>
-          <div class="chips" id="brand-chips"></div>
-          <p class="hint" id="palette-summary" style="margin: 12px 0 0;"></p>
-          <button class="plain-button" id="scan-button" style="width: 100%; margin-top: 12px;">Scan a paint pot (or check if you own it)</button>
+          <button class="plain-button" id="palette-filters" aria-haspopup="dialog" style="width: 100%; margin-top: 10px;">Filters</button>
+          <div class="filter-summary" style="margin: 12px 0 0;">
+            <span class="hint" id="palette-summary"></span>
+            <button class="link-button hidden" id="palette-clear">Clear</button>
+          </div>
+          <!-- PF1: Scan and Paste side by side (they stack when two do not fit); both panels open full width under the pair. -->
+          <div class="palette-tools">
+            <button class="plain-button" id="scan-button">Scan a pot</button>
+            <button class="plain-button" id="paste-list-button">Paste a list</button>
+          </div>
           <div id="scan-panel" class="hidden" style="margin-top: 12px;"></div>
-          <button class="plain-button" id="paste-list-button" style="width: 100%; margin-top: 12px;">Paste a list of paints</button>
           <div id="paste-list-panel" class="hidden" style="margin-top: 12px;"></div>
         </div>
         <div class="card hidden" id="import-review"></div>
@@ -3889,10 +3893,10 @@
             <li><strong>Your Palette</strong> (top of the Painting tab) lists every paint in your recipes, once each. It fills itself in: add a paint to a recipe and it appears.</li>
             <li id="help-palette-swatches"><strong>List or Swatches</strong> (top of Your Palette): Swatches is what you see first: each paint is a small colour tile with a mark for its status, and List is one tap away. Tap a tile to open that paint. In an open paint, <strong>More options</strong> holds its name, brand, colour, Merge and Remove.</li>
             <li>On a wide screen, a paint you tap in Your Palette opens in a pane beside the list. You can keep several open and press <strong>Close</strong> on each.</li>
-            <li>In Your Palette, sort by colour, name or brand, and tap a brand to show only its paints. Tap a paint to change its colour, name or brand: the change applies in every recipe that uses it.</li>
+            <li>In Your Palette, tap <strong>Filters</strong> to sort by colour, name or brand, and to show only some statuses (Owned, Running low, Empty, Wishlist, Not owned) or one brand. A line above the paints says how many match, with a <strong>Clear</strong> link. Tap a paint to change its colour, name or brand: the change applies in every recipe that uses it.</li>
             <li>At the bottom of an open paint: <strong>Remove</strong> deletes a paint no recipe uses (a paint that's still in a recipe can't be removed). <strong>Merge into…</strong> joins it to another paint, handy for a typo twin like "Deep Bluee": its recipes move to the paint you pick, and that paint keeps its own name and brand. Both have Undo.</li>
-            <li><strong>Scan a paint pot</strong> (in Your Palette) reads the paint's name from its label with the camera and suggests matches. The reading happens on your phone; the photo is never sent anywhere. The first scan loads the label reader (about 11 MB) from Minifolio's own site, and after that scanning works with no internet. Leaving the app, or closing the scan panel, switches the camera off.</li>
-            <li id="help-paste-list"><strong>Paste a list of paints</strong> (in Your Palette, under Scan a paint pot) takes one paint name per line. Press <strong>Read list</strong> to see what it found: each paint with its brand, <strong>Check</strong> for names it is not sure of, and <strong>Not found</strong> for the rest (tick one to add it as your own paint). Every row is Owned or Wishlist; <strong>Set all to</strong> changes them together. Bullets, numbers, a brand on a line of its own (<strong>Citadel:</strong>) and counts like <strong>2x Abaddon Black</strong> are understood. Nothing is saved until you press <strong>Add</strong>, and no recipe is made. There is an Undo.</li>
+            <li><strong>Scan a pot</strong> (in Your Palette) reads the paint's name from its label with the camera and suggests matches. The reading happens on your phone; the photo is never sent anywhere. The first scan loads the label reader (about 11 MB) from Minifolio's own site, and after that scanning works with no internet. Leaving the app, or closing the scan panel, switches the camera off.</li>
+            <li id="help-paste-list"><strong>Paste a list</strong> (in Your Palette, next to Scan a pot) takes one paint name per line. Press <strong>Read list</strong> to see what it found: each paint with its brand, <strong>Check</strong> for names it is not sure of, and <strong>Not found</strong> for the rest (tick one to add it as your own paint). Every row is Owned or Wishlist; <strong>Set all to</strong> changes them together. Bullets, numbers, a brand on a line of its own (<strong>Citadel:</strong>) and counts like <strong>2x Abaddon Black</strong> are understood. Nothing is saved until you press <strong>Add</strong>, and no recipe is made. There is an Undo.</li>
             <li id="help-scan-brands">The scanner knows Citadel, Warhammer Tone Pro (each colour in its five tones, 1 to 5), Vallejo, The Army Painter, Pro Acryl, AK Interactive, Scale 75, Formula P3, Two Thin Coats, Tamiya and Green Stuff World (about 4,000 paints), and every paint already in Your Palette. <strong>Settings → Paint brands</strong> switches brands on or off. On a Vallejo pot it also reads the <strong>code number</strong> (like 72.021). If the scanner doesn't know a name, type it in. Where two brands share a name (like "Black"), you're asked which one. The colours are close guesses, so tap a paint to fix its colour.</li>
             <li>Typed a paint into a recipe that isn't in Your Palette yet? Above <strong>Save recipe</strong>, <strong>Do you own these?</strong> asks about the new paints that are in the paint list: <strong>All</strong> (Owned), <strong>None</strong> (Not owned) or <strong>Let me pick</strong> (tap a paint to untick it). A name that isn't in the paint list (a typo, say) is kept as typed with no status, and can still go on the shopping list.</li>
             <li id="help-recipe-shop">Missing paints are not put on the shopping list by themselves. Every recipe has an <strong>Add to shopping list</strong> button under its steps. It adds the real paints you don't own (never the made-up example paints) and says how many. Undo takes them off again. It is greyed out when there is nothing to add.</li>
@@ -3926,7 +3930,7 @@
         <details id="help-paste">
           <summary>Pasting recipes from your notes</summary>
           <ul>
-            <li>Got recipes in Google Keep, a phone note or a Reddit post? On the Painting tab, tap <strong>Paste recipes from your notes</strong>, paste them in and press <strong>Read notes</strong>. Only want to say which paints you own? Use <strong>Paste a list of paints</strong> in Your Palette instead. You get a preview first: nothing is saved until you press <strong>Save</strong>.</li>
+            <li>Got recipes in Google Keep, a phone note or a Reddit post? On the Painting tab, tap <strong>Paste recipes from your notes</strong>, paste them in and press <strong>Read notes</strong>. Only want to say which paints you own? Use <strong>Paste a list</strong> in Your Palette instead. You get a preview first: nothing is saved until you press <strong>Save</strong>.</li>
             <li>Put each part on its own line ending in a colon, like <strong>Eyes:</strong>, then one step per line (or several split by commas). Mixes like <strong>2:1 Dark Red:CM</strong>, <strong>50/50</strong> or <strong>Brown Wash 1:2 with Glaze Medium</strong> are read as one mixed step. "Bone and Pale Bone" is read as both paints.</li>
             <li id="help-faction-part">A line with just a faction name (<strong>Blue Army</strong>) starts that faction's scheme. A faction followed by a part (<strong>Blue Army armour</strong>, <strong>Green Army cloak</strong>) starts that scheme and that part, so it isn't mistaken for a paint with a similar name.</li>
             <li>Divider lines (<strong>-----</strong>, <strong>***</strong>, <strong>===</strong>) and lines with only emoji are skipped, like blank lines. Words the app can't read as a paint (say, in another alphabet) are kept as a note.</li>
@@ -4287,7 +4291,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=183" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=184" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4300,17 +4304,17 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=183"></script>
-  <script src="schemes.js?v=183"></script>
-  <script src="detail-recipes.js?v=183"></script>
-  <script src="basing-tips.js?v=183"></script>
-  <script src="mentor-tips.js?v=183"></script>
-  <script src="guides-data.js?v=183"></script>
-  <script src="guides-groups.js?v=183"></script>
-  <script src="mentor-data.js?v=183"></script>
-  <script src="mentor-engine.js?v=183"></script>
-  <script src="where-to-buy.js?v=183"></script>
-  <script src="changelog.js?v=183"></script>
-  <script src="app.js?v=183"></script>
+  <script src="colour.js?v=184"></script>
+  <script src="schemes.js?v=184"></script>
+  <script src="detail-recipes.js?v=184"></script>
+  <script src="basing-tips.js?v=184"></script>
+  <script src="mentor-tips.js?v=184"></script>
+  <script src="guides-data.js?v=184"></script>
+  <script src="guides-groups.js?v=184"></script>
+  <script src="mentor-data.js?v=184"></script>
+  <script src="mentor-engine.js?v=184"></script>
+  <script src="where-to-buy.js?v=184"></script>
+  <script src="changelog.js?v=184"></script>
+  <script src="app.js?v=184"></script>
 </body>
 </html>

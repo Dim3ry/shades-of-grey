@@ -2222,6 +2222,11 @@
       { key: "notowned", label: "Not owned", colour: "var(--grey-status)" },
     ];
     const PAINT_STATUS_KEYS = PAINT_STATUSES.map(s => s.key);
+    // PF1: the Your Palette filters (kept only while the app is open, never saved). The Status picks and the Brand choice (paletteBrand, below).
+    // paletteStay holds the paints that matched when the filters were last set, so a paint whose status changes under your finger stays
+    // in the list until the filters change or you leave the page (renderRecipes clears it when the Palette is not showing).
+    const paletteStatuses = new Set();
+    const paletteStay = { sig: "", ids: null };
     let recipeCanPaint = false;   // the "What can I paint now?" filter (kept while the app is open)
     // v50: open or closed state for the Recipes tab. Kept only while the app is open, never saved.
     const recipeFold = new WeakMap();      // a step -> { open, options: { open } } (recipe editor and recipe view)
@@ -7800,7 +7805,7 @@
         ? `${scope ? scope + ": " : ""}${visible.length} of ${plural(models.length, "unit")} (${plural(modelCount(visible), "model")})`
         : `${plural(models.length, "unit")}, ${plural(modelCount(models), "model")}`;
       toggleFilters.textContent = `Filters${anyFilter ? " (" + activeCount + ")" : ""}`;
-      if (filtersSheet) renderFiltersSheet(games, factions, visible);   // SF3: the sheet, if open, follows every change
+      if (filtersSheet && filtersSheet.kind === "units") renderFiltersSheet(games, factions, visible);   // SF3: the sheet, if open, follows every change
 
       fillUnitLists(games);
       fillStartStage();
@@ -11552,11 +11557,11 @@
       section.className = "fs-section";
       const label = document.createElement("h3");
       label.className = "fs-label";
-      label.id = "fs-label-" + title.toLowerCase();
+      label.id = "fs-label-" + title.toLowerCase().replace(/\s+/g, "-");
       label.textContent = title;
       const row = document.createElement("div");
       row.className = "chips chips-wrap";
-      row.id = "fs-chips-" + title.toLowerCase();
+      row.id = "fs-chips-" + title.toLowerCase().replace(/\s+/g, "-");
       row.setAttribute("role", "group");
       row.setAttribute("aria-labelledby", label.id);
       row.append(...chips);
@@ -11619,8 +11624,9 @@
       document.documentElement.style.setProperty("--fs-toast-bottom", (foot.offsetHeight + 8) + "px");
     }
     window.addEventListener("resize", fsToastGap);
-    function openFiltersSheet() {
-      if (filtersSheet) return;
+    // PF1: the sheet's frame (backdrop, close X, Filters title, body, "Clear all" and "Show N" foot) is built here and shared by the Models
+    // sheet and the Your Palette sheet, so both look and behave the same: backdrop tap, X, Escape, Tab trap, focus return, phone Back, scroll lock, toast gap.
+    function buildFsShell() {
       const backdrop = document.createElement("div");
       backdrop.className = "fs-backdrop";
       backdrop.id = "filters-sheet";
@@ -11674,6 +11680,26 @@
           wrapTab(event, stops);
         }
       };
+      return { backdrop, box, body, clear, show, close, onKey };
+    }
+    // PF1: puts a built frame on the page. extra is whatever the caller keeps in filtersSheet (kind, the tab that owns it, ...).
+    function mountFsShell(shell, extra, onClear) {
+      const { backdrop, body, clear, show, close, onKey } = shell;
+      filtersSheet = { backdrop, body, clear, show, opener: document.activeElement, onKey, ...extra };
+      close.addEventListener("click", closeFiltersSheet);
+      show.addEventListener("click", closeFiltersSheet);
+      clear.addEventListener("click", onClear);
+      backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeFiltersSheet(); });
+      document.addEventListener("keydown", onKey, true);
+      document.body.appendChild(backdrop);
+      document.body.style.overflow = "hidden";
+      document.body.classList.add("fs-open");   // SF4: a message shows above the sheet's buttons, not behind the sheet
+      fsToastGap();
+    }
+    function openFiltersSheet() {
+      if (filtersSheet) return;
+      const shell = buildFsShell();
+      const { body, close } = shell;
       // MT1: "Search models" sits at the top of the sheet. It updates the list as you type.
       const searchWrap = document.createElement("div");
       searchWrap.className = "fs-section fs-search";
@@ -11693,16 +11719,7 @@
       searchInput.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); searchInput.blur(); } });
       searchWrap.append(searchLabel, searchInput);
       body.appendChild(searchWrap);
-      filtersSheet = { backdrop, body, clear, show, opener: document.activeElement, onKey, search: { wrap: searchWrap, input: searchInput } };
-      close.addEventListener("click", closeFiltersSheet);
-      show.addEventListener("click", closeFiltersSheet);
-      clear.addEventListener("click", () => { clearFilters(); render(); });
-      backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeFiltersSheet(); });
-      document.addEventListener("keydown", onKey, true);
-      document.body.appendChild(backdrop);
-      document.body.style.overflow = "hidden";
-      document.body.classList.add("fs-open");   // SF4: a message shows above the sheet's buttons, not behind the sheet
-      fsToastGap();
+      mountFsShell(shell, { kind: "units", tab: "units", search: { wrap: searchWrap, input: searchInput } }, () => { clearFilters(); render(); });
       const games = uniqueSorted(models.map(m => m.hobby));
       renderFiltersSheet(games, uniqueSorted(models.filter(m => !filters.hobby || m.hobby === filters.hobby).map(m => m.faction)), models.filter(isVisible));
       close.focus({ preventScroll: true });
@@ -12084,6 +12101,7 @@
       recipeHome.classList.toggle("hidden", (onPage && !wideSplit) || onPalette || onSchemes || onLab);
       labView.classList.toggle("hidden", !onLab);
       paletteView.classList.toggle("hidden", !onPalette);
+      if (!onPalette) paletteStay.ids = null;   // PF1: leaving the page ends the 'stays until the filters change' hold
       schemeView.classList.toggle("hidden", !onSchemes);
       recipePage.classList.toggle("hidden", !onPage);
       if (recipeDraft) renderRecipeEditor();
@@ -13394,8 +13412,8 @@
 
     const paletteView = document.getElementById("palette-view");
     const paintListEl = document.getElementById("paint-list");
-    const paintSort = document.getElementById("paint-sort");
-    const brandChips = document.getElementById("brand-chips");
+    const paletteFiltersButton = document.getElementById("palette-filters");   // PF1: opens the paint Filters sheet
+    const paletteClear = document.getElementById("palette-clear");
     const paletteSummary = document.getElementById("palette-summary");
     let paletteBrand = null;           // null = all brands, "" = paints with no brand
     const openPaintIds = new Set();    // paints with their details open
@@ -13486,28 +13504,70 @@
       }
     }
 
+    // PF1: Filters on Your Palette. The count says how many kinds of filter are on (Status counts once, Brand once), as the Models button does.
+    let paletteLook = { brands: [], noBrand: false, count: 0 };   // what renderPalette last found, for the sheet
+    function paletteFilterCount() { return (paletteStatuses.size ? 1 : 0) + (paletteBrand !== null ? 1 : 0); }
+    function clearPaletteFilters() { paletteStatuses.clear(); paletteBrand = null; }
+    const PALETTE_SORTS = [["colour", "Colour"], ["name", "Name"], ["brand", "Brand"]];
+    function renderPaintFiltersSheet() {
+      const state = filtersSheet;
+      if (!state || state.kind !== "paints") return;
+      const held = document.activeElement && state.body.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
+      const top = state.body.scrollTop;
+      const redraw = (change) => { change(); renderPalette(); };
+      const sections = [
+        fsSection("Status", PAINT_STATUSES.map(st => {
+          const chip = fsChip("status:" + st.key, st.label, paletteStatuses.has(st.key),
+            () => redraw(() => { if (paletteStatuses.has(st.key)) paletteStatuses.delete(st.key); else paletteStatuses.add(st.key); }));
+          chip.insertBefore(statusMarker(st.key), chip.lastChild);   // the mark beside the label (it is a different shape for each status)
+          return chip;
+        })),
+      ];
+      if (paletteLook.brands.length + (paletteLook.noBrand ? 1 : 0) >= 2) {   // fewer than two choices: no Brand section, as before
+        sections.push(fsSection("Brand", [
+          fsChip("brand-all", "All brands", paletteBrand === null, () => redraw(() => { paletteBrand = null; })),
+          ...[...paletteLook.brands, ...(paletteLook.noBrand ? [""] : [])].map(b =>
+            fsChip(b ? "brand:" + b : "brand-none", b || "No brand", paletteBrand === b, () => redraw(() => { paletteBrand = paletteBrand === b ? null : b; }))),
+        ]));
+      }
+      sections.push(fsSection("Sort by", PALETTE_SORTS.map(([key, label]) =>
+        fsChip("sort:" + key, label, settings.paintSort === key, () => redraw(() => { settings.paintSort = key; saveSettings(); })))));
+      state.body.replaceChildren(...sections);
+      state.body.scrollTop = top;
+      if (held) { const again = state.body.querySelector(`[data-fk="${CSS.escape(held)}"]`); if (again) again.focus({ preventScroll: true }); }
+      state.clear.disabled = paletteFilterCount() === 0;
+      state.show.textContent = "Show " + plural(paletteLook.count, "paint");
+    }
+    function openPaintFilters() {
+      if (filtersSheet) return;
+      const shell = buildFsShell();
+      mountFsShell(shell, { kind: "paints", tab: "recipes" }, () => { clearPaletteFilters(); renderPalette(); });
+      renderPaintFiltersSheet();
+      shell.close.focus({ preventScroll: true });
+      queueBackCheck();
+    }
+
     function renderPalette() {
       const paints = book.paints;
-      paintSort.value = settings.paintSort;
       renderPaletteSearch();   // v17
       renderImportReview();    // v17.1
       renderShopPanel();
       renderPaletteLayoutSwitch();   // v49
       renderPaletteLegend();
 
-      // Brand chips: one for each brand, tap again to show all.
+      // PF1: the filters (Status, Brand) and the sort live in the Filters sheet; here we work out what they leave.
       const brands = uniqueSorted(paints.map(p => p.brand));
       const noBrand = paints.some(p => !p.brand);
-      if (paletteBrand !== null && !(brands.includes(paletteBrand) || (paletteBrand === "" && noBrand))) paletteBrand = null;
-      brandChips.innerHTML = "";
-      brandChips.classList.toggle("hidden", brands.length + (noBrand ? 1 : 0) < 2);
-      brandChips.appendChild(makeChip("All brands", paletteBrand === null, () => holdPlace(brandChips, () => { paletteBrand = null; renderPalette(); })));
-      for (const brand of [...brands, ...(noBrand ? [""] : [])]) {
-        brandChips.appendChild(makeChip(brand || "No brand", paletteBrand === brand,
-          () => holdPlace(brandChips, () => { paletteBrand = paletteBrand === brand ? null : brand; renderPalette(); })));
+      const brandChoices = brands.length + (noBrand ? 1 : 0);
+      if (paletteBrand !== null && (brandChoices < 2 || !(brands.includes(paletteBrand) || (paletteBrand === "" && noBrand)))) paletteBrand = null;
+      const brandOk = (p) => paletteBrand === null || p.brand === paletteBrand;
+      const statusOk = (p) => paletteStatuses.size === 0 || paletteStatuses.has(paintStatus(p));   // no status ("") matches only when none is picked
+      const sig = [...paletteStatuses].sort().join(",") + "|" + (paletteBrand === null ? "-" : "b:" + paletteBrand);
+      if (paletteStay.ids === null || paletteStay.sig !== sig) {
+        paletteStay.sig = sig;
+        paletteStay.ids = new Set(paints.filter(p => brandOk(p) && statusOk(p)).map(p => p.id));
       }
-
-      const shown = paints.filter(p => (paletteBrand === null || p.brand === paletteBrand) &&
+      const shown = paints.filter(p => brandOk(p) && (statusOk(p) || (paletteStatuses.size > 0 && paletteStay.ids.has(p.id))) &&
                                        (!importReviewIds || importReviewIds.includes(p.id)));
       const sorters = {
         colour: (a, b) => (isMaterial(a) - isMaterial(b)) || colourOrder(a, b),   // v15: materials last
@@ -13515,20 +13575,35 @@
         brand: (a, b) => (a.brand || "￿").localeCompare(b.brand || "￿") || a.name.localeCompare(b.name),
       };
       shown.sort(sorters[settings.paintSort]);
+      const filterCount = paletteFilterCount();
+      if (filterCount) {   // a paint opened a moment ago that the filters now leave out is closed
+        const shownIds = new Set(shown.map(p => p.id));
+        for (const id of [...openPaintIds]) if (!shownIds.has(id)) openPaintIds.delete(id);
+      }
+      paletteFiltersButton.textContent = filterCount ? `Filters (${filterCount})` : "Filters";
+      if (filterCount) paletteFiltersButton.setAttribute("aria-label", `Filters, ${filterCount} on`); else paletteFiltersButton.removeAttribute("aria-label");
+      paletteClear.classList.toggle("hidden", !filterCount);
+      paletteLook = { brands, noBrand, count: shown.length };
+      renderPaintFiltersSheet();
 
       const unset = paints.filter(p => p.colour === DEFAULT_PAINT_COLOUR && !isMaterial(p)).length;
-      paletteSummary.textContent = paints.length
-        ? `${plural(paints.length, "paint")}${brands.length ? ` from ${plural(brands.length, "brand")}` : ""}` +   // AB9: no "from 0 brands"
-          (paletteBrand !== null ? ` · showing ${shown.length}` : "") +
-          (unset ? ` · ${unset} still need${unset === 1 ? "s" : ""} a colour (tap to set it)` : "")
-        : "";
+      const picked = [PAINT_STATUSES.filter(st => paletteStatuses.has(st.key)).map(st => st.label).join(", "),
+                      paletteBrand === null ? "" : (paletteBrand || "No brand")].filter(Boolean).join(" \u00b7 ");
+      paletteSummary.textContent = !paints.length ? ""
+        : filterCount ? `${shown.length} of ${plural(paints.length, "paint")} \u00b7 ${picked}`
+        : `${plural(paints.length, "paint")}${brands.length ? ` from ${plural(brands.length, "brand")}` : ""}` +   // AB9: no "from 0 brands"
+          (unset ? ` \u00b7 ${unset} still need${unset === 1 ? "s" : ""} a colour (tap to set it)` : "");
 
       const swatches = paletteLayout === "swatches" && !importReviewIds;   // a paste import's check list stays a list
       renderPaintSide(shown, swatches);   // v80
       paintListEl.innerHTML = "";
-      paintListEl.classList.toggle("swatch-grid", swatches);
+      paintListEl.classList.toggle("swatch-grid", swatches && shown.length > 0);
       if (!paints.length) {
         paintListEl.innerHTML = '<li class="empty">Nothing in the paint rack yet.</li>';
+        return;
+      }
+      if (!shown.length && filterCount) {   // PF1: the filters leave nothing (the Clear link above is showing)
+        paintListEl.innerHTML = '<li class="empty">No paints match these filters.</li>';
         return;
       }
       if (!swatches) {
@@ -13878,7 +13953,8 @@
       return wrap;
     }
 
-    paintSort.addEventListener("change", () => { settings.paintSort = paintSort.value; saveSettings(); renderPalette(); });
+    paletteClear.addEventListener("click", () => { clearPaletteFilters(); renderPalette(); });
+    paletteFiltersButton.addEventListener("click", openPaintFilters);
 
     // ----- Writing or editing a recipe -----
     // You edit a DRAFT copy, where each paint is written out in full (brand, name, colour).
@@ -24240,12 +24316,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=183".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=184".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v183";
+    const APP_VERSION = "v184";
     // FB1: the version number at the top of every screen is a button. One tap opens Tools, then Updates. The phone's Back button then returns to
     // the screen the person was on (versionFrom); any other move clears it, and Back is as before (to the Dashboard).
     document.getElementById("version-tag").textContent = APP_VERSION;
@@ -24976,7 +25052,7 @@
         if (schemeDraft && settings.recipeView === "schemes") return () => closeScheme(true);
       }
       if ((tab === "guides" || (tab === "recipes" && settings.recipeView === "colourlab")) && compendiumState.focus) return leaveIdeasFor;   // v69 (X1: also in Colour Lab): back to the recipe step or palette paint
-      if (tab === "units" && filtersSheet) return closeFiltersSheet;   // SF3: the Filters sheet
+      if (filtersSheet && tab === filtersSheet.tab) return closeFiltersSheet;   // SF3: the Filters sheet (PF1: Models or Your Palette)
       if (tab === "units" && !unitsImport.classList.contains("hidden")) return closeUnitsImport;
       if (tab === "units" && selectMode) return closeSelect;   // v21.1: select mode's tick boxes
       if (tab === "shopping" && shoppingFrom) { const from = shoppingFrom; return from === "launch" ? enterLaunch : () => showTab(from); }   // SHP2: opened from the Shopping button: Back returns to where the person was

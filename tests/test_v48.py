@@ -168,7 +168,8 @@ def main():
               [c[0] for c in chips] == list(EXPECTED) and all(c[1] == "true" and c[2] == "button" for c in chips), chips)
         check("the card has a title and the buttons only (no helper text)", page.evaluate("document.querySelectorAll('#brands-card .hint').length") == 0
               and page.evaluate("document.querySelector('#brands-card h2').textContent") == "Paint brands")
-        check("the Your Palette brand filter is untouched (still its own element)", page.evaluate("!!document.getElementById('brand-chips') && document.getElementById('brand-chips') !== document.getElementById('brand-toggles')"))
+        # PF1: the Your Palette brand chips moved into its Filters sheet, so the check is now that Settings' brand tiles are not the palette's Filters button.
+        check("the Your Palette brand filter is untouched (still its own element)", page.evaluate("!!document.getElementById('palette-filters') && document.getElementById('palette-filters') !== document.getElementById('brand-toggles')"))
         page.click('#brands-card .card-fold-button')   # v53: Paint brands folds shut as a whole card
         page.click('[data-brand-choice="Formula P3"]')
         st = page.evaluate("""() => ({ pressed: document.querySelector('[data-brand-choice="Formula P3"]').getAttribute('aria-pressed'),

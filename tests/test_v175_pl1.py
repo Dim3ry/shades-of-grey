@@ -43,8 +43,9 @@ def main():
         print("\n--- 1. The button and the panel ---")
         t.load(page, paints=PAINTS, settings={"tab": "recipes", "examplesChecked": True}); leave_launch(page)
         page.evaluate("openRecipeId = null; settings.recipeView = 'palette'; showTab('recipes'); renderRecipes()")
-        check("the button sits directly under Scan a paint pot", page.evaluate("document.getElementById('scan-panel').nextElementSibling.id") == "paste-list-button")
-        check("the button says Paste a list of paints", page.text_content("#paste-list-button").strip() == "Paste a list of paints")
+        # PF1: Scan a pot and Paste a list are now two equal buttons side by side, and both panels open full width under them.
+        check("the button sits next to Scan a pot", page.evaluate("document.getElementById('scan-button').nextElementSibling.id") == "paste-list-button")
+        check("the button says Paste a list", page.text_content("#paste-list-button").strip() == "Paste a list")
         page.click("#paste-list-button")
         check("it opens a panel in the same card with a box, Read list and Close",
               page.is_visible("#paste-list-text") and page.is_visible("#paste-list-read") and page.locator("#paste-list-panel button", has_text="Close").count() == 1
