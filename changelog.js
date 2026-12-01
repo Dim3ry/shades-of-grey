@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v184", date: "1 Dec 2026", changes: [
+        "Your Palette has a Filters button like Models: show only some statuses (Owned, Running low, Empty, Wishlist, Not owned), pick a brand or change the order.",
+        "Scan a pot and Paste a list now sit side by side."
+      ] },
       { version: "v183", date: "1 Dec 2026", changes: [
         "The privacy page now says typed Gear items can be sent in a shop link, and Credits lists more of the label reader's libraries.",
         "Fixes and tidying."

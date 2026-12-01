@@ -207,7 +207,7 @@ def main():
             check(f"{tag}: every option row is one line, nothing clipped, buttons tall enough, no sideways page", not bad, bad[:3])
             if w == 390 and th == "bench" and mode == "dark":
                 open_filters(page); page.locator("#filters-sheet .fs-sheet").screenshot(path=os.path.join(t.SHOTS, "v49-filters-bench-dark-390.png")); close_filters(page)
-        want = {"history-range", "fs-chips-progress", "fs-chips-stage", "can-paint-box", "brand-chips", "palette-search-result", "brand-toggles",
+        want = {"history-range", "fs-chips-progress", "fs-chips-stage", "can-paint-box", "palette-search-result", "brand-toggles",
                 "cmp-starter-view", "cmp-starter-moods", "cmp-starter-combos", "cmp-detail-groups", "cmp-basing-groups", "buy-bar",
                 "cmp-starter-chips", "part-chips"}
         check("the sweep met every kind of option row (and the browse lists)", want <= seen, sorted(want - seen))

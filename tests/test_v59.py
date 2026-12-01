@@ -57,8 +57,9 @@ def main():
         check("Help: Getting started is still a topic", page.locator("#view-help .help summary", has_text="Getting started").count() == 1)
         check("Add unit: no 'Adding a whole army?' line, the import buttons are still there",
               "Adding a whole army?" not in html and page.locator("#add-import-buttons button").count() == 2)
+        # PF1: the button is now "Scan a pot" (short, beside Paste a list); the point (no camera picture, Help names it the same way) is unchanged.
         check("Your Palette: the scan button has no camera picture, and Help names it the same way",
-              page.text_content("#scan-button").startswith("Scan a paint pot") and "<strong>📷 Scan a paint pot" not in html)
+              page.text_content("#scan-button").strip() == "Scan a pot" and "<strong>Scan a pot</strong>" in html and "<strong>📷 Scan a pot" not in html)
         hint = page.text_content("#restore-examples-hint")
         check("Settings: Restore example recipes has one short line and no heading repeating the button",
               page.locator("#restore-examples-section h3").count() == 0 and "never changed" in hint and len(hint) < 120, hint)
