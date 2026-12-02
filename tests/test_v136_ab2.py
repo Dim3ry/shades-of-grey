@@ -58,7 +58,7 @@ def main():
         check("the version tag is shown on a section (FB1, replaces the v136 check)", shown)
         page.evaluate("() => document.querySelector('nav button[data-tab=more]') && document.querySelector('nav button[data-tab=more]').click()")
         note = page.evaluate("() => (document.getElementById('version-note') || {}).textContent || ''")
-        ver = vh.current()
+        ver = vh.shown(vh.current())   # VN1: people read 1.0, not v189
         check("Updates says 'This is vNNN.'", note == f"This is {ver}.", note)
         helptext = open(os.path.join(t.ROOT, "index.html"), encoding="utf-8").read()
         check("Help no longer says the number is next to the title", "next to the title on every page" not in helptext)

@@ -52,11 +52,11 @@ def main():
                     page.evaluate(SETTLE)   # the basket is empty (hidden) on a fresh page; SETTLE shows it with a wide count (worst case) and waits for fonts and a steady header
                     g = page.evaluate(GEOM)
                     if tab == "dashboard":
-                        check(f"{tag}: the text is the app's version", g["text"] == vh.current() and g["text"].startswith("v"), g)
+                        check(f"{tag}: the text is the app's shown version (VN1)", g["text"] == vh.shown(vh.current()), g)
                         check(f"{tag}: tap area is 44 px or more", g["afterW"] >= 44 and g["afterH"] >= 44, g)
                         check(f"{tag}: it has a visible keyboard focus", g["focusOutline"] != "none", g)
                     check(f"{tag} {tab}: shown, beside the title, clear of the basket, inside the header, no sideways scroll",
-                          g["basketShown"] and g["text"] == vh.current() and g["vLeft"] >= g["hRight"] and g["vRight"] <= g["bLeft"] - 4 and g["vTop"] >= g["barTop"] and g["vBottom"] <= g["barBottom"] and not g["sideways"], g)
+                          g["basketShown"] and g["text"] == vh.shown(vh.current()) and g["vLeft"] >= g["hRight"] and g["vRight"] <= g["bLeft"] - 4 and g["vTop"] >= g["barTop"] and g["vBottom"] <= g["barBottom"] and not g["sideways"], g)
                 ctx.close()
 
         print("\n--- 2. One tap opens Tools, then Updates; Back returns ---")

@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v189", date: "2 Dec 2026", changes: [
+        "Minifolio 1.0 is here. Track your models, paints and recipes, with help close at hand."
+      ] },
       { version: "v188", date: "2 Dec 2026", changes: [
         "Links to Minifolio now show a proper preview picture."
       ] },

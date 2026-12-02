@@ -30,6 +30,16 @@ def current():
     return m.group(1) if m else ""
 
 
+def shown(version):
+    """VN1: the number people read for an internal "vNNN" (the launch version, 189, shows 1.0). Written out here on purpose, so a test
+    checks the app's own mapping against an independent copy."""
+    m = re.fullmatch(r"v(\d+)(?:\.(\d+))?", version)
+    n = int(m.group(1))
+    if m.group(2) is not None:
+        return f"0.{n}.{m.group(2)}"
+    return f"0.{n // 10}.{n % 10}" if n < 189 else ("1.0" if n == 189 else f"1.0.{n - 189}")
+
+
 def parse(version):
     return tuple(int(n) for n in version.lstrip("v").split("."))
 

@@ -51,7 +51,7 @@ def main():
         print("\n--- 1. The version ---")
         check("APP_VERSION is a plain vN (digits and at most one dot)", re.fullmatch(r"v\d+(\.\d+)?", version), version)
         check("the app runs the version written in app.js", page.evaluate("APP_VERSION") == version, page.evaluate("APP_VERSION"))
-        check("the version next to the title is that version", page.inner_text("#version-tag").strip() == version, page.inner_text("#version-tag"))
+        check("the version next to the title is that version", page.inner_text("#version-tag").strip() == vh.shown(version), page.inner_text("#version-tag"))
         m = re.search(r'const VERSION = "(v[^"]+)"', sw)
         check("sw.js VERSION matches", m and m.group(1) == version, m and m.group(1))
 

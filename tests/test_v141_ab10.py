@@ -74,7 +74,7 @@ def main():
         first = btns.first
         check("an Updates entry button shows no words, only the arrow",
               first.inner_text().strip() == "" and first.locator(".fold-mark").count() == 1)
-        check("…and keeps an accessible name that says what it opens", (first.get_attribute("aria-label") or "").startswith("What changed in v"), first.get_attribute("aria-label"))
+        check("…and keeps an accessible name that says what it opens", (first.get_attribute("aria-label") or "").startswith("What changed in "), first.get_attribute("aria-label"))   # VN1: shown numbers have no "v"
         check("…and the newest entry starts open", first.get_attribute("aria-expanded") == "true")
         check("fold buttons stay 44 px tall", first.bounding_box()["height"] >= 44, first.bounding_box())
 

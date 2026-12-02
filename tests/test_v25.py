@@ -19,6 +19,7 @@ Checks:
 12. Help and Updates wording (reached via Settings, then the Help / Updates switch).
 13. No real browser pop-ups, no page errors and no CSP errors.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
+import version_helpers as vh
 import datetime, json, os, re, sys
 from playwright.sync_api import sync_playwright
 from launch_helpers import press_examples   # AB9: Clear and Keep are on the Models strip only
@@ -190,7 +191,7 @@ def main():
         link = page.evaluate("""() => { const a = document.querySelector('#feedback-card a');
             return { href: a.getAttribute('href'), target: a.target, rel: a.rel }; }""")
         check("Give feedback opens a new tab with noopener noreferrer", link["target"] == "_blank" and "noopener" in link["rel"] and "noreferrer" in link["rel"], link)
-        check("it is the form, with the version number", link["href"] == f"{FORM}?version={version}", link)
+        check("it is the form, with the version number", link["href"] == f"{FORM}?version={vh.shown(version)}", link)
         main_tab(page, "settings"); sub_tab(page, "updates")
         same = page.evaluate("() => document.getElementById('feedback-link').getAttribute('href')")
         check("the same address as Settings -> Updates", same == link["href"], (same, link["href"]))
@@ -212,14 +213,14 @@ def main():
             page.click("#feedback-card a.feedback-give")
         form = new_tab.value
         form.wait_for_load_state()
-        check("the form opened in a new tab (the Tally address, with the version)", form.url == f"{FORM}?version={version}", form.url)
+        check("the form opened in a new tab (the Tally address, with the version)", form.url == f"{FORM}?version={vh.shown(version)}", form.url)
         form.close()
         page.wait_for_timeout(250)
         check("the card is gone", not card_shown(page))
         s = saved_settings(page)
         check("saved: answered for good, nothing waiting", s.get("feedbackHidden") == "done" and not s.get("feedbackShownOn"), s)
         check("the only request that left the app was the form itself",
-              [u for u in outside if not u.endswith("favicon.ico")] == [f"{FORM}?version={version}"], outside)
+              [u for u in outside if not u.endswith("favicon.ico")] == [f"{FORM}?version={vh.shown(version)}"], outside)
         page.reload(); settle(page)
         check("after a reload it is still gone", not card_shown(page))
         patch_settings(page, feedbackFirstSeen=day(-400), feedbackNextAfter=day(-100))

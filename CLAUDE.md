@@ -25,6 +25,7 @@ One version bump per chunk that changes the app. A bump means:
 - APP_VERSION in app.js
 - one new entry at the top of CHANGELOG in app.js, in plain words
   - Style of new entries (AT-30): at most two plain lines, only what a painter would notice; no colon lead-ins such as "Guides:"; plumbing goes in one "Fixes and tidying." line; no reassurance endings such as "Nothing is locked and nothing works differently."; there is still exactly one entry per version bump (tests check has_entry). Existing entries stay as they are.
+- the number people read is not the internal one (VN1). The internal number stays "vNNN" (APP_VERSION, sw.js, ?v=, CHANGELOG entries, tests/version_helpers.py). Everything a person reads goes through shownVersion() in app.js: before launch v184 shows 0.18.4; the launch version (LAUNCH_VERSION = 189) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. A bump adds nothing extra: the new CHANGELOG entry is still "vNNN" and shows itself correctly. George can start 1.1 later by changing that function.
 - update Help when behaviour or names change
 - add tests/test_vNN.py for the new behaviour only (see Tests below)
 - if you add a script file, index.html and sw.js change and the shared test follows them; no test file is edited

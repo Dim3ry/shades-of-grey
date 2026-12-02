@@ -11,6 +11,7 @@ What is checked:
 5. Phone width (390 and 360 px), dark and light: Updates and Help show, nothing scrolls sideways, no page errors, no pop-ups.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, re, subprocess, sys
+import version_helpers as vh
 from playwright.sync_api import sync_playwright
 from launch_helpers import leave_launch, open_settings
 
@@ -61,7 +62,7 @@ def main():
         open_more(page, "updates")
         check("the Updates page draws five entries", page.locator("#changelog .release").count() == 5, page.locator("#changelog .release").count())
         check("the heading still shows the version number next to the title",
-              page.inner_text("#changelog .release h3").startswith(version) and page.inner_text("#version-tag").strip() == version,
+              page.inner_text("#changelog .release h3").startswith(vh.shown(version)) and page.inner_text("#version-tag").strip() == vh.shown(version),
               page.inner_text("#changelog .release h3"))
         page.evaluate("""() => { for (let i = 1; i <= 4; i++) CHANGELOG.push({ version: 'v0.' + i, date: 'test', changes: ['extra'] }); renderUpdates(); }""")
         check("even with a longer list, the page draws only five", page.locator("#changelog .release").count() == 5, page.locator("#changelog .release").count())
