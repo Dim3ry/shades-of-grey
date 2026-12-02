@@ -46,7 +46,7 @@ def main():
                 tag = f"{w}x{h} {scheme} {look}"
                 g = page.evaluate(GEOM)
                 check(f"{tag}: shown, says the app's version, clear of wedges, Mentor, basket and title, no sideways scroll",
-                      g["shown"] and g["text"] == vh.current() and clear_of_everything(g), g)
+                      g["shown"] and g["text"] == vh.shown(vh.current()) and clear_of_everything(g), g)
                 if look == "classic" and scheme == "dark":
                     page.evaluate("() => document.querySelector('.tabs button[data-tab=\"dashboard\"]').click()")
                     lh.wait_settled(page)
