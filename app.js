@@ -24319,17 +24319,30 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=188".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=189".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v188";
+    const APP_VERSION = "v189";
+    // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
+    // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
+    // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
+    const LAUNCH_VERSION = 189;
+    function shownVersion(internal) {
+      const m = /^v(\d+)(?:\.(\d+))?$/.exec(String(internal));
+      if (!m) return String(internal);
+      const n = Number(m[1]);
+      if (m[2] !== undefined) return "0." + n + "." + m[2];   // an old entry such as v19.1: keep its two parts
+      if (n < LAUNCH_VERSION) return "0." + Math.floor(n / 10) + "." + (n % 10);
+      return n === LAUNCH_VERSION ? "1.0" : "1.0." + (n - LAUNCH_VERSION);
+    }
+    const SHOWN_VERSION = shownVersion(APP_VERSION);
     // FB1: the version number at the top of every screen is a button. One tap opens Tools, then Updates. The phone's Back button then returns to
     // the screen the person was on (versionFrom); any other move clears it, and Back is as before (to the Dashboard).
-    document.getElementById("version-tag").textContent = APP_VERSION;
+    document.getElementById("version-tag").textContent = SHOWN_VERSION;
     fadeWordIn(document.getElementById("version-tag"));   // FB5: it is on the start circle now, so at start-up it fades in rather than popping into a frame
-    document.getElementById("version-tag").setAttribute("aria-label", APP_VERSION + ", open Updates");
+    document.getElementById("version-tag").setAttribute("aria-label", SHOWN_VERSION + ", open Updates");
     document.getElementById("version-tag").addEventListener("click", () => {
       if (travelling) return;
       if (settings.tab !== "updates" || launching) versionFrom = launching ? "launch" : settings.tab;   // FB5: from the start circle, Back returns to the circle
@@ -24355,7 +24368,7 @@
     const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
     // The same address the Give feedback button under Settings -> Updates uses.
     function feedbackAddress() {
-      return FEEDBACK_URL ? `${FEEDBACK_URL}?version=${encodeURIComponent(APP_VERSION)}` : "";
+      return FEEDBACK_URL ? `${FEEDBACK_URL}?version=${encodeURIComponent(SHOWN_VERSION)}` : "";
     }
     function dayFromToday(days) {
       const d = new Date();
@@ -24856,15 +24869,15 @@
       document.getElementById("feedback-soon").classList.toggle("hidden", !!FEEDBACK_URL);
       // "?version=v2" tells the form which version the tester is on, so they don't have to.
       if (FEEDBACK_URL) link.href = feedbackAddress();
-      document.getElementById("version-note").textContent = `This is ${APP_VERSION}.`;
-      document.getElementById("version-tag").textContent = APP_VERSION;
+      document.getElementById("version-note").textContent = `This is ${SHOWN_VERSION}.`;
+      document.getElementById("version-tag").textContent = SHOWN_VERSION;
       const box = document.getElementById("changelog");
       box.innerHTML = "";
       for (const release of CHANGELOG.slice(0, UPDATES_SHOWN)) {
         const div = document.createElement("div");
         div.className = "release";
         const h3 = document.createElement("h3");
-        h3.textContent = release.version;
+        h3.textContent = shownVersion(release.version);
         const date = document.createElement("span");
         date.className = "date";
         date.textContent = release.date;
@@ -24880,7 +24893,7 @@
         const key = "release-" + release.version.replace(/[^a-z0-9]+/gi, "-");
         pageMoreInfo.door = pageMoreInfo.door || { state: { info: {} } };
         if (release === CHANGELOG[0] && !(key in pageMoreInfo.door.state.info)) infoState(pageMoreInfo.door, key).open = true;
-        div.append(h3, pageMoreInfo(key, [ul], { chevronOnly: true, label: `What changed in ${release.version}` }));
+        div.append(h3, pageMoreInfo(key, [ul], { chevronOnly: true, label: `What changed in ${shownVersion(release.version)}` }));
         box.appendChild(div);
       }
     }

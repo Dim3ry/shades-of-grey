@@ -49,7 +49,7 @@ def main():
         check("the line shows on the start page", page.evaluate(SHOWN, "#start-line"))
         # FB5 (v152, George, 8 Nov): the version button is on the start circle too, in the same place as on the other screens, so this old check
         # (not shown there) is reversed: it is shown, with the app's version as its text. test_v152_fb5 checks the place and the overlap.
-        check("the version is shown on the start page (FB5, replaces the old 'not shown' check)", page.evaluate(SHOWN, "#version-tag") and page.inner_text("#version-tag") == vh.current())
+        check("the version is shown on the start page (FB5, replaces the old 'not shown' check)", page.evaluate(SHOWN, "#version-tag") and page.inner_text("#version-tag") == vh.shown(vh.current()))
         tap_tab(page, "dashboard")
         wait_settled(page)
         check("the line is gone once you leave the start page", not page.evaluate(SHOWN, "#start-line"))
@@ -59,7 +59,7 @@ def main():
         wait_settled(page)
         page.click('#more-seg button[data-page="updates"]')
         wait_settled(page)
-        check("Updates says which version you are on (v136: 'This is vNNN.')", page.inner_text("#version-note") == f"This is {vh.current()}.")
+        check("Updates says which version you are on (v136: 'This is vNNN.')", page.inner_text("#version-note") == f"This is {vh.shown(vh.current())}.")
 
         print("\n--- 2. Search and share tags ---")
         meta = page.evaluate("""() => { const g = (q) => { const e = document.querySelector(q); return e ? e.content : null; };

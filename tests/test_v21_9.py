@@ -23,6 +23,7 @@ Checks:
 9. No page errors and no CSP errors.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
+import version_helpers as vh
 from playwright.sync_api import sync_playwright
 from launch_helpers import app_ready, quiet, open_settings, tap_tab
 import fold_opener   # v54: Stages, Import and Your data fold shut; this older test works inside them
@@ -211,10 +212,10 @@ def main():
         check("the Help page content is there (How to use Minifolio)", "How to use Minifolio" in page.inner_text("#view-help"))
         sub_tab(page, "updates")
         if page.evaluate("['v21.9'].every(v => CHANGELOG.some(r => r.version === v))"):
-            check("the Updates page content is there (What's new + a v21.9 heading)",
-                  "What's new" in page.inner_text("#view-updates") and any(h.startswith("v21.9") for h in page.eval_on_selector_all("#changelog h3", "els => els.map(e => e.textContent)")))
+            check("the Updates page content is there (What's new + a 0.21.9 heading (VN1: shown number))",
+                  "What's new" in page.inner_text("#view-updates") and any(h.startswith("0.21.9") for h in page.eval_on_selector_all("#changelog h3", "els => els.map(e => e.textContent)")))
         else:
-            print("SKIP (entry no longer in the public Updates list): " + "the Updates page content is there (What's new + a v21.9 heading)")
+            print("SKIP (entry no longer in the public Updates list): " + "the Updates page content is there (What's new + a 0.21.9 heading (VN1: shown number))")
         main_tab(page, "units")
         check("leaving for Units hides the switch and shows the Units page", not seg_state(page)["shown"] and shown_views(page) == ["units"])
         main_tab(page, "settings")
@@ -389,9 +390,9 @@ def main():
         link = page.evaluate("""() => { const a = document.getElementById('feedback-link');
             return { hidden: a.classList.contains('hidden'), href: a.getAttribute('href') || '', rel: a.rel, target: a.target }; }""")
         check("the Give feedback link is unchanged (new tab, noopener noreferrer, version added)",
-              (link["hidden"] or (link["target"] == "_blank" and "noopener" in link["rel"] and "noreferrer" in link["rel"] and ("version=" + version) in link["href"])), link)
+              (link["hidden"] or (link["target"] == "_blank" and "noopener" in link["rel"] and "noreferrer" in link["rel"] and ("version=" + vh.shown(version)) in link["href"])), link)
         check("the unofficial note and the version note are still on the Updates page",
-              "Unofficial fan-made app" in page.inner_text("#view-updates") and f"This is {version}" in page.inner_text("#view-updates"))
+              "Unofficial fan-made app" in page.inner_text("#view-updates") and f"This is {vh.shown(version)}" in page.inner_text("#view-updates"))
 
         # ---------- 8. A wide screen ----------
         print("\n--- 8. A wide screen ---")

@@ -18,6 +18,7 @@ Checks:
 7. No page errors, no browser pop-ups.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
+import version_helpers as vh
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -115,14 +116,14 @@ def main():
         check("the page draws the newest five entries", n == shown_n == 5, (n, shown_n))
         heads = page.evaluate("() => [...document.querySelectorAll('#changelog .release h3')].map(h => h.textContent)")
         versions = page.evaluate("CHANGELOG.slice(0, UPDATES_SHOWN).map(r => [r.version, r.date])")
-        check("each entry shows its version and its date", all(v in h and d in h for h, (v, d) in zip(heads, versions)), heads)
+        check("each entry shows its version and its date", all(vh.shown(v) in h and d in h for h, (v, d) in zip(heads, versions)), heads)
         buttons = page.locator("#changelog .release .more-info-button")
         check("each entry has one More info button, a real button, at least 44 px, with aria-expanded and aria-controls",
               buttons.count() == 5 and all(buttons.nth(i).evaluate("e => e.tagName") == "BUTTON" and buttons.nth(i).bounding_box()["height"] >= 43.5
                                            and buttons.nth(i).get_attribute("aria-expanded") in ("true", "false")
                                            and page.locator("#" + buttons.nth(i).get_attribute("aria-controls")).count() == 1 for i in range(5)))
         check("the buttons are named with their version (no paint names)", page.evaluate("() => [...document.querySelectorAll('#changelog .more-info-button')].map(b => b.getAttribute('aria-label'))")
-              == [f"What changed in {v}" for i, (v, d) in enumerate(versions)])   # AB10: arrow-only buttons, named by what they open
+              == [f"What changed in {vh.shown(v)}" for i, (v, d) in enumerate(versions)])   # AB10: arrow-only buttons, named by what they open
         check("the newest entry is open, the other four are shut", release_states(page) == ["true", "false", "false", "false", "false"], release_states(page))
         newest_lines = page.locator("#changelog .release").nth(0).locator("li")
         check("the newest entry's lines are in view", newest_lines.count() == page.evaluate("CHANGELOG[0].changes.length") and newest_lines.first.is_visible())
@@ -134,7 +135,7 @@ def main():
         # v83: the newest entry grew to nine lines, so the old 1400 px limit was too tight. Four entries are still tucked away, so 1800 keeps the point.
         check("the page is much shorter than before (the lines of four entries are tucked away)", h_before < 1800, h_before)
         check("the You're on version line and the Unofficial line are still shown",
-              f"This is {version}" in page.inner_text("#view-updates") and "Unofficial fan-made app" in page.inner_text("#view-updates"))
+              f"This is {vh.shown(version)}" in page.inner_text("#view-updates") and "Unofficial fan-made app" in page.inner_text("#view-updates"))
         before = storage_dump(page)
         press(page, buttons.nth(1))
         check("tapping an older entry's button opens it (lines in view)",   # AB10: no more "Less info" word
