@@ -68,7 +68,8 @@ def main():
         check("description is there and under 160 characters", meta["desc"] and len(meta["desc"]) < 160, meta["desc"])
         check("description makes no free or paid claim", meta["desc"] and "free" not in meta["desc"].lower() and "paid" not in meta["desc"].lower())
         check("og:title, og:description, og:type, og:url", meta["ogt"] == "Minifolio" and meta["ogd"] and meta["type"] == "website" and meta["url"] == "https://minifolio.app/", meta)
-        check("og:image is the app icon and twitter:card is summary", meta["img"] == "https://minifolio.app/icon-512.png" and meta["tw"] == "summary", meta)
+        # OG1 (v188): the link preview is now the wide og-image.png and the card type is summary_large_image (on purpose; checked in test_v188_og1)
+        check("og:image is the preview picture and twitter:card is summary_large_image", meta["img"] == "https://minifolio.app/og-image.png" and meta["tw"] == "summary_large_image", meta)
 
         print("\n--- 3. Help: The basics ---")
         page.click('#more-seg button[data-page="help"]')
