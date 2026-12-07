@@ -8429,6 +8429,119 @@
       stageMotion = reducedMotion() ? null : { ...before, dir };
       try { return redraw(); } finally { if (stageMotion) endStageMotion(); stageMotion = null; }
     }
+    // ===== DN1: done flourishes =====
+    // A short animation when a tap moves a model or unit to its LAST stage. Three effects, all drawn from the theme's own colours:
+    //   ring pulse (one model row reaches the last stage): a ring grows from that row's Up button, and the last bar segment pops;
+    //   stamp (a whole unit moved there: the card's stepper, Jump to stage / Move all models to stage, the Select bar): a small check badge
+    //     lands at the top right of the card's stage area and the card dips; it fades away after about 2 s and leaves nothing behind;
+    //   sparkle burst (the last unfinished model of a unit tracked model by model reaches it): 10 dots fly out of the unit's stage text,
+    //     about 250 ms after that model's ring.
+    // Only a tap plays them: the four tap handlers below call doneFxPlay() once the change is drawn. Undo, restore, import, a redraw from
+    // another window and the first load never do. Each effect is a few temporary elements (class dn1-fx) that remove themselves when their
+    // animation ends, with a timeout as a backstop. Reduced motion: nothing is added (the state change already shows).
+    const DONE_FX_DOTS = ["var(--done-colour, var(--good))", "var(--good)", "var(--wish)", "var(--accent)"];
+    const DONE_FX_MAX_CARDS = 3;   // a bulk move plays at most this many; more cards than this and it plays none
+    let doneFxSeq = 0, doneFxDip = null;
+    function doneFxSnap(model) { return { id: model.id, stages: stagesOf(model).slice() }; }
+    function doneFxClear() {
+      doneFxSeq++;   // a burst waiting for its 250 ms is dropped
+      document.querySelectorAll(".dn1-fx").forEach(el => el.remove());
+      document.querySelectorAll(".dn1-host, .dn1-pop, .dn1-badge-pop").forEach(el => el.classList.remove("dn1-host", "dn1-pop", "dn1-badge-pop"));
+      if (doneFxDip) { try { doneFxDip.cancel(); } catch (e) { /* already finished */ } doneFxDip = null; }
+    }
+    function doneFxCard(id) {
+      for (const el of document.querySelectorAll(`li.unit[data-id="${id}"], .unit-side-card[data-id="${id}"]`)) if (el.offsetParent !== null) return el;
+      return null;
+    }
+    // Put a temporary element in a host (made a positioning box while it is there); it goes on animationend or after ms.
+    function doneFxAdd(el, host, ms) {
+      el.classList.add("dn1-fx");
+      el.setAttribute("aria-hidden", "true");
+      host.classList.add("dn1-host");
+      host.appendChild(el);
+      const gone = () => { el.remove(); if (!host.querySelector(":scope > .dn1-fx")) host.classList.remove("dn1-host"); };
+      el.addEventListener("animationend", (e) => { if (e.target === el) gone(); });
+      setTimeout(gone, ms);
+      return el;
+    }
+    // A class that starts an animation on an element that is already there (a bar segment, the stage text), taken off when it ends.
+    function doneFxClass(el, cls, ms) {
+      el.classList.add(cls);
+      const off = () => el.classList.remove(cls);
+      el.addEventListener("animationend", (e) => { if (e.target === el) off(); });
+      setTimeout(off, ms);
+    }
+    function doneFxRing(card, id, index) {
+      const up = card.querySelector(`[data-each-row="${id}:${index}"][data-dir="up"]`);
+      if (!up || !up.parentElement) return;
+      doneFxAdd(document.createElement("span"), up.parentElement, 1500).classList.add("dn1-ring");   // the Up button is the last thing in .each-step, so the ring sits on it
+      const last = up.closest(".each-row") && up.closest(".each-row").querySelector(".each-mid .pips .pip:last-child");
+      if (last) doneFxClass(last, "dn1-pop", 1500);
+    }
+    function doneFxStamp(card) {
+      const area = card.querySelector(".stepper, .unit-sum, .stage");
+      const at = card.getBoundingClientRect(), ar = (area || card).getBoundingClientRect();
+      const stamp = document.createElement("span");
+      stamp.classList.add("dn1-stamp");
+      stamp.style.top = `${Math.max(2, ar.top - at.top - 12)}px`;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      tick.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5");
+      svg.appendChild(tick);
+      stamp.appendChild(svg);
+      doneFxAdd(stamp, card, 2500);
+      if (Element.prototype.animate) {   // the card dips 2 px as the stamp lands (the card's own animations are left alone)
+        doneFxDip = card.animate([{ translate: "0 0" }, { translate: "0 2px" }, { translate: "0 0" }], { duration: 350, delay: 300, easing: "ease-in-out" });
+      }
+    }
+    function doneFxBurst(card) {
+      const badge = card.querySelector(".stage");
+      if (!badge) return;
+      const at = card.getBoundingClientRect(), b = badge.getBoundingClientRect();
+      const layer = document.createElement("span");
+      layer.classList.add("dn1-burst");
+      layer.style.left = `${b.left - at.left + b.width / 2}px`;
+      layer.style.top = `${b.top - at.top + b.height / 2}px`;
+      for (let i = 0; i < 10; i++) {
+        const dot = document.createElement("i");
+        const angle = (i / 10) * Math.PI * 2, far = 26 + (i % 3) * 7;   // 26, 33 or 40 px, ten dots evenly round the circle
+        dot.style.setProperty("--dx", `${(Math.cos(angle) * far).toFixed(1)}px`);
+        dot.style.setProperty("--dy", `${(Math.sin(angle) * far).toFixed(1)}px`);
+        dot.style.background = DONE_FX_DOTS[i % DONE_FX_DOTS.length];
+        dot.addEventListener("animationend", () => { dot.remove(); if (!layer.firstChild) layer.remove(); });
+        layer.appendChild(dot);
+      }
+      doneFxAdd(layer, card, 1500);
+      doneFxClass(badge, "dn1-badge-pop", 1500);
+    }
+    // kind "row": the model at `index` of each snapshot's unit was tapped. kind "unit": the whole unit was moved.
+    // changed: how many units the tap changed (a bulk move over DONE_FX_MAX_CARDS plays nothing).
+    function doneFxPlay(snaps, kind, index, changed) {
+      if (reducedMotion() || (changed || snaps.length) > DONE_FX_MAX_CARDS && kind === "unit") return;
+      doneFxClear();
+      const top = STAGES.length - 1, hits = [];
+      for (const s of snaps) {
+        const unit = models.find(m => m.id === s.id), card = unit && doneFxCard(s.id);
+        if (!card) continue;
+        const after = stagesOf(unit), complete = after.every(v => v >= top);
+        if (kind === "row") {
+          if (index !== undefined && s.stages[index] < top && after[index] >= top) hits.push({ id: s.id, card, row: true, complete });
+        } else if (complete && s.stages.some(v => v < top)) hits.push({ id: s.id, card, row: false });
+      }
+      hits.sort((a, b) => (a.card.compareDocumentPosition(b.card) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+      const seq = doneFxSeq;
+      for (const hit of hits.slice(0, DONE_FX_MAX_CARDS)) {
+        if (hit.row) {
+          doneFxRing(hit.card, hit.id, index);
+          if (hit.complete) setTimeout(() => {
+            const card = seq === doneFxSeq && doneFxCard(hit.id);
+            if (card) doneFxBurst(card);
+          }, 250);
+        } else doneFxStamp(hit.card);
+      }
+    }
+
     // Mo2: the Details panel grows or shrinks. (UC1: the paint swatches that used to pop in here have gone with the Paints row.)
     function animatePanel(id, opening, before) {
       if (reducedMotion() || !Element.prototype.animate) return;
@@ -9205,8 +9318,10 @@
         const kept = JSON.stringify({ stage: model.stage, stages: model.stages, log: model.log });
         const moving = stageBefore(model);
         const wasDone = isDone(model.stage);
+        const flourish = direction > 0 ? doneFxSnap(model) : null;   // DN1
         model.stages.forEach((s, i) => { if (movable(s)) setStage(model, s + (direction > 0 ? 1 : -1), i); });
         if (!redrawWithStageMotion(moving, direction, render)) { showNotSaved(); return; }   // DS1: no "moved" message if it wasn't saved
+        if (flourish) doneFxPlay([flourish], "unit");   // DN1
         showToast(prideLine(model, wasDone) || `All of ${displayName(model)} ${direction > 0 ? "up" : "back"} one stage`, () => {
           const unit = models.find(m => m.id === id);
           if (!unit) return;
@@ -9227,8 +9342,10 @@
       const snapshot = JSON.stringify({ stage: model.stage, stages: model.stages, log: model.log });
       const moving = stageBefore(model, model.each ? index : undefined);
       const wasDone = isDone(model.stage);
+      const flourish = direction > 0 ? doneFxSnap(model) : null;   // DN1
       setStage(model, after, model.each ? index : undefined);
       if (!redrawWithStageMotion(moving, direction, render)) { showNotSaved(); return; }   // DS1
+      if (flourish) doneFxPlay([flourish], model.each ? "row" : "unit", model.each ? index : undefined);   // DN1
       const who = model.each ? `${displayName(model)}, model ${index + 1}` : displayName(model);
       showToast(prideLine(model, wasDone) || `${who} → ${STAGES[after]}`, () => {
         const unit = models.find(m => m.id === id);
@@ -9630,10 +9747,11 @@
       const before = JSON.stringify({ stage: model.stage, stages: model.stages, log: model.log });
       const moving = stageBefore(model, index);
       const wasDone = isDone(model.stage);
+      const flourish = doneFxSnap(model);   // DN1
       setStage(model, stage, index);
       const who = index !== undefined ? `${displayName(model)}, model ${index + 1}`
         : model.each ? `All of ${displayName(model)}` : displayName(model);
-      redrawWithStageMotion(moving, stage > moving.fromStage ? 1 : -1, () => commit(prideLine(model, wasDone) || `${who} → ${STAGES[stage]}`, () => {
+      const saved = redrawWithStageMotion(moving, stage > moving.fromStage ? 1 : -1, () => commit(prideLine(model, wasDone) || `${who} → ${STAGES[stage]}`, () => {
         const unit = models.find(m => m.id === id);
         if (!unit) return;
         const was = JSON.parse(before);
@@ -9642,6 +9760,7 @@
         unit.log = was.log;
         render();
       }));
+      if (saved) doneFxPlay([flourish], index !== undefined ? "row" : "unit", index);   // DN1: a tap on the menu or a row's buttons, never Undo
     }
 
     // ----- v21.1: SELECT MODE AND BULK "MOVE TO STAGE" -----
@@ -9704,11 +9823,12 @@
       }
       // A snapshot of each unit as it was, so Undo can put it back exactly.
       const before = moving.map(m => ({ id: m.id, was: JSON.stringify({ stage: m.stage, stages: m.stages, log: m.log }) }));
+      const flourish = moving.map(doneFxSnap);   // DN1
       for (const m of moving) setStage(m, stage);
       const skipped = chosen.length - moving.length;
       const who = moving.length === 1 ? displayName(moving[0]) : plural(moving.length, "unit");
       const message = `${who} → ${STAGES[stage]}` + (skipped ? ` (${skipped} already there)` : "");
-      commit(message, () => {
+      const saved = commit(message, () => {
         for (const b of before) {
           const unit = models.find(m => m.id === b.id);
           if (!unit) continue;
@@ -9719,6 +9839,7 @@
         }
         render();
       }, "Undo", UNDO_SECONDS);
+      if (saved) doneFxPlay(flourish, "unit", undefined, moving.length);   // DN1: at most 3 cards; more than 3 moved plays none
     }
 
     // v21.5: deleting a unit still asks first, then offers Undo (8 seconds), like
@@ -24319,12 +24440,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=190".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=191".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v190";
+    const APP_VERSION = "v191";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
