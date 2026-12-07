@@ -12,7 +12,7 @@
 //
 // WHEN YOU UPLOAD A NEW VERSION: change the number below (v1 -> v2 -> v3...).
 // That tells the phone to throw away the old saved copy and start a new one.
-const VERSION = "v189";
+const VERSION = "v190";
 const CACHE_NAME = "shades-of-grey-" + VERSION;
 // The pot-label reader's big files (the engine and its English data, about 11 MB) are kept in
 // their own store that ISN'T cleared on updates, so they're only fetched once.
@@ -155,6 +155,10 @@ self.addEventListener("fetch", (event) => {
   // v27: the visit counter's picture (a tiny image from GoatCounter) is left alone: it goes straight
   // to the network, is never saved, and with no internet it simply fails without anyone noticing.
   if (new URL(event.request.url).hostname.endsWith(".goatcounter.com")) return;
+
+  // PK1: the Android app's link file (/.well-known/assetlinks.json) goes straight to the network: never saved, never answered with
+  // the saved page or an offline stand-in, even for a page-style request. Not calling respondWith leaves it entirely to the browser.
+  if (new URL(event.request.url).pathname.startsWith("/.well-known/")) return;
 
   // Label-reader engine files never change, so use the saved copy first, else fetch and keep it.
   // v47: the same for the theme fonts (a font file never changes; a new font would get a new name).
