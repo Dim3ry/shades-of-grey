@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v191", date: "7 Dec 2026", changes: [
+        "Finishing a model or unit now plays a short flourish."
+      ] },
       { version: "v190", date: "6 Dec 2026", changes: [
         "Fixes and tidying."
       ] },

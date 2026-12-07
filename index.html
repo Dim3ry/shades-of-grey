@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=190"></script>
-  <script src="early.js?v=190"></script>
+  <script src="mentor-looks.js?v=191"></script>
+  <script src="early.js?v=191"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -3074,6 +3074,34 @@
     li.unit.mo-up { position: relative; }
     li.unit.mo-up::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: mo-ring var(--motion-slow) var(--motion-ease) both; }
     @keyframes mo-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stage-colour) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+    /* DN1: done flourishes (ring pulse, stamp, sparkle burst) when a tap moves a model or unit to its last stage. The temporary pieces (.dn1-fx) are made and
+       removed by app.js; they sit on top of the card (never in the flow, never taking a tap) in the done colour. The shared timing --motion-ease-out is reused;
+       --done-fx-pop is the one local value (a small overshoot). Reduced motion: app.js adds nothing, and the shared reduced-motion rule above stops any animation. */
+    :root { --done-fx-pop: cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .dn1-host { position: relative; }
+    .dn1-fx { pointer-events: none; z-index: 3; }
+    .dn1-ring { position: absolute; right: 0; top: 50%; width: 44px; height: 44px; margin-top: -22px; box-sizing: border-box; border-radius: var(--radius-control);
+      border: 2px solid var(--done-colour, var(--good)); animation: dn1-ring 700ms var(--motion-ease-out) both; }
+    @keyframes dn1-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
+    .pip.dn1-pop { animation: dn1-pop 450ms var(--done-fx-pop) both; }
+    @keyframes dn1-pop { from { transform: scale(0.2); } to { transform: scale(1); } }
+    .dn1-stamp { position: absolute; right: 10px; width: 30px; height: 30px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+      background: var(--card); color: var(--done-colour, var(--good)); border: 2px solid var(--done-colour, var(--good)); border-radius: var(--radius-control);
+      transform: rotate(-8deg); animation: dn1-stamp 1950ms var(--motion-ease-out) both; }
+    .dn1-stamp svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    /* 0 to 450 ms: lands (2.4 to 1 with a little overshoot); to 1650 ms: holds; to 1950 ms: fades */
+    @keyframes dn1-stamp {
+      0% { transform: rotate(-8deg) scale(2.4); opacity: 0; }
+      6% { opacity: 1; }
+      14% { transform: rotate(-8deg) scale(0.9); }
+      23%, 85% { transform: rotate(-8deg) scale(1); opacity: 1; }
+      100% { transform: rotate(-8deg) scale(1); opacity: 0; }
+    }
+    .dn1-burst { position: absolute; width: 0; height: 0; }
+    .dn1-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; animation: dn1-spark 700ms var(--motion-ease-out) both; }
+    @keyframes dn1-spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+    .stage.dn1-badge-pop { animation: dn1-badge 450ms var(--done-fx-pop) both; }
+    @keyframes dn1-badge { from { transform: scale(1); } 40% { transform: scale(1.18); } to { transform: scale(1); } }
     /* 2. Details: JS grows and shrinks the panel and pops the swatches; the blank space left behind while closing is only a spacer. */
     .panel-ghost { flex-basis: 100%; box-sizing: border-box; overflow: hidden; border-top: 1px solid var(--border); pointer-events: none; }
     /* One reduced-motion rule for everything above (Mo1 and Mo2; the swatch and panel movement JavaScript starts also checks the setting) and the basket pop: no movement at all. */
@@ -4296,7 +4324,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=190" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=191" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4309,17 +4337,17 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=190"></script>
-  <script src="schemes.js?v=190"></script>
-  <script src="detail-recipes.js?v=190"></script>
-  <script src="basing-tips.js?v=190"></script>
-  <script src="mentor-tips.js?v=190"></script>
-  <script src="guides-data.js?v=190"></script>
-  <script src="guides-groups.js?v=190"></script>
-  <script src="mentor-data.js?v=190"></script>
-  <script src="mentor-engine.js?v=190"></script>
-  <script src="where-to-buy.js?v=190"></script>
-  <script src="changelog.js?v=190"></script>
-  <script src="app.js?v=190"></script>
+  <script src="colour.js?v=191"></script>
+  <script src="schemes.js?v=191"></script>
+  <script src="detail-recipes.js?v=191"></script>
+  <script src="basing-tips.js?v=191"></script>
+  <script src="mentor-tips.js?v=191"></script>
+  <script src="guides-data.js?v=191"></script>
+  <script src="guides-groups.js?v=191"></script>
+  <script src="mentor-data.js?v=191"></script>
+  <script src="mentor-engine.js?v=191"></script>
+  <script src="where-to-buy.js?v=191"></script>
+  <script src="changelog.js?v=191"></script>
+  <script src="app.js?v=191"></script>
 </body>
 </html>
