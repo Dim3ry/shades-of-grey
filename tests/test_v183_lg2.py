@@ -18,7 +18,7 @@ def main():
     priv = read("privacy.html")
     check("privacy has the new shop links sentence", "the name of the paint, Gear item or model you tapped a link or Find on" in priv)
     check("privacy no longer says Gear product type", "Gear product type" not in priv and "Gear product type" not in read("index.html"))
-    check("privacy has the new date", "Last updated: 1 December 2026" in priv)
+    check("privacy has a date (PK2 moved it on; the date itself is checked in test_v192_pk2)", "Last updated: " in priv)
     readme = read("ocr/README.md")
     names = ["zlib", "libpng", "libjpeg", "giflib", "libwebp"]
     for n in names:
