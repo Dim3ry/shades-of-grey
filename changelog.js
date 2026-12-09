@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v193", date: "9 Dec 2026", changes: [
+        "The Help page now gives an email address for questions."
+      ] },
       { version: "v192", date: "8 Dec 2026", changes: [
         "The privacy page now gives an email address for questions, and says the Android app is the same app."
       ] },
