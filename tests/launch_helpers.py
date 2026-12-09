@@ -121,3 +121,12 @@ def press_examples(page, which="clear"):
     if back and back != "units":
         tap_tab(page, back)
         page.wait_for_timeout(80)
+
+
+def park_before_seeding(page):
+    """IV2: a test that writes its own saved data into storage first opens the app, and a brand new app saves its starter book a moment after opening
+    (more than once: the first draw, then a later redraw). A save that lands after the test's seed would overwrite it. So: wait for the app's first
+    save, then move this page onto a plain page that runs none of the app (privacy.html), where the seed is safe. The caller then opens the app
+    again with page.goto(URL) instead of reload."""
+    page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")
+    page.goto(page.evaluate("() => location.origin") + "/privacy.html")

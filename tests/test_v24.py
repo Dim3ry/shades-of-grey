@@ -22,7 +22,7 @@ Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run 
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
 from launch_helpers import press_examples   # AB9: Clear and Keep are on the Models strip only
-from launch_helpers import app_ready, quiet, tap_tab
+from launch_helpers import app_ready, quiet, park_before_seeding, tap_tab
 from launch_helpers import leave_launch
 
 PORT = os.environ.get("SOG_PORT", "8765")
@@ -71,14 +71,14 @@ def fresh(page, settings=None):
 def existing(page, units, book=None, settings=None):
     """Someone who has used the app before: units saved (and maybe recipes and settings)."""
     page.goto(URL)
-    if book: page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")  # IV2: wait for the app's own first save, so it cannot land after (and overwrite) the seed
+    park_before_seeding(page)   # IV2: see launch_helpers
     page.evaluate("""async ([u, b, s]) => { localStorage.clear();
         localStorage.setItem('mini-tracker-models', JSON.stringify(u));
         if (b) localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b));
         if (s) localStorage.setItem('shades-of-grey-settings', JSON.stringify(s));
         await new Promise(done => { const r = indexedDB.deleteDatabase('shades-of-grey-photos');
                                     r.onsuccess = r.onerror = r.onblocked = () => done(); }); }""", [units, book, settings])
-    page.reload()
+    page.goto(URL)
     app_ready(page)
     leave_launch(page)   # U4b: tap through the start page
 
@@ -232,18 +232,18 @@ def main():
         check("someone with their own recipes gets no examples",
               page.evaluate("() => book.recipes.map(r => r.name)") == ["My black"] and page.evaluate("() => book.paints.length") == 1)
         page.goto(URL)
-        page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")   # IV2
+        park_before_seeding(page)   # IV2: see launch_helpers
         page.evaluate("""(b) => { localStorage.clear(); localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b)); }""", own_book)
-        page.reload()
+        page.goto(URL)
         app_ready(page)
         leave_launch(page)   # U4b: tap through the start page
         check("no units saved but recipes are: their recipes are left exactly as they were",
               page.evaluate("() => book.recipes.map(r => r.name)") == ["My black"] and page.evaluate("() => book.paints.length") == 1)
         empty_book = {"parts": ["Whole model"], "techniques": ["Layer"], "paints": [], "recipes": [], "schemes": [], "shorthand": {}, "v15": True}
         page.goto(URL)
-        page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")   # IV2
+        park_before_seeding(page)   # IV2: see launch_helpers
         page.evaluate("""(b) => { localStorage.clear(); localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b)); }""", empty_book)
-        page.reload()
+        page.goto(URL)
         app_ready(page)
         leave_launch(page)   # U4b: tap through the start page
         check("an empty recipe book that was saved is not a new start: no examples",

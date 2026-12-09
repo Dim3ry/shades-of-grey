@@ -25,7 +25,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
-from launch_helpers import app_ready, quiet
+from launch_helpers import app_ready, quiet, park_before_seeding
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from notice_watch import attach_notices
@@ -76,14 +76,14 @@ def book(paints=None, recipes=None):
 def load(page, paints=None, settings=None, recipes=None, units=None, launch=False):
     """launch=True stays on the start page (U4b); otherwise it taps through to the saved section, which is where tests started before v89."""
     page.goto(URL)
-    page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")   # IV2: wait for the app's own first save, so it cannot land after (and overwrite) the seed
+    park_before_seeding(page)   # IV2: see launch_helpers
     page.evaluate("""([b, s, u]) => { localStorage.clear();
         localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b));
         if (u) localStorage.setItem('mini-tracker-models', JSON.stringify(u));
         if (s) localStorage.setItem('shades-of-grey-settings', JSON.stringify(s)); }""", [book(paints, recipes), settings, units])
     page.evaluate("""async () => { await new Promise(done => { const r = indexedDB.deleteDatabase('shades-of-grey-photos');
         r.onsuccess = r.onerror = r.onblocked = () => done(); }); }""")
-    page.reload()
+    page.goto(URL)
     app_ready(page)
     if not launch:
         leave_launch(page)
