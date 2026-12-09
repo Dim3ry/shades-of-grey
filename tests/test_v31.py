@@ -76,6 +76,7 @@ def book(paints=None, recipes=None):
 def load(page, paints=None, settings=None, recipes=None, units=None, launch=False):
     """launch=True stays on the start page (U4b); otherwise it taps through to the saved section, which is where tests started before v89."""
     page.goto(URL)
+    page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")   # IV2: wait for the app's own first save, so it cannot land after (and overwrite) the seed
     page.evaluate("""([b, s, u]) => { localStorage.clear();
         localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b));
         if (u) localStorage.setItem('mini-tracker-models', JSON.stringify(u));

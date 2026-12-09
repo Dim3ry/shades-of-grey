@@ -71,6 +71,7 @@ def fresh(page, settings=None):
 def existing(page, units, book=None, settings=None):
     """Someone who has used the app before: units saved (and maybe recipes and settings)."""
     page.goto(URL)
+    if book: page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")  # IV2: wait for the app's own first save, so it cannot land after (and overwrite) the seed
     page.evaluate("""async ([u, b, s]) => { localStorage.clear();
         localStorage.setItem('mini-tracker-models', JSON.stringify(u));
         if (b) localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b));
@@ -231,6 +232,7 @@ def main():
         check("someone with their own recipes gets no examples",
               page.evaluate("() => book.recipes.map(r => r.name)") == ["My black"] and page.evaluate("() => book.paints.length") == 1)
         page.goto(URL)
+        page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")   # IV2
         page.evaluate("""(b) => { localStorage.clear(); localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b)); }""", own_book)
         page.reload()
         app_ready(page)
@@ -239,6 +241,7 @@ def main():
               page.evaluate("() => book.recipes.map(r => r.name)") == ["My black"] and page.evaluate("() => book.paints.length") == 1)
         empty_book = {"parts": ["Whole model"], "techniques": ["Layer"], "paints": [], "recipes": [], "schemes": [], "shorthand": {}, "v15": True}
         page.goto(URL)
+        page.wait_for_function("() => localStorage.getItem('shades-of-grey-recipes') !== null")   # IV2
         page.evaluate("""(b) => { localStorage.clear(); localStorage.setItem('shades-of-grey-recipes', JSON.stringify(b)); }""", empty_book)
         page.reload()
         app_ready(page)
