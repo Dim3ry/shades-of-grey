@@ -22,7 +22,8 @@ def main():
     check("the two Android sentences are present",
           "The Android app is the same Minifolio as the website, wrapped so it can be installed from Google Play. It collects nothing extra." in PAGE
           and "Everything above also applies in the app: your collection stays on your device, and the only things received are the three services listed." in PAGE)
-    check("the date moved on from 1 December", "Last updated: 8 December 2026" in PAGE and "1 December 2026" not in PAGE)
+    # FE1: the date moved on again to 9 December (checked in test_v194_fe1); this check now only says it is no longer 1 December
+    check("the date moved on from 1 December", "Last updated: " in PAGE and "1 December 2026" not in PAGE)
     check("no em dash on the page", "—" not in PAGE)
     errors = []
     with sync_playwright() as p:
