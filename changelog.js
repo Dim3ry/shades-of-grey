@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v194", date: "9 Dec 2026", changes: [
+        "The privacy page now matches the feedback form, which no longer asks for an email."
+      ] },
       { version: "v193", date: "9 Dec 2026", changes: [
         "The Help page now gives an email address for questions."
       ] },
