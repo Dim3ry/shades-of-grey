@@ -5761,7 +5761,7 @@
 
     // ================= X5: THE MENTOR POP-UP =================
     // The round Ask Mentor button opens a small window over whatever is showing. It has a greeting, a Suggestions pill (MW2: Paint Picker and the starter questions), a text box that is
-    // text box (X6b: it works), and the orb. Nothing typed or shown is stored or sent: mentorMessages lives only while the app is open.
+    // text box (X6b: it works), and the orb. Nothing typed or shown is stored or sent: mentorMessages lives only while the app is open. (MF1: the one exception is the person's own tap on Tell us or Not what I asked?, which opens the feedback form with the question; see mentorTellAddress.)
     // Stock phrases live in one place so later chunks can fill the empty lists.
     // U6b: the lists are James's script (chunk U6): one plain sentence each, eight words or fewer, UK spelling, no exclamation marks.
     // A list never gives the same line twice in a row (mentorPhrase).
@@ -6152,12 +6152,16 @@
         row.className = "mentor-chips mentor-chips-in mentor-dym-chips mentor-dym-choices";
         for (const c of choices) row.appendChild(mentorChip(c.text, () => mentorSend(c.text, true, true)));
         box.append(dym, row);
+        const quiet = mentorTellLink(m, "Not what I asked?");   // MF1
+        if (quiet) box.appendChild(quiet);
         return box;
       }
       const lead = document.createElement("p");
       lead.className = "mentor-lead";
       lead.textContent = m.text;
       box.appendChild(lead);
+      const tell = m.unsure ? mentorTellLink(m, "Tell us") : null;   // MF1: "I do not know": under the line, above the starter chips
+      if (tell) box.appendChild(tell);
       // AB12 (AT-39): a good fit from a guide: its next line or two under the lead, then one link, "Read the guide"
       for (const line of m.more || []) {
         const p = document.createElement("p");
@@ -6204,8 +6208,37 @@
         for (const s of ask) row.appendChild(mentorChip(s.text, () => mentorSend(s.text, true)));
         box.appendChild(row);
       }
+      const quiet = m.unsure ? null : mentorTellLink(m, "Not what I asked?");   // MF1: after the answer, its sources and its chips
+      if (quiet) box.appendChild(quiet);
       return box;
     }
+    // MF1: "Tell us" (under "I do not know") and "Not what I asked?" (under every other answer) open the Tally feedback form in a new tab, with three
+    // things filled in the same way the app version already is (a link parameter, which Tally reads into a hidden field of the same name): version (what
+    // the feedback button sends), mentor_question (the question as typed, cut to 200 characters) and mentor_entry (the key of the entry Mentor showed
+    // first, or "none"). Nothing else goes. It is a plain link: nothing is stored, and nothing is sent until the person taps it and submits the form.
+    // With no internet both links are hidden (mentorTellSync).
+    const MENTOR_TELL_MAX = 200;
+    function mentorTellAddress(m) {
+      const question = Array.from(String(m.question || "")).slice(0, MENTOR_TELL_MAX).join("");   // by characters, so an emoji is never cut in half
+      return `${feedbackAddress()}&mentor_question=${encodeURIComponent(question)}&mentor_entry=${encodeURIComponent(m.entry || "none")}`;
+    }
+    function mentorTellLink(m, text) {
+      if (!m || !m.question || !FEEDBACK_URL) return null;
+      const a = document.createElement("a");
+      a.className = "mentor-tell";
+      a.href = mentorTellAddress(m);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = text;
+      a.setAttribute("aria-label", text === "Tell us" ? "Tell us about this question" : "Not what I asked? Tell us about this question");
+      a.hidden = navigator.onLine === false;
+      return a;
+    }
+    function mentorTellSync() {
+      for (const a of document.querySelectorAll(".mentor-tell")) a.hidden = navigator.onLine === false;
+    }
+    window.addEventListener("online", mentorTellSync);
+    window.addEventListener("offline", mentorTellSync);
     function mentorBookIcon() {
       const NS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(NS, "svg");
@@ -6360,13 +6393,15 @@
         const { answer, pick } = mentorAsk(text, confirmed);
         // E: no answer: one line, and the starter questions that share the most words with it under it (the engine's suggestions)
         reply = answer.kind === "none"
-          ? { who: "mentor", text: mentorUnsureLine(), sources: [], suggestions: answer.suggestions || [] }
+          ? { who: "mentor", text: mentorUnsureLine(), sources: [], suggestions: answer.suggestions || [], unsure: true }
           : { who: "mentor", text: answer.lead, sources: answer.sources || [], pick, didYouMean: answer.band === "maybe" && answer.didYouMean ? answer.didYouMean : "",
               more: answer.more || [], readGuide: !!answer.readGuide, choices: answer.choices || [] };   // AB12: a good fit's next lines, "Read the guide", "Did you mean" choices
         mood = answer.kind === "none" || reply.didYouMean || reply.choices.length ? "unsure" : "pleased";   // U6b
       } catch (ignored) {
-        reply = { who: "mentor", text: mentorUnsureLine(), sources: [], suggestions: [] };
+        reply = { who: "mentor", text: mentorUnsureLine(), sources: [], suggestions: [], unsure: true };
       }
+      // MF1: what the "Tell us" and "Not what I asked?" links carry (memory only, like the rest of the chat): the question, and the key of the entry shown first
+      if (!signOff) { reply.question = text; reply.entry = reply.sources && reply.sources.length && reply.sources[0].key ? String(reply.sources[0].key) : "none"; }
       const orbWas = mentorOrbBefore(state);   // MW1: where the orb was, so it can shrink smoothly into the chat view
       const mine = { who: "me", text };
       mentorMessages.push(mine, reply);
@@ -24440,12 +24475,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=195".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=196".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v195";
+    const APP_VERSION = "v196";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

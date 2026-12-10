@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v196", date: "10 Dec 2026", changes: [
+        "Mentor now has a Tell us link when it cannot answer, and Not what I asked? under its answers, to report a question it missed."
+      ] },
       { version: "v195", date: "10 Dec 2026", changes: [
         "Asking Mentor how to make a glow, such as an orange glow, now gets a how-to guide, not colour pairings."
       ] },
