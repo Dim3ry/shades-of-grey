@@ -67,6 +67,12 @@
 //      given: it is "Did you mean" with two or three choices (choices, also its sources; the best entry, then up to two titles that
 //      hold the noun, then by score), each a chip that asks
 //      it. With only one entry to offer it is the one-chip "Did you mean" (band "maybe") as before.
+// MH1: "how do I make orange glow" is a how-to, not a colour pairing. "glow" is also a part word (eyes and lenses), so "orange" + "glow" used to be
+//  read as a colour and a part and went straight to the colour rules ("try blue and teal"). Now a question that asks how ("how do I", "how can I",
+//  "how to", "how would I", "make ... glow") or names a technique (glow, OSL, light source, edge highlight, wet blend, drybrush, glaze...) is
+//  answered by an entry that fits (a technique guide or detail recipe) before the colour rules, as "how do I paint X" already was, unless it asks what
+//  goes with, matches or contrasts with a colour, or what colour to use for a part. Technique guides and detail recipes are weighted up, Mentor tips
+//  down, and an entry whose title holds the technique named is weighted up again. No paint cards for a glow: the colour rules only know complements.
 // MF2: fixes from the v146 spot check (no version of its own; the parent session bumps).
 //  (1) "how do I paint <colour> <part>" ("black armour") asks how: an entry that fits comes before the colour rules, any entry whose title
 //      holds both words is weighted like a technique guide, and a guide titled exactly the colour and part ("Painting black armour") is first.
@@ -868,6 +874,30 @@
     }
     return -1;
   }
+  // MH1: a how-to or technique question. Words are the question's words (typos repaired, synonyms read as their canonical), in order.
+  const HOW_NEXT = new Set(["do", "can", "would", "should", "could", "to", "does"]);
+  const TECH_STEMS = new Set(["glow", "osl", "drybrush", "glaze", "stipple", "nmm", "zenithal"].map(stem));
+  const GLOW_STEMS = new Set(["glow", "osl"].map(stem));
+  const TECH_PHRASES = [["edge", "highlight"], ["wet", "blend"], ["light", "source"], ["dry", "brush"], ["object", "source", "lighting"], ["wet", "palette"]];
+  // asking for a colour to go with another, or a colour for a part: the colour rules answer these, not a technique entry
+  const PAIR_STEMS = new Set(["match", "contrast", "complement", "pair", "suit", "pairing"].map(stem));
+  const PAIR_PHRASES = [["go", "with"], ["goes", "with"], ["going", "with"], ["work", "with"], ["works", "with"], ["next", "to"], ["colour", "for"], ["colours", "for"],
+    ["color", "for"], ["colors", "for"], ["what", "colour"], ["what", "colours"], ["what", "color"], ["what", "colors"], ["which", "colour"], ["which", "colours"],
+    ["which", "color"], ["which", "colors"]];
+  const hasRun = (w, run) => w.some((_, i) => run.every((x, j) => w[i + j] === x));
+  function asksHow(words) {
+    const w = words || [];
+    if (w.some((x, i) => x === "how" && HOW_NEXT.has(w[i + 1]))) return true;
+    const s = w.map(stem), make = s.indexOf("make");
+    return make >= 0 && s.some((x, i) => i > make && x === stem("glow"));   // "make orange glow", "make it glow"
+  }
+  const namesGlow = (words) => { const w = words || []; return w.some((x) => GLOW_STEMS.has(stem(x))) || hasRun(w, ["light", "source"]) || hasRun(w, ["object", "source", "lighting"]); };
+  const namesTechnique = (words) => { const w = words || []; return w.some((x) => TECH_STEMS.has(stem(x))) || TECH_PHRASES.some((p) => hasRun(w, p)); };
+  const asksPairing = (words) => { const w = words || []; return w.some((x) => PAIR_STEMS.has(stem(x))) || PAIR_PHRASES.some((p) => hasRun(w, p)); };
+  // MH1: in a glow question a Mentor tip (colours for a part) counts half, so does a colour-choice guide, and a recipe for the glow in the colour
+  // named counts 1.5 times more
+  const UV_ASKED = new Set(["uv", "dark", "fluorescent", "fluorescence", "neon", "blacklight", "black", "luminous", "phosphorescent"]);
+  const TIP_WEIGHT = 0.5, COLOUR_CHOICE_WEIGHT = 0.5, COLOUR_GLOW_WEIGHT = 1.5;
   const isTechnique = (e) => e.kind === "guide" && e.category === "techniques";
   // (n) the main noun, as a stem: after the paint of "how do I paint" (see next), else the word right after the first my or your
   const NOUN_AFTER = new Set(["my", "a", "an", "the", "your"]);
@@ -929,13 +959,17 @@
       delete app.sure; delete app.rest;
       if (!guideWins) return app;
     }
-    const syn = prepared(index.entries, data).syn;
+    const prepped = prepared(index.entries, data);
+    const syn = prepped.syn;
     const read = readColourQuestion(text, syn);
     // DC1: an everyday non-hobby word and no strong match anywhere (a guide, a Help topic, an app answer or a colour question): plain "do not know", no chips
     if (!app && !found.starter && !read.colours.length && isNonHobby(text) && !((found.hits[0] ? found.hits[0].score : 0) >= BAND.clear)) {
       return { kind: "none", lead: "I do not know that yet.", sources: [], suggestions: [] };
     }
     const howPaint = howToPaintAt(found.words) >= 0;   // AB12 (m)
+    // MH1: any other how-to or technique question (not one asking for a pairing) also goes to the entries before the colour rules
+    const howTech = !howPaint && (asksHow(found.words) || namesTechnique(found.words)) && !asksPairing(found.words);
+    const howFirst = howPaint || howTech;
     const main = mainNoun(found.words), noun = main.noun;   // AB12 (n)
 
     // a starter question maps straight to its targets
@@ -952,11 +986,11 @@
     // a colour and a part: paint picks from the colour rules (a colour with no part waits for an entry that fits better)
     // MF2 (1): but "how do I paint black armour" asks how, so an entry that fits the whole question comes first, as in (m) for a lone colour;
     // the colour rules answer it only when no entry reaches THRESHOLD
-    if (C && read.colours.length && read.parts.length && !(howPaint && found.hits.some((h) => h.score >= THRESHOLD))) return colourAnswer(C, ctx, read);
+    if (C && read.colours.length && read.parts.length && !(howFirst && found.hits.some((h) => h.score >= THRESHOLD))) return colourAnswer(C, ctx, read);
 
     // a colour with no part: the colour rules answer, unless the other words in the question fit an entry on their own
     // AB12 (m): in "how do I paint gold" the colour is what is being painted, so an entry that fits the whole question comes first
-    if (C && read.colours.length && !(howPaint && found.hits.some((h) => h.score >= THRESHOLD)) &&
+    if (C && read.colours.length && !(howFirst && found.hits.some((h) => h.score >= THRESHOLD)) &&
       lookup(text, index, true, data).hits.filter((h) => h.score >= THRESHOLD).length === 0) return colourAnswer(C, ctx, read);
 
     // AB12 (m): "how do I paint X" weights technique guides (a stable sort, so ties keep the index order)
@@ -966,6 +1000,31 @@
     const colourPart = howPaint && read.colours.length > 0 && read.parts.length > 0;
     const weighted = (e) => (isTechnique(e) || (colourPart && e.kind !== "tip")) && main.phrase.every((x) => titleHas(e, x, syn));
     let hits = howPaint ? found.hits.map((h) => (weighted(h.e) ? Object.assign({}, h, { score: h.score * TECHNIQUE_WEIGHT }) : h)).sort((a, b) => b.score - a.score) : found.hits;
+    // MH1: a glow or OSL question (how to, "how do I paint", or just naming it) ranks glow technique entries first: technique guides and detail
+    // recipes count more, colour-choice guides, Mentor tips and the UV paint guide count less, an entry whose title names the glow counts more, and a
+    // recipe that holds both the glow and the colour named ("Fiery red glow" for an orange glow) counts most. Other techniques (drybrush, glaze, wet
+    // blend...) only get the first half of the rule: an entry that fits comes before the colour rules.
+    if ((howTech || howPaint) && namesGlow(found.words)) {
+      const rowOf = new Map(prepped.rows.map((r) => [r.e, r]));
+      const colourStems = read.colours.map((c) => stem(c.word));
+      const uvAsked = (found.words || []).some((w) => UV_ASKED.has(w));
+      const lift = (e) => {
+        if (e.kind === "tip") return TIP_WEIGHT;
+        const row = rowOf.get(e);
+        if (e.category === "colour-basics") return COLOUR_CHOICE_WEIGHT;
+        // UV and glow in the dark paints are a different product from painted light: only for a question that asks about them
+        if (!uvAsked && (row.title.has("uv") || row.title.has(stem("fluorescent")))) return COLOUR_CHOICE_WEIGHT;
+        if (!(isTechnique(e) || e.kind === "detail")) return 1;
+        const named = namesGlow(wordsOf(e.title, syn));   // "Ways to paint a glow", "Fiery red glow": the entry is about the glow
+        let f = howTech && named ? TECHNIQUE_WEIGHT : 1;   // a recipe on something else (orange armour) is not lifted by "orange glow"
+        if (named) {
+          f *= TECHNIQUE_WEIGHT;
+          if (colourStems.some((c) => row.words.has(c))) f *= COLOUR_GLOW_WEIGHT;
+        }
+        return f;
+      };
+      hits = hits.map((h) => (lift(h.e) === 1 ? h : Object.assign({}, h, { score: h.score * lift(h.e) }))).sort((a, b) => b.score - a.score);
+    }
     // MF2 (1): a guide whose title is exactly the colour and the part ("Painting black armour") goes first
     if (howPaint && read.colours.length && read.parts.length) {
       const want = new Set(main.phrase), same = (e) => { const t = wordsOf(e.title, syn).filter((w) => !FILLER.has(w)).map(stem); return e.kind === "guide" && t.length === want.size && t.every((w) => want.has(w)); };

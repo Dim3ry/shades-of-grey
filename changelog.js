@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v195", date: "10 Dec 2026", changes: [
+        "Asking Mentor how to make a glow, such as an orange glow, now gets a how-to guide, not colour pairings."
+      ] },
       { version: "v194", date: "9 Dec 2026", changes: [
         "The privacy page now matches the feedback form, which no longer asks for an email."
       ] },
