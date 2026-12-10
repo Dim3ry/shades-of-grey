@@ -28,7 +28,8 @@ body = r.read().decode("utf-8")
 check("assetlinks.json answers 200 with a JSON type, no redirect", r.status == 200 and r.geturl().endswith("/.well-known/assetlinks.json") and "json" in r.headers.get("Content-Type", ""), (r.status, r.geturl(), r.headers.get("Content-Type")))
 data = json.loads(body)
 t = data[0]["target"]
-check("assetlinks.json names the package and holds the placeholder", t["package_name"] == "app.minifolio" and t["namespace"] == "android_app" and t["sha256_cert_fingerprints"] == ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"], t)
+AL1_FP = "48:39:6F:E5:D6:D9:CD:B3:0F:93:81:C4:28:D6:CC:98:4D:A9:A6:DE:7A:7D:96:51:AE:BC:4A:A4:4F:8A:48:43"  # AL1: the real Play app signing fingerprint; the old placeholder must not come back
+check("assetlinks.json names the package and holds the real fingerprint, not the placeholder", t["package_name"] == "app.minifolio" and t["namespace"] == "android_app" and t["sha256_cert_fingerprints"] == [AL1_FP] and "REPLACE_WITH" not in body and len(AL1_FP.split(":")) == 32, t)
 check("assetlinks.json is not the app page", "<html" not in body.lower())
 check("_headers gives it a JSON content type", re.search(r"/\.well-known/assetlinks\.json\s*\n\s+Content-Type:\s*application/json", vh.read("_headers")) is not None)
 
