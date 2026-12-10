@@ -102,6 +102,9 @@ REVIEWED_URLS = {
     "e4388a5f06de": "shop link (Where to buy)",
     # SHP4: the Find fold-out on Gear and Wishlist rows: a fixed shop address from the SHOPS table with the Gear product type or typed model name passed through encodeURIComponent.
     "3fae98fb9b3e": "shop link (Find on Gear and Wishlist rows)",
+    # MF1: Mentor's Tell us / Not what I asked? links: the fixed Tally form address (FEEDBACK_URL) with the app version and, for the typed question and the
+    # entry key, only encodeURIComponent text (mentorTellAddress), so typed text can only ever be a value in the query, never part of the address.
+    "cf977ab70712": "Mentor Tell us links (fixed Tally address plus encodeURIComponent values)",
     # Drawing helpers: attribute names written out in the code that calls them (chart and icon shapes), never typed text.
     # (U6b + LR1: the two helpers that drew the old Mentor orb and the old loading ring are gone, so their entries went too.)
     "7feb5ff72527": "svgEl helper",
