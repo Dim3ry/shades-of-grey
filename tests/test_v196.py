@@ -133,6 +133,18 @@ def main():
                 lay = page.evaluate(LAY)
                 check(f"{width} px {scheme}: links 44 px or more, overlapping nothing, no sideways scroll",
                       lay["n"] >= 6 and lay["small"] == 0 and lay["hit"] == 0 and lay["cut"] == 0 and not lay["sideways"], lay)
+        print("\n--- 5. The wording: privacy page, Help > Privacy, Help > Mentor ---")
+        priv_page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "privacy.html"), encoding="utf-8").read()
+        LINE = "If you tap Tell us or Not what I asked? in Mentor, the form includes the question you typed, which answer Mentor showed, and the app version. It is only sent if you submit the form."
+        check("the privacy page has the added line, after the Feedback (Tally) item", LINE in priv_page and priv_page.index("<strong>Feedback (Tally).</strong>") < priv_page.index(LINE) < priv_page.index("<strong>Hosting (Cloudflare).</strong>"))
+        check("the privacy page date is 10 December 2026, with no em dash", "Last updated: 10 December 2026" in priv_page and "9 December 2026" not in priv_page and "\u2014" not in priv_page)
+        page.set_viewport_size({"width": 360, "height": 640})
+        text = page.evaluate("() => [document.getElementById('privacy-mentor').textContent, document.getElementById('help-mentor').textContent]")
+        pm, hm = [" ".join(x.split()) for x in text]
+        check("Help > Privacy: not stored, and not sent unless Tell us or Not what I asked? is tapped and the form submitted",
+              "not stored" in pm and "It is not sent anywhere unless you tap Tell us or Not what I asked?" in pm and "only sent if you submit the form" in pm and "is not sent anywhere and" not in pm, pm)
+        check("Help > Mentor has the one added sentence", "If Mentor gets it wrong, tap Not what I asked? under the answer (or Tell us when it does not know) to send us the question." in hm, hm)
+        check("no em dash in the new Help wording", "\u2014" not in pm and "\u2014" not in hm)
         check("no page errors", not errors, errors)
         browser.close()
 

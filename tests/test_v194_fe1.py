@@ -25,7 +25,8 @@ def main():
           f'{MAIL}</a>. If you email {MAIL}, I keep your email address and message only to reply, and delete them after 12 months.' in PAGE)
     check("rights, complaints and under-13 lines are still there",
           "<strong>Your rights.</strong>" in PAGE and "<strong>Complaints.</strong>" in PAGE and "<strong>Children.</strong>" in PAGE)
-    check("the last updated date is 9 December 2026", "Last updated: 9 December 2026" in PAGE and "8 December 2026" not in PAGE)
+    # MF1: the date moved on to 10 December (checked in test_v196); this check now only says it is no longer the 8 December of before FE1
+    check("the last updated date moved on from 8 December 2026", "Last updated: " in PAGE and "8 December 2026" not in PAGE)
     check("no em dash on the page", "—" not in PAGE)
     errors = []
     with sync_playwright() as p:

@@ -55,7 +55,7 @@ def main():
         print("\n--- 5. Mentor paragraph and history ---")
         mp = " ".join(page.evaluate("() => document.getElementById('help-mentor').textContent").split())
         check("three points: tap the circle, type or tap a question, a guide link opens the guide", "Tap the round Ask Mentor button." in mp and "Type a question" in mp and "a guide link opens that guide" in mp, mp)
-        check("the Mentor paragraph is short", len(mp.split()) < 40, len(mp.split()))
+        check("the Mentor paragraph is short", len(mp.split()) < 60, len(mp.split()))   # MF1: was 40; one approved sentence about Not what I asked? / Tell us was added (about 53 words now)
         check("no version history in Help", "Up to v61" not in flat and "since v4" not in flat)
         check("Mentor look is in Appearance", "Mentor look" in ap)
         check("no bold Term: lead-ins in Dashboard or Models topics", page.locator("#view-help li > strong:first-child").filter(has_text="Track models separately:").count() == 0)
