@@ -1,7 +1,7 @@
 """MH1 tests for Minifolio: Mentor answers "how do I" and glow questions with a technique entry, not colour pairings (new behaviour only).
 1. The engine: the glow questions from George's bug report lead with a technique guide or detail recipe, and an orange glow leads with a glow recipe.
 2. Colour pairings still lead when a pairing is asked ("what goes with orange", "what colours go with orange armour").
-3. The window at 360x640 dark: the glow answer shows a link to the entry and no paint cards, with no sideways scroll.
+3. The window at 360x640 dark: the glow answer shows a link to the entry, with no sideways scroll (GC1 later added shade cards: see test_v197.py).
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -67,7 +67,9 @@ def main():
             return { sideways: document.documentElement.scrollWidth > innerWidth, small: taps.filter(x => x.height < 44).length, n: taps.length,
                      lead: box.querySelector('.mentor-lead').textContent, cards: box.querySelectorAll('[class*="pick"], [class*="swatch"]').length }; }""")
         check("the reply is the glow recipe's line with a link to it", "try blue" not in lay["lead"] and "glow" in lay["lead"].lower() and lay["n"] >= 1, lay)
-        check("no paint cards, links 44 px or more, nothing scrolls sideways", lay["cards"] == 0 and lay["small"] == 0 and not lay["sideways"], lay)
+        # GC1 (v197): a glow that names a colour now shows its own shades as three paint cards, so this no longer expects none (the colour pairing
+        # picks are still absent: the engine's picks stay 0 for these questions, checked above). The cards themselves are tested in test_v197.py.
+        check("links 44 px or more, nothing scrolls sideways", lay["small"] == 0 and not lay["sideways"], lay)
         check("the window is dark", page.evaluate("() => matchMedia('(prefers-color-scheme: dark)').matches"))
         check("no page errors", not errors, errors)
         browser.close()

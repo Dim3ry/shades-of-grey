@@ -72,7 +72,7 @@
 //  "how to", "how would I", "make ... glow") or names a technique (glow, OSL, light source, edge highlight, wet blend, drybrush, glaze...) is
 //  answered by an entry that fits (a technique guide or detail recipe) before the colour rules, as "how do I paint X" already was, unless it asks what
 //  goes with, matches or contrasts with a colour, or what colour to use for a part. Technique guides and detail recipes are weighted up, Mentor tips
-//  down, and an entry whose title holds the technique named is weighted up again. No paint cards for a glow: the colour rules only know complements.
+//  down, and an entry whose title holds the technique named is weighted up again. (GC1 later added cards for the colour's own shades: see out.glow.)
 // MF2: fixes from the v146 spot check (no version of its own; the parent session bumps).
 //  (1) "how do I paint <colour> <part>" ("black armour") asks how: an entry that fits comes before the colour rules, any entry whose title
 //      holds both words is weighted like a technique guide, and a guide titled exactly the colour and part ("Painting black armour") is first.
@@ -1068,6 +1068,13 @@
       if (band === "clear" && keep[0].e.kind === "guide") {
         const more = moreLines(keep[0].e, lead);
         if (more.length) { out.more = more; out.readGuide = true; }   // sources stay in order; the window shows the first one only
+      }
+      // GC1: a glow question that names a colour, answered by a glow recipe that holds that colour: say which recipe and colour, so the window can
+      // show cards for the colour's own shades (core, middle, hottest point). The engine reads no steps and no paints: the window does that.
+      if (band === "clear" && keep[0].e.kind === "detail" && read.colours.length && namesGlow(found.words) && namesGlow(wordsOf(keep[0].e.title, syn))) {
+        const row = prepped.rows.find((r) => r.e === keep[0].e);
+        const named = read.colours.find((c) => row && row.words.has(stem(c.word)));
+        if (named) out.glow = { key: keep[0].e.key, colour: named.word };
       }
       if (fixed) out.fixes = found.fixes.map(([a, b]) => [a, b]);
       return out;

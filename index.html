@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=196"></script>
-  <script src="early.js?v=196"></script>
+  <script src="mentor-looks.js?v=197"></script>
+  <script src="early.js?v=197"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -1729,6 +1729,8 @@
     .idea-also-add { min-height: 44px; padding: 0 8px; font: inherit; font-size: 0.8125rem; color: var(--accent); background: none; border: 0; cursor: pointer; }
     .idea-why { font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
     .idea-note { font-size: 0.8125rem; color: var(--muted); }
+    /* GC1: the role word on a glow shade card in Mentor (Core, Middle, Hottest point): small, bold, above the paint name */
+    .idea-role { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
     .idea-add { font-size: 0.8125rem; color: var(--accent); }
     /* v35: the Compendium has no recipe to add to, so its rows are plain boxes (same look as the tappable rows, no hover or pointer) */
     .idea-static { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; text-align: left; color: var(--text); background: var(--card); border: var(--border-width) var(--border-style) var(--border); border-radius: var(--radius-card); }
@@ -4330,7 +4332,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=196" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=197" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4343,17 +4345,17 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=196"></script>
-  <script src="schemes.js?v=196"></script>
-  <script src="detail-recipes.js?v=196"></script>
-  <script src="basing-tips.js?v=196"></script>
-  <script src="mentor-tips.js?v=196"></script>
-  <script src="guides-data.js?v=196"></script>
-  <script src="guides-groups.js?v=196"></script>
-  <script src="mentor-data.js?v=196"></script>
-  <script src="mentor-engine.js?v=196"></script>
-  <script src="where-to-buy.js?v=196"></script>
-  <script src="changelog.js?v=196"></script>
-  <script src="app.js?v=196"></script>
+  <script src="colour.js?v=197"></script>
+  <script src="schemes.js?v=197"></script>
+  <script src="detail-recipes.js?v=197"></script>
+  <script src="basing-tips.js?v=197"></script>
+  <script src="mentor-tips.js?v=197"></script>
+  <script src="guides-data.js?v=197"></script>
+  <script src="guides-groups.js?v=197"></script>
+  <script src="mentor-data.js?v=197"></script>
+  <script src="mentor-engine.js?v=197"></script>
+  <script src="where-to-buy.js?v=197"></script>
+  <script src="changelog.js?v=197"></script>
+  <script src="app.js?v=197"></script>
 </body>
 </html>
