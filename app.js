@@ -6174,6 +6174,10 @@
         const ideas = colourIdeas(null, m.pick.hex, role);
         if (ideas.length) box.appendChild(buildIdeasList(mentorPickDoor(), ideas, m.pick.hex, role).list);
       }
+      if (m.glow) {   // GC1: a glow colour's own shades, after the recipe's lead and before its link
+        const shades = glowShadeIdeas(m.glow.key);
+        if (shades) box.appendChild(buildIdeasList(mentorPickDoor(), shades.ideas, shades.ideas[0].wanted, mentorRole("eyes"), shades.labels).list);
+      }
       if (m.sources && m.sources.length) {
         // AT-12: no "Sources" label; each source is a plain link with the guide's own title, one per line, with a small book (a colour swatch for a colour)
         const list = document.createElement("div");
@@ -6395,7 +6399,7 @@
         reply = answer.kind === "none"
           ? { who: "mentor", text: mentorUnsureLine(), sources: [], suggestions: answer.suggestions || [], unsure: true }
           : { who: "mentor", text: answer.lead, sources: answer.sources || [], pick, didYouMean: answer.band === "maybe" && answer.didYouMean ? answer.didYouMean : "",
-              more: answer.more || [], readGuide: !!answer.readGuide, choices: answer.choices || [] };   // AB12: a good fit's next lines, "Read the guide", "Did you mean" choices
+              more: answer.more || [], readGuide: !!answer.readGuide, choices: answer.choices || [], glow: answer.glow || null };   // AB12: a good fit's next lines, "Read the guide", "Did you mean" choices
         mood = answer.kind === "none" || reply.didYouMean || reply.choices.length ? "unsure" : "pleased";   // U6b
       } catch (ignored) {
         reply = { who: "mentor", text: mentorUnsureLine(), sources: [], suggestions: [], unsure: true };
@@ -16959,17 +16963,27 @@
 
     // v35: the up-to-3 paint ideas as a list, used by BOTH doors. In a recipe a tap adds a step; in the Compendium the rows are plain.
     // Returns { list, lines, steps }: the list, the words for "Copy as text" and the steps for "Save into a new recipe…".
-    function buildIdeasList(door, ideas, baseHex, role) {
+    // GC1: labels (optional) is one plain word or two per idea ("Core"): a labelled card shows the label and no reason sentence.
+    function buildIdeasList(door, ideas, baseHex, role, labels) {
       const list = document.createElement("ul");
       list.className = "idea-list";
       const lines = [], steps = [];
-      for (const idea of ideas) {
+      for (const [i, idea] of ideas.entries()) {
         const paint = idea.hit.paint;
         const baseTag = colourIdeaTag(idea.hit);
         const tag = door.listMarks && !idea.hit.owned ? shopListTag(paint, baseTag) : baseTag;   // v41: Compendium only
-        const reason = colourIdeaReason(idea.relation, idea.wanted, baseHex, role);
+        const label = labels && labels[i] ? labels[i] : "";
+        const reason = label ? "" : colourIdeaReason(idea.relation, idea.wanted, baseHex, role);
         const stepNote = `Colour idea for ${role.note}`;
-        const row = buildIdeaItem(paint, tag, reason, "", door.addStep ? () => door.addStep(paint, stepNote) : null, undefined, undefined, compactRows(door));
+        const row = buildIdeaItem(paint, tag, reason, "", door.addStep ? () => door.addStep(paint, stepNote) : null, undefined, undefined, label ? false : compactRows(door));
+        if (label) {   // GC1
+          const why = row.querySelector(".idea-why");
+          if (why && !why.textContent) why.remove();
+          const roleEl = document.createElement("span");
+          roleEl.className = "idea-role";
+          roleEl.textContent = label;
+          row.querySelector(".idea-text").prepend(roleEl);
+        }
         if (door.listMarks && !idea.hit.owned) watchShopTag(row, paint, baseTag);
         // v39: a paint you do not own gets the small closed "Shop links" fold-out under its row (door.shops; the row itself is unchanged)
         const source = door.shopSource ? door.shopSource() : "";
@@ -18770,6 +18784,36 @@
       if (part === "armour") return MENTOR_ARMOUR_ROLE;
       const key = { eyes: "glow", weapon: "weapon", base: "base" }[part];
       return COLOUR_ROLES.find(r => r.key === key) || MENTOR_ARMOUR_ROLE;
+    }
+    // GC1: the glow colour's own shades for a glow recipe: three of its steps by lightness (darkest = Core, lightest = Hottest point, and the one nearest
+    // halfway between = Middle; a step with the same colour as another is left out), each matched to the nearest paint, yours first, the same paint
+    // never twice. This reads the recipe's colours only (detail-recipes.js); it adds and changes nothing. Returns { ideas, labels } or null.
+    const GLOW_SHADE_LABELS = ["Core", "Middle", "Hottest point"];
+    const MIXING_AID = /\b(thinner|medium|varnish|retarder|extender|improver)\b/i;
+    function glowShadeIdeas(recipeKey) {
+      const C = MinifolioColour;
+      const recipe = typeof DETAIL_RECIPES === "undefined" ? null : DETAIL_RECIPES.find(r => r.key === recipeKey);
+      if (!recipe || !Array.isArray(recipe.steps)) return null;
+      const seen = new Set();
+      const shades = recipe.steps.filter(x => x && C.isHex(x.hex) && !seen.has(x.hex.toLowerCase()) && seen.add(x.hex.toLowerCase()))
+        .map(x => ({ hex: x.hex, l: C.hexToHsl(x.hex).l })).sort((a, b) => a.l - b.l);
+      if (shades.length < 2) return null;
+      const chosen = [shades[0]];
+      if (shades.length > 2) {
+        const half = (shades[0].l + shades[shades.length - 1].l) / 2;
+        chosen.push(shades.slice(1, -1).reduce((best, x) => (Math.abs(x.l - half) < Math.abs(best.l - half) ? x : best)));
+      }
+      chosen.push(shades[shades.length - 1]);
+      const labels = chosen.length === 3 ? GLOW_SHADE_LABELS : [GLOW_SHADE_LABELS[0], GLOW_SHADE_LABELS[2]];
+      const pool = colourIdeaSuggestPool().filter(p => !MIXING_AID.test(String(p.name || "")));   // a thinner or medium is not a shade of the glow
+      const ideas = [], used = [];
+      for (const x of chosen) {
+        const hit = C.suggestPaint(x.hex, pool, { exclude: used });
+        if (!hit) return null;   // all three or none, so the labels always match the paints
+        used.push(...fitRows(hit).map(h => h.paint.colour));
+        ideas.push({ wanted: x.hex, relation: "glow", hit });
+      }
+      return { ideas, labels };
     }
     function buildMentor(door, redraw) {
       const st = door.state;
@@ -24475,12 +24519,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=196".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=197".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v196";
+    const APP_VERSION = "v197";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
