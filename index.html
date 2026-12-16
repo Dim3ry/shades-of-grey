@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=200"></script>
-  <script src="early.js?v=200"></script>
+  <script src="mentor-looks.js?v=201"></script>
+  <script src="early.js?v=201"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -71,7 +71,7 @@
        data-appearance="light" (Settings → Appearance), and swaps the whole set at once.
        The photo viewer and the camera always use the dark set, like a phone's own
        photo viewer, so they're listed here too. */
-    :root, .viewer, #scan-camera, .theme-swatch[data-t="classic"] {
+    :root, .viewer, .pe, #scan-camera, .theme-swatch[data-t="classic"] {
       --background: #0c1418;  /* AB6: cold dark slate, the page colour (was Tailwind navy #0b1220) */
       --card: #141d2f;        /* slightly lighter, for each box */
       --border: #22304a;      /* thin outlines */
@@ -107,7 +107,7 @@
       --series-added: #8fb4e6; --series-painted: #10a99a;   /* dashboard graph lines (AB6: "added" off Tailwind indigo) */
     }
     /* AB6: the photo viewer and the camera keep the old deep navy; only the pages take the new page colour. */
-    .viewer, #scan-camera { --background: #0b1220; --chip-on: #0b1220; }
+    .viewer, .pe, #scan-camera { --background: #0b1220; --chip-on: #0b1220; }
     :root { --done-colour: #a7f3d0; } /* the "finished" colour, also set by JavaScript */
     /* Mo1: every movement in the app takes its time and feel from these four values. Change them here and everything follows. */
     :root { --motion-fast: 120ms; --motion-med: 240ms; --motion-slow: 480ms; --motion-ease: linear;
@@ -160,7 +160,7 @@
 
     /* v47: the theme "structure" tokens. These are the pre-theme values; the photo viewer and the camera keep them. TH1: Classic's own fonts and corners are in its TH1 block.
        The other themes set their own in the THEMES section near the end. The photo viewer and the camera always keep these. */
-    :root, [data-t="classic"], .viewer, #scan-camera {
+    :root, [data-t="classic"], .viewer, .pe, #scan-camera {
       --font-heading: system-ui, sans-serif; --font-body: system-ui, sans-serif; --font-num: inherit; --num-style: normal;
       --radius-card: 12px; --radius-control: 8px; --radius-box: 10px; --radius-small: 6px; --radius-bar: 2px;
       --border-width: 1px; --border-style: solid;
@@ -169,12 +169,12 @@
       --card-shadow: none; --texture: none; --texture-size: auto; --frame: 1px solid var(--border); --rule: 0 solid transparent; --rule-gap: 0px;
     }
     /* Classic's own extra colours (the pre-theme ones; TH1 sets Classic's toast and basket colours in its own block). */
-    :root, .viewer, #scan-camera, .theme-swatch[data-t="classic"] {
+    :root, .viewer, .pe, #scan-camera, .theme-swatch[data-t="classic"] {
       --on-accent: var(--background); --track: var(--background); --heading-colour: var(--text); --wordmark-colour: var(--accent);
       --basket-deep: #1e3a8a; --toast-ring: rgba(125, 211, 252, 0.45);
     }
-    :root, .viewer, #scan-camera { color-scheme: dark; }
-    :root[data-appearance="light"] .viewer, :root[data-appearance="light"] #scan-camera { color-scheme: dark; }
+    :root, .viewer, .pe, #scan-camera { color-scheme: dark; }
+    :root[data-appearance="light"] .viewer, :root[data-appearance="light"] .pe, :root[data-appearance="light"] #scan-camera { color-scheme: dark; }
 
     * { box-sizing: border-box; }  /* makes widths include padding: far easier to reason about */
 
@@ -1040,6 +1040,28 @@
     .viewer-arrow.next { right: 0; }
     .viewer-caption { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 0.9375rem; flex-wrap: wrap; }
     .viewer-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ----- PE1b: the photo editor. A full-screen layer like the viewer, in the Classic dark colours whatever the theme. ----- */
+    .pe {
+      position: fixed; inset: 0; z-index: 16;          /* over the viewer and the tab bar, under the question box and the message */
+      background: var(--photo-bg); color: var(--text);
+      display: flex; flex-direction: column; gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+    }
+    .pe-top { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.9375rem; }
+    .pe-title { color: var(--muted); }
+    .pe-close { margin-left: auto; width: 44px; height: 44px; font-size: 1.25rem; background: var(--card); color: var(--text); border: var(--border-width) var(--border-style) var(--border); }
+    .pe-stage { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .pe-canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; border-radius: var(--radius-control); }
+    .pe-controls { display: grid; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto; }
+    .pe-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pe-label { color: var(--muted); font-size: 0.8125rem; margin-right: 2px; }
+    .pe-row .chip { min-width: 44px; min-height: 44px; }
+    .pe-buttons { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .pe-buttons button { min-height: 44px; min-width: 44px; padding: 8px 6px; }
+    .pe-buttons button:disabled { opacity: 0.45;  cursor: default; }
+    .pe button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .viewer-form label { font-size: 0.8125rem; color: var(--muted); display: grid; gap: 6px; }
     .viewer-form .wide { grid-column: 1 / -1; }
     /* Before / after: side by side on wide screens, one above the other on phones. */
@@ -2636,7 +2658,7 @@
     [data-t="parchment"] h1::first-letter { font-size: 1.45em; color: var(--first-letter); }
     /* TH3: large accent fills (buttons, the open segment, the Mentor button) use --accent-fill. Every theme scope (the page, each Theme square, the photo
        viewer and the camera) sets it back to its own accent, so only Parchment Codex, which sets a deeper red for dark, looks any different. */
-    [data-t], .viewer, #scan-camera { --accent-fill: var(--accent); }
+    [data-t], .viewer, .pe, #scan-camera { --accent-fill: var(--accent); }
     /* TH3: red ink on parchment. The paper (--texture) is drawn once on a fixed layer behind the page, so scrolling does not repaint it; the header and the fade behind the bar show the same paper; some cards get one small corner stain inside their padding.
        The layer, the header and the fade all size the paper by 100vh (the tall, fixed viewport) and measure it from the top of the screen, so on a phone the stains line up and stay put when the browser bar slides away. */
     [data-t="parchment"] body { background-image: none; background-attachment: scroll; }
@@ -3869,6 +3891,7 @@
           <summary>Photos and progress timeline</summary>
           <ul>
             <li>Open a unit's details and press <strong>＋ Add photo</strong>. You can add as many as you like, and pick several at once. Each one remembers the unit's stage and today's date.</li>
+            <li>After you pick photos you are asked <strong>Edit this image?</strong> Choose <strong>Edit</strong> to paint over the background and black it out. <strong>Not now</strong> and <strong>Skip</strong> keep the photo as it is.</li>
             <li>The photos sit in a strip, <strong>oldest on the left, newest on the right</strong> (swipe along it; on a phone two photos fit at a time), each with a coloured dot and the stage it was at. Add one at each stage and you get a timeline of the unit going from grey plastic to painted.</li>
             <li>Tap a photo to see it <strong>full size</strong>. Use ‹ › (or swipe, or the arrow keys) to move between photos, and ✕ to close.</li>
             <li>In the full-size view you can fix a photo's <strong>stage</strong> or <strong>date</strong>, make it the <strong>cover</strong> (the picture on the unit's card, marked ★), or <strong>delete</strong> it. Deleted by mistake? Press Undo.</li>
@@ -4347,7 +4370,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=200" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=201" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4360,17 +4383,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=200"></script>
-  <script src="schemes.js?v=200"></script>
-  <script src="detail-recipes.js?v=200"></script>
-  <script src="basing-tips.js?v=200"></script>
-  <script src="mentor-tips.js?v=200"></script>
-  <script src="guides-data.js?v=200"></script>
-  <script src="guides-groups.js?v=200"></script>
-  <script src="mentor-data.js?v=200"></script>
-  <script src="mentor-engine.js?v=200"></script>
-  <script src="where-to-buy.js?v=200"></script>
-  <script src="changelog.js?v=200"></script>
-  <script src="app.js?v=200"></script>
+  <script src="colour.js?v=201"></script>
+  <script src="schemes.js?v=201"></script>
+  <script src="detail-recipes.js?v=201"></script>
+  <script src="basing-tips.js?v=201"></script>
+  <script src="mentor-tips.js?v=201"></script>
+  <script src="guides-data.js?v=201"></script>
+  <script src="guides-groups.js?v=201"></script>
+  <script src="mentor-data.js?v=201"></script>
+  <script src="mentor-engine.js?v=201"></script>
+  <script src="where-to-buy.js?v=201"></script>
+  <script src="photo-editor.js?v=201"></script>
+  <script src="changelog.js?v=201"></script>
+  <script src="app.js?v=201"></script>
 </body>
 </html>

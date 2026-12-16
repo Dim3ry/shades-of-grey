@@ -9292,7 +9292,7 @@
         const files = [...picker.files];
         picker.value = "";
         const modelIndex = which && which.value !== "" ? Number(which.value) : undefined;
-        for (const file of files) await addUnitPhoto(model, file, modelIndex);
+        await addPickedPhotos(model, files, modelIndex);
       });
       const add = document.createElement("button");
       add.className = "plain-button";
@@ -10159,29 +10159,85 @@
       }
     }
 
+    // PE1b: a photo's date, stage and model number, as they are right now.
+    function photoFactsNow(model, modelIndex) {
+      const one = model.each && Number.isInteger(modelIndex) && modelIndex >= 0 && modelIndex < model.stages.length;
+      const facts = { date: todayISO(), stage: one ? model.stages[modelIndex] : model.stage };
+      if (one) facts.model = modelIndex;
+      return facts;
+    }
+    // PE1b: the "+ Add photo" picker has picked these files. Ask once ("Edit this image?"). Not now (or Escape or Back) saves them all
+    // exactly as before. Edit walks through them one at a time, in the order picked: each one is saved when Done or Skip is
+    // pressed, never before, and only one editor is ever open. Date, stage and model are taken now, when the pick is made.
+    async function addPickedPhotos(model, files, modelIndex) {
+      if (!files.length) return;
+      const facts = photoFactsNow(model, modelIndex);
+      const edit = window.PhotoEditor ? await new Promise((resolve) => {
+        askYesNo(files.length === 1 ? "Edit this image?" : "Edit these images?", () => resolve(true), { yes: "Edit", no: "Not now", onNo: () => resolve(false) });
+      }) : false;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        let prepared = { facts };
+        if (edit) {
+          const edited = await editPickedPhoto(file, i, files.length);
+          if (edited) prepared = { facts, edited };
+        }
+        await addUnitPhoto(model, file, modelIndex, prepared);
+      }
+    }
+    // Opens the editor for one picked file. Returns { full, orig } if something was painted, else null (Skip, Done with
+    // nothing painted, or a picture that could not be opened: the caller then saves the file as normal).
+    async function editPickedPhoto(file, index, count) {
+      let orig;
+      try {
+        const img = await loadImage(file);
+        orig = await resizeToBlob(img, 1200, 0.82);   // "the original": at most 1200 px across, as the app stores it
+      } catch (error) {
+        return null;   // addUnitPhoto will say the image couldn't be read
+      }
+      let result;
+      try {
+        result = await window.PhotoEditor.open({ blob: orig, index, count, onState: queueBackCheck });
+      } catch (error) {
+        return null;
+      }
+      return result && result.status === "edited" ? { full: result.blob, orig } : null;
+    }
+
     // Add a photo to a unit from a picked file. Since v11 this ADDS to the unit's photos
     // (it used to replace the only one). The photo remembers the unit's stage and today's
     // date, so it lands in the right place on the progress timeline.
     // modelIndex: for units tracked model-by-model, which model it shows (or undefined).
-    async function addUnitPhoto(model, file, modelIndex) {
+    // PE1b: prepared (optional) is what was worked out when the photos were picked, before the editor question:
+    //   facts:  { date, stage, model? }  the photo's date, stage and model number as they were at that moment
+    //   edited: { full, orig }           the photo was painted on in the editor: full is the new picture (JPEG), orig the unedited
+    //                                    picture (JPEG, at most 1200 px), which is kept inside the same record (PE1a) with the "kept" flag
+    // Without it (older callers) everything is worked out here, as before.
+    async function addUnitPhoto(model, file, modelIndex, prepared) {
       let record;
       try {
-        const img = await loadImage(file);
-        record = { id: newPhotoId(), full: await resizeToBlob(img, 1200, 0.82), thumb: await resizeToBlob(img, 240, 0.75) };
+        if (prepared && prepared.edited) {
+          const img = await loadImage(prepared.edited.full);
+          record = { id: newPhotoId(), full: prepared.edited.full, thumb: await resizeToBlob(img, 240, 0.75), orig: prepared.edited.orig };
+        } else {
+          const img = await loadImage(file);
+          record = { id: newPhotoId(), full: await resizeToBlob(img, 1200, 0.82), thumb: await resizeToBlob(img, 240, 0.75) };
+        }
       } catch (error) {
         notify("That image couldn't be read. Try a different photo.");
         return;
       }
       try {
-        await putPhoto(record);
+        await putPhotoWithOrig(record.id, record.full, record.thumb, record.orig);
       } catch (error) {
         notify("The photo couldn't be saved. The device may be out of space, or this browser may block storage (e.g. a private window).");
         return;
       }
       // A photo of one model records that model's own stage; otherwise the unit's.
-      const one = model.each && Number.isInteger(modelIndex) && modelIndex >= 0 && modelIndex < model.stages.length;
-      const note = { id: record.id, date: todayISO(), stage: one ? model.stages[modelIndex] : model.stage };
-      if (one) note.model = modelIndex;
+      const facts = (prepared && prepared.facts) || photoFactsNow(model, modelIndex);
+      const note = { id: record.id, date: facts.date, stage: facts.stage };
+      if (facts.model !== undefined) note.model = facts.model;
+      if (record.orig) note.kept = true;   // PE1a: says a kept original is in the record
       model.photos = [...(model.photos || []), note];
       thumbUrls.set(record.id, URL.createObjectURL(record.thumb));
       fullUrls.set(record.id, URL.createObjectURL(record.full));
@@ -24603,12 +24659,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=200".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=201".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v200";
+    const APP_VERSION = "v201";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25332,6 +25388,7 @@
       if (dialogState) return cancelDialog;   // v21.7: a question box sits over everything; Back = No / Cancel
       if (mentorState) return closeMentor;    // X5: the Mentor window; Back closes it
       if (similarState) return closeSimilar;  // v65: the Similar paints pop-up; Back closes it
+      if (window.PhotoEditor && window.PhotoEditor.isOpen()) return window.PhotoEditor.skip;   // PE1b: Back counts as Skip
       if (viewer) return closeViewer;
       if (launching) return null;   // U4b: the launch page has nothing to close; Back leaves the app as usual
       const tab = settings.tab;
