@@ -63,6 +63,16 @@ with sync_playwright() as p:
         check("sort by category puts blanks last", got == ["Characters", ""])
         cats = page.evaluate("t => parseWarhammerList(t).units.map(u => u.category || '')", LIST)
         check("army list headings fill the category", cats == ["Characters", "Battleline", ""])
+        # Paste -> Read list -> Import: the category must land on the saved units.
+        page.evaluate("() => { models = []; save(); }")
+        page.evaluate("() => { showTab('units'); }")
+        if not page.is_visible("#add-wh"): page.click("#toggle-add")
+        page.click("#add-wh"); page.wait_for_timeout(150)
+        page.fill("#wh-text", LIST); page.click("#wh-read"); page.wait_for_timeout(150)
+        page.click("#review-go"); page.wait_for_timeout(300)
+        got = page.evaluate("() => models.map(m => [m.name, m.category || null])")
+        check("pasted list: headings land as categories on the added units",
+              ["Warboss", "Characters"] in got and ["Boyz", "Battleline"] in got)
         rows = page.evaluate("() => csvToUnits([['name','category'], ['Boyz','Battleline']]).units.map(u => u.category)")
         check("CSV reads a category column", rows == ["Battleline"])
         kept = page.evaluate("() => cleanModels([{name:'A', category:'  Elites '}, {name:'B', category:7}]).map(m => m.category || null)")

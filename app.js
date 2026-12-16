@@ -24405,7 +24405,7 @@
       openReview({
         source: "wh",
         title: `"${list.listName}"`,
-        rows: list.units.map(u => ({ name: u.name, count: u.count })),
+        rows: list.units.map(u => ({ name: u.name, count: u.count, category: u.category })),
         notRead: list.notRead || [],
         cut: whText.value.length >= LIST_TEXT_MAX,
       });
