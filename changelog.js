@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v198", date: "16 Dec 2026", changes: [
+        "Units can have an optional category, in your own words. Sort, filter and search by it. Pasted army lists fill it from their headings.",
+        "The box for how many models are in a unit is now labelled."
+      ] },
       { version: "v197", date: "12 Dec 2026", changes: [
         "Asking Mentor how to make a glow in a colour, such as an orange glow, now also shows paints for that glow's core, middle and hottest point."
       ] },

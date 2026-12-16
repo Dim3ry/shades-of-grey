@@ -94,7 +94,7 @@ def main():
         check("a field in use elsewhere is left out of a menu", "Game" not in options(page, 1) and "Faction" not in options(page, 0) and "Name" not in options(page, 0), (options(page, 0), options(page, 1)))
         check("levels 2 and 3 can be None", options(page, 1)[0] == "None" and options(page, 2)[0] == "None")
         level(page, 1, "")
-        check("level 1 then has all six fields and no None", options(page, 0) == ["Game", "Faction", "Stage", "Name", "Recently updated", "Number of models"], options(page, 0))
+        check("level 1 then has all seven fields and no None", options(page, 0) == ["Game", "Faction", "Category", "Stage", "Name", "Recently updated", "Number of models"], options(page, 0))
         level(page, 0, "stage")
         check("direction text for Stage", dirtext(page, 0) == "Furthest first")
         page.click('.sort-level button[data-level="0"]')

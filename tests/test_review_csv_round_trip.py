@@ -47,7 +47,7 @@ UNITS = [
     {"id": 7, "name": "Old box", "hobby": "", "faction": "", "stage": 1, "count": 4},   # from before the app kept dates
 ]
 UNDATED = "Old box"
-HEADER = ["name", "game", "faction", "stage", "nickname", "count", "repaint", "notes", "date_added", "date_stage"]
+HEADER = ["name", "game", "faction", "stage", "nickname", "count", "repaint", "notes", "category", "date_added", "date_stage"]
 
 # What the CSV carries for each unit, as the app sees it (stageReachedOn is what Export CSV writes as date_stage).
 SUMMARY = """() => models.map(m => ({ name: m.name, hobby: m.hobby || '', faction: m.faction || '', stage: m.stage,

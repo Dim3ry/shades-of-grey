@@ -4671,7 +4671,7 @@
     }
     function capUnitText(m) {
       const out = { ...m };
-      for (const key of ["name", "hobby", "faction", "nickname"]) if (typeof m[key] === "string") out[key] = cutText(m[key], UNIT_TEXT_MAX);
+      for (const key of ["name", "hobby", "faction", "nickname", "category"]) if (typeof m[key] === "string") out[key] = cutText(m[key], UNIT_TEXT_MAX);
       return out;
     }
     function capBookText(book) {
@@ -4698,6 +4698,9 @@
           repaint: m.repaint === true,
         };
         if (m.example !== true) delete model.example;   // v21: only a real true counts
+        // CAT1: the optional category is the person's own words; an empty one is not kept.
+        if (typeof model.category === "string" && model.category.trim()) model.category = model.category.trim();
+        else delete model.category;
         // Track-each-model: one valid stage per model, otherwise switch it off.
         const validStage = (x) => Number.isInteger(x) && x >= 0 && x < STAGES.length;
         if (m.each === true && Array.isArray(m.stages) && model.count <= MAX_EACH) {
@@ -4944,6 +4947,7 @@
         same(m.name, fields.name) && same(m.hobby, fields.hobby) && same(m.faction, fields.faction));
 
       const model = { id: nextId(), stage: 0, count: 1, repaint: false, ...fields };
+      if (!model.category) delete model.category;   // CAT1
       model.added = todayISO();
       model.log = [[model.added, model.stage]];
 
@@ -6661,7 +6665,7 @@
     // ================= FILTERS =================
 
     // What the Units list is showing. An empty stages Set means "every stage".
-    const filters = { hobby: "", faction: "", stages: new Set(), repaint: false, search: "" };   // MT1: search = the "Search models" box
+    const filters = { hobby: "", faction: "", category: "", stages: new Set(), repaint: false, search: "" };   // MT1: search = the "Search models" box
 
     // v21.1: SELECT MODE on the Units tab. selectMode = are the tick boxes showing;
     // ticked = the ids of the ticked units. Neither is saved: it's only for this visit.
@@ -6680,6 +6684,7 @@
     function clearFilters() {
       filters.hobby = "";
       filters.faction = "";
+      filters.category = "";
       filters.stages = new Set();
       filters.repaint = false;
       filters.search = "";
@@ -6700,6 +6705,7 @@
     }
     function isVisible(m) {
       return inScope(m) &&
+             (!filters.category || m.category === filters.category) &&
              (filters.stages.size === 0 || stagesOf(m).some(st => filters.stages.has(st))) &&
              (!filters.repaint || m.repaint) &&
              matchesSearch(m);
@@ -6708,11 +6714,11 @@
     function searchText() { return String(filters.search || "").trim().toLowerCase(); }
     function matchesSearch(m) {
       const q = searchText();
-      return !q || `${m.name || ""}\n${m.nickname || ""}`.toLowerCase().includes(q);
+      return !q || `${m.name || ""}\n${m.nickname || ""}\n${m.category || ""}`.toLowerCase().includes(q);
     }
     // MT1: how many Filters are on (the search box counts as one).
     function activeFilterCount() {
-      return (filters.hobby ? 1 : 0) + (filters.faction ? 1 : 0) + (filters.stages.size > 0 ? 1 : 0) + (filters.repaint ? 1 : 0) + (searchText() ? 1 : 0);
+      return (filters.hobby ? 1 : 0) + (filters.faction ? 1 : 0) + (filters.category ? 1 : 0) + (filters.stages.size > 0 ? 1 : 0) + (filters.repaint ? 1 : 0) + (searchText() ? 1 : 0);
     }
     // MT1: FOLDED GAMES. The games folded away in the Models list are kept on this device (settings.foldedGames, a list of game names; "" is
     // "No game"). A fold only hides while nothing is searched or filtered, and only when the list is grouped by game; it is never
@@ -7822,7 +7828,9 @@
       };
       fillList("game-options", games || uniqueSorted(models.map(m => m.hobby)));
       fillList("faction-options", uniqueSorted(models.map(m => m.faction)));
+      fillList("category-options", categoriesIn(models));   // CAT1: suggests only your own words
     }
+    const categoriesIn = (list) => uniqueSorted(list.map(m => m.category).filter(Boolean));
     function renderUnits(how) {
       staleTabs.delete("units");   // DS2: drawn now (see render)
       renderWishView();   // WL1: nothing happens unless the Wish list view is showing
@@ -7832,6 +7840,7 @@
       if (!games.includes(filters.hobby)) filters.hobby = "";
       const factions = uniqueSorted(models.filter(m => !filters.hobby || m.hobby === filters.hobby).map(m => m.faction));
       if (!factions.includes(filters.faction)) filters.faction = "";
+      if (!categoriesIn(models).includes(filters.category)) filters.category = "";
 
       const visible = sortUnits(models.filter(isVisible));   // SF1: in the chosen order
       drawSortButton();
@@ -7839,7 +7848,7 @@
       const anyFilter = activeCount > 0;
       clearFiltersButton.classList.toggle("hidden", !anyFilter);
       // The summary line always shows what you're looking at, with the Filters sheet shut.
-      const scope = [filters.faction || filters.hobby, searchText() ? `\u201c${filters.search.trim()}\u201d` : ""].filter(Boolean).join(" ");
+      const scope = [filters.faction || filters.hobby, filters.category, searchText() ? `\u201c${filters.search.trim()}\u201d` : ""].filter(Boolean).join(" ");
       filterNote.textContent = anyFilter
         ? `${scope ? scope + ": " : ""}${visible.length} of ${plural(models.length, "unit")} (${plural(modelCount(visible), "model")})`
         : `${plural(models.length, "unit")}, ${plural(modelCount(models), "model")}`;
@@ -8133,7 +8142,7 @@
       details.className = "details";
       const realName = model.nickname ? shownText(fullName(model)) : "";
       const size = model.count > 1 ? `${model.count} models` : "";
-      details.textContent = [realName, size, model.hobby].filter(Boolean).join(" · ");
+      details.textContent = [realName, size, model.category, model.hobby].filter(Boolean).join(" · ");
       if (model.faction) {
         if (details.textContent) details.append(" · ");
         // The faction's colour: a dot before its name, and a soft tint across the card.
@@ -8227,7 +8236,7 @@
       info.tabIndex = 0;
       info.setAttribute("aria-expanded", String(expanded));
       const stage = stageSummary(model).replace(/ · /g, ", ") + (model.repaint ? ", repaint" : "");
-      info.setAttribute("aria-label", [displayName(model), model.hobby, model.faction, stage].filter(Boolean).join(", "));
+      info.setAttribute("aria-label", [displayName(model), model.category, model.hobby, model.faction, stage].filter(Boolean).join(", "));
       info.addEventListener("keydown", (event) => {
         if (event.target !== info || (event.key !== "Enter" && event.key !== " ")) return;
         event.preventDefault();
@@ -9114,7 +9123,25 @@
       note.addEventListener("blur", save);
       noteLabel.appendChild(note);
 
-      editFields.push(nicknameLabel, extras);
+      // CAT1: saved when you leave the box. Unlike name, game and faction it never renumbers units.
+      const categoryLabel = document.createElement("label");
+      categoryLabel.textContent = "Category (optional)";
+      const categoryBox = document.createElement("input");
+      categoryBox.className = "edit-category";
+      categoryBox.maxLength = UNIT_TEXT_MAX;
+      categoryBox.setAttribute("list", "category-options");
+      categoryBox.value = model.category || "";
+      categoryBox.addEventListener("change", () => {
+        const value = categoryBox.value.trim();
+        if ((model.category || "") === value) return;
+        if (value) model.category = value; else delete model.category;
+        delete model.example;
+        if (!isVisible(model)) clearFilters();
+        commit(`Saved ${displayName(model)}`);
+      });
+      categoryLabel.appendChild(categoryBox);
+
+      editFields.push(categoryLabel, nicknameLabel, extras);
 
       if (model.each) panel.appendChild(buildEachRows(model));   // M2: a stepper on every model's row
 
@@ -11145,6 +11172,7 @@
     const SORT_FIELDS = {
       game:    { label: "Game",              short: "Game",              dirs: ["A → Z", "Z → A"] },
       faction: { label: "Faction",           short: "Faction",           dirs: ["A → Z", "Z → A"] },
+      category: { label: "Category",         short: "Category",          dirs: ["A → Z", "Z → A"] },
       stage:   { label: "Stage",             short: "Stage",             dirs: ["Furthest first", "Least first"] },
       name:    { label: "Name",              short: "A–Z",               dirs: ["A → Z", "Z → A"] },
       recent:  { label: "Recently updated",  short: "Recently updated",  dirs: ["Newest first", "Oldest first"] },
@@ -11184,8 +11212,8 @@
     function sortCompare(level, a, b) {
       const dir = level.rev ? -1 : 1;
       switch (level.f) {
-        case "game": case "faction": {
-          const key = level.f === "game" ? "hobby" : "faction";
+        case "game": case "faction": case "category": {
+          const key = level.f === "game" ? "hobby" : level.f;
           const x = (a[key] || "").trim(), y = (b[key] || "").trim();
           if (!x || !y) return x === y ? 0 : x ? -1 : 1;
           return dir * sortCollator.compare(x, y);
@@ -11762,6 +11790,11 @@
           fsChip("faction:", "All factions", !filters.faction, () => { filters.faction = ""; render(); }),
           ...factions.map(f => fsChip("faction:" + f, f, filters.faction === f, () => { filters.faction = f; render(); }, factionColour(f))),
         ]),
+        // CAT1: only once a unit has a category.
+        ...(categoriesIn(models).length ? [fsSection("Category", [
+          fsChip("category:", "All categories", !filters.category, () => { filters.category = ""; render(); }),
+          ...categoriesIn(models).map(c => fsChip("category:" + c, c, filters.category === c, () => { filters.category = c; render(); })),
+        ])] : []),
         fsSection("Progress", [
           fsChip("p:todo", "To do", sameStages(filters.stages, todo), () => { filters.stages = sameStages(filters.stages, todo) ? new Set() : new Set(todo); render(); }),
           fsChip("p:done", "Done", sameStages(filters.stages, done), () => { filters.stages = sameStages(filters.stages, done) ? new Set() : new Set(done); render(); }),
@@ -11906,6 +11939,7 @@
     const countInput = document.getElementById("count-input");
     const hobbyInput = document.getElementById("hobby-input");
     const factionInput = document.getElementById("faction-input");
+    const categoryInput = document.getElementById("category-input");
 
     // C8: Game and Faction keep the last values (quicker for several units). Focusing a box selects the whole value so typing replaces it,
     // and the x at its end empties it and puts the cursor back in it.
@@ -11972,10 +12006,12 @@
         hobby: hobbyInput.value.trim(),
         faction: factionInput.value.trim(),
         stage: startStage(),   // v21: the stage picked in "Starting stage"
+        category: categoryInput.value.trim(),   // CAT1
       });
       if (!isVisible(newModel)) clearFilters();  // so a new unit never seems to vanish
       nameInput.value = "";
       countInput.value = 1;
+      categoryInput.value = "";   // CAT1: not carried over, so the next unit is never mislabelled
       // C5: remember this game and faction for the next time the form is opened, even after a reload.
       if (settings.lastGame !== hobbyInput.value.trim() || settings.lastFaction !== factionInput.value.trim()) {
         settings.lastGame = hobbyInput.value.trim().slice(0, 100);
@@ -23389,7 +23425,7 @@
     // the other columns are found by their titles, so they can be in any order (or missing).
     // Without a "name" title the file is refused, so a random file can't become units.
     const CSV_COLUMNS = { name: ["name", "unit", "unit name"], game: ["game", "hobby"], faction: ["faction", "army"],
-      stage: ["stage"], nickname: ["nickname"], count: ["count", "models", "number"], repaint: ["repaint"], notes: ["notes", "note"],
+      stage: ["stage"], category: ["category"], nickname: ["nickname"], count: ["count", "models", "number"], repaint: ["repaint"], notes: ["notes", "note"],
       dateAdded: ["date_added", "date added"], dateStage: ["date_stage", "date stage"] };   // IM1: the two date columns
     // UX1b: a "status" column is read as the stage when there is no "stage" column. Its words are matched to
     // your stages: the stage's own name or number first, then the everyday words below for the app's own stage
@@ -23429,7 +23465,7 @@
     function csvToUnits(rows) {
       rows = rows.filter(cells => cells.some(c => String(c).trim()));
       const noName = 'This file has no "name" column, so Minifolio can\'t tell which column holds your unit names. ' +
-        'The first line should be the column titles: name, game, faction, stage, nickname, count, repaint, notes, date_added, date_stage ' +
+        'The first line should be the column titles: name, game, faction, stage, nickname, count, repaint, notes, category, date_added, date_stage ' +
         '(only "name" is needed). CSV template in Settings gives you an example.';
       if (!rows.length) return { problem: "That file is empty." };
       const titles = rows[0].map(c => plainQuotes(String(c)).trim().toLowerCase());
@@ -23468,6 +23504,7 @@
           // v60: only a stage the app knows counts as given; otherwise the row starts at the set-all stage.
           stageGiven: stageText !== "" && !unknownStages.has(stageText),
           nickname: cell(cells, "nickname"),
+          category: cell(cells, "category"),   // CAT1
           count: cleanCount(cell(cells, "count")),
           repaint: ["yes", "y", "true", "1"].includes(cell(cells, "repaint").toLowerCase()),
           note: cell(cells, "notes"),
@@ -23509,10 +23546,10 @@
       const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
       const template =
-        "name,game,faction,stage,nickname,count,repaint,notes,date_added,date_stage\n" +
-        `Spearmen,Skirmish,Bone warband,${STAGES[0]},,5,no,,,\n` +
-        `Spearmen,Skirmish,Bone warband,${STAGES[Math.min(3, STAGES.length - 1)]},The Gold Squad,5,no,,,\n` +
-        `Bone giant,Skirmish,Bone warband,${last},,1,yes,"Magnetised, so can swap arms",${daysAgo(60)},${daysAgo(14)}\n`;   // H: invented names (was a Games Workshop unit and army)
+        "name,game,faction,stage,nickname,count,repaint,notes,category,date_added,date_stage\n" +
+        `Spearmen,Skirmish,Bone warband,${STAGES[0]},,5,no,,Infantry,,\n` +
+        `Spearmen,Skirmish,Bone warband,${STAGES[Math.min(3, STAGES.length - 1)]},The Gold Squad,5,no,,Infantry,,\n` +
+        `Bone giant,Skirmish,Bone warband,${last},,1,yes,"Magnetised, so can swap arms",Monster,${daysAgo(60)},${daysAgo(14)}\n`;   // H: invented names (was a Games Workshop unit and army)
       downloadFile("minifolio-template.csv", template, "text/csv");
     });
 
@@ -23529,9 +23566,9 @@
     }
     document.getElementById("csv-export-button").addEventListener("click", () => {
       if (!models.length) { notify("There are no units to export yet."); return; }
-      const header = "name,game,faction,stage,nickname,count,repaint,notes,date_added,date_stage";
+      const header = "name,game,faction,stage,nickname,count,repaint,notes,category,date_added,date_stage";
       const rows = models.map(m => [m.name, m.hobby, m.faction, STAGES[m.stage], m.nickname || "",
-        m.count || 1, m.repaint ? "yes" : "no", m.note || "",
+        m.count || 1, m.repaint ? "yes" : "no", m.note || "", m.category || "",
         m.added || "", stageReachedOn(m)].map(csvCell).join(","));   // IM1: blank when the app has no date
       const today = todayISO();
       // "﻿" at the start helps Excel read accents and curly quotes properly.
@@ -23596,6 +23633,22 @@
       "flyer", "flyers", "lord of war", "lords of war", "fortification", "fortifications", "epic hero",
       "epic heroes", "allied units", "transport", "transports", "infantry", "vehicle", "vehicles",
       "monster", "monsters", "beast", "beasts", "mounted", "swarm", "configuration", "no force org slot"]);
+    // CAT1: the headings that say what kind of unit follows, and the category each one gives. "Other datasheets" and
+    // anything not here give no category.
+    const LIST_CATEGORIES = new Map([["character", "Characters"], ["characters", "Characters"], ["battleline", "Battleline"],
+      ["epic hero", "Epic heroes"], ["epic heroes", "Epic heroes"], ["dedicated transport", "Dedicated transports"],
+      ["dedicated transports", "Dedicated transports"], ["transport", "Transports"], ["transports", "Transports"], ["hq", "HQ"],
+      ["troops", "Troops"], ["elites", "Elites"], ["fast attack", "Fast attack"], ["heavy support", "Heavy support"],
+      ["flyer", "Flyers"], ["flyers", "Flyers"], ["lord of war", "Lords of war"], ["lords of war", "Lords of war"],
+      ["fortification", "Fortifications"], ["fortifications", "Fortifications"], ["infantry", "Infantry"], ["vehicle", "Vehicles"],
+      ["vehicles", "Vehicles"], ["monster", "Monsters"], ["monsters", "Monsters"], ["beast", "Beasts"], ["beasts", "Beasts"],
+      ["mounted", "Mounted"], ["swarm", "Swarm"], ["allied units", "Allied units"]]);
+    // The heading with any "++", "##" or colon taken off: its category, or "".
+    function listCategory(line) {
+      const bare = stripPoints(line).name.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, "");
+      return LIST_CATEGORIES.get(bare) || "";
+    }
+
     // Game sizes. "Strike Force (2000 points)" names the size, not a unit.
     const LIST_SIZES = new Set(["combat patrol", "incursion", "strike force", "onslaught", "boarding action"]);
 
@@ -23737,6 +23790,7 @@
       // A unit's name should start with a letter or a count, and not still hold a colon or points.
       const looksWrong = (r) => !/[A-Za-z]/.test(r.name) || !/^[A-Za-z0-9'"(]/.test(r.name) || /:|\b\d+\s*(?:pts?|points?)\b/i.test(r.name);
       const read = [];
+      let category = "";   // CAT1: from the last heading
       for (let i = 0; i < lines.length; i++) {
         if (lines[i].trim() === "") continue;
         if (!usable(i)) { notRead.push(i + 1); continue; }
@@ -23747,7 +23801,7 @@
         if (quiet(i)) continue;
         // FX2: a line that is only a points total ("2000 pts", "(2,000 points)") is never a unit.
         if (/^[^A-Za-z0-9]*\d[\d,. ]*\s*(?:pts?|points?)[^A-Za-z0-9]*$/i.test(lines[i].trim())) continue;
-        if (listFrame(lines[i], rosterStyle)) { notRead.push(i + 1); continue; }
+        if (listFrame(lines[i], rosterStyle)) { category = listCategory(lines[i]); notRead.push(i + 1); continue; }
         const r = readListLine(lines[i]);
         // FX2: the list's title written twice ("Space Marines (2000 pts)" on two lines) is not a unit either.
         if (read.length === 1 && !read[0].count && !read[0].models && !r.count && sameText(read[0].name, r.name)) continue;
@@ -23767,7 +23821,7 @@
           if (child) flat.push({ count: Number(child[1]), name: child[2] });
           else if (sub[2].startsWith(".") && /[A-Za-z]/.test(text)) flat.push({ count: 1, name: text });
         }
-        read.push({ ...r, models: flatModels(r.name, flat), line: i + 1 });
+        read.push({ ...r, models: flatModels(r.name, flat), line: i + 1, category });
       }
       if (!read.some(r => r.count || r.points || r.models)) {
         // UX1: it looked like a list from a list builder, but no unit in it could be read: say which lines.
@@ -23778,7 +23832,7 @@
       else if (read.length > 1 && !read[0].count && !read[0].models) listName = read.shift().name;
       return {
         listName, faction,
-        units: read.map(r => ({ name: r.name, count: Math.min(r.count || r.models || 1, MAX_MODELS) })),
+        units: read.map(r => ({ name: r.name, count: Math.min(r.count || r.models || 1, MAX_MODELS), ...(r.category ? { category: r.category } : {}) })),
         notRead: notRead.sort((x, y) => x - y),
       };
     }
@@ -23817,6 +23871,7 @@
       const units = [];
       const notRead = [];
       let current = null;
+      let category = "";   // CAT1: from the last heading
       for (let n = startAt; n < nonEmpty.length; n++) {
         const i = nonEmpty[n];
         const line = lines[i];
@@ -23832,7 +23887,7 @@
         if (name && !bulletPattern.test(line) && (followedByBullet || stated.count)) {
           // Only the NAME is kept. The points are deliberately thrown away (v14): the app
           // never stores points, as they're Games Workshop's data.
-          current = { name: stated.name, models: 0, stated: stated.count, flat: [] };
+          current = { name: stated.name, models: 0, stated: stated.count, flat: [], ...(category ? { category } : {}) };
           units.push(current);
           continue;
         }
@@ -23840,10 +23895,11 @@
         if (!bullet) {
           // UX1: a line that is not a bullet, heading or wargear (indented) used to be
           // dropped without a word. Read it as a unit if it says a count or points.
-          if (/^\s/.test(line) || listFrame(line, true) || !current) continue;
+          if (!/^\s/.test(line) && listFrame(line, true)) { category = listCategory(line); continue; }
+          if (/^\s/.test(line) || !current) continue;
           const r = readListLine(line);
           if ((r.count || r.points) && /[A-Za-z]/.test(r.name)) {
-            current = { name: r.name, models: 0, stated: r.count, flat: [] };
+            current = { name: r.name, models: 0, stated: r.count, flat: [], ...(category ? { category } : {}) };
             units.push(current);
           } else notRead.push(i + 1);
           continue;
@@ -24077,10 +24133,10 @@
         box.addEventListener("change", () => { c.tick = box.checked; renderReview(); });
         const text = document.createElement("span");
         text.append(m.row.name);
-        if (m.row.faction) {
+        if (m.row.faction || m.row.category) {
           const meta = document.createElement("div");
           meta.className = "meta";
-          meta.textContent = m.row.faction;
+          meta.textContent = [m.row.faction, m.row.category].filter(Boolean).join(" · ");
           text.appendChild(meta);
         }
         if (adding && m.match && m.kind !== "exact") {
@@ -24519,12 +24575,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=197".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=198".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v197";
+    const APP_VERSION = "v198";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -24696,6 +24752,7 @@
         name: draftText(nameInput.value, 300), count: draftText(countInput.value, 8),
         game: draftText(hobbyInput.value, 300), faction: draftText(factionInput.value, 300),
         stage: STAGES[startStage()] || "",
+        ...(categoryInput.value.trim() ? { category: draftText(categoryInput.value, 300) } : {}),
       };
     }
     function liveRecipeDraft() {
@@ -24736,7 +24793,7 @@
       if (!raw || typeof raw !== "object" || typeof raw.name !== "string" || !raw.name.trim()) return null;
       return {
         name: draftText(raw.name, 300), count: draftText(raw.count, 8) || "1",
-        game: draftText(raw.game, 300), faction: draftText(raw.faction, 300), stage: draftText(raw.stage, 300),
+        game: draftText(raw.game, 300), faction: draftText(raw.faction, 300), stage: draftText(raw.stage, 300), ...(raw.category ? { category: draftText(raw.category, 300) } : {}),
       };
     }
     function cleanRecipeDraft(raw) {
@@ -24870,6 +24927,7 @@
         countInput.value = kept.count;
         hobbyInput.value = kept.game;
         factionInput.value = kept.faction;
+        categoryInput.value = kept.category || "";
         const at = STAGES.indexOf(kept.stage);
         stageInput.value = String(at >= 0 ? at : startStage());
         stageInput.style.setProperty("--stage-colour", `var(--stage-${stageInput.value})`);
