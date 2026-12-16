@@ -2536,6 +2536,12 @@
     function gearLabel(name) { const t = String(name || "").trim(); return t.charAt(0).toUpperCase() + t.slice(1); }   // "wet palette" shows as "Wet palette"
     function setGear(list) { if (list.length) book.gear = list; else delete book.gear; }
     // Add one product type. Already on the list: says so and adds nothing. In Bought: it comes back onto the list. Undo puts it back as it was.
+    // NAV1: Guides is a Painting tab now, so redrawing Painting right after something is added to the shopping list would rebuild the Guides page
+    // under the tap (the row, and the focus on it, would be gone). Nothing is redrawn then; the Add buttons there update themselves in place.
+    // An open recipe editor is never rebuilt either.
+    function redrawPaintingBehind() {
+      if (!recipeDraft && !(settings.tab === "recipes" && settings.recipeView === "guides")) renderRecipes();
+    }
     function addGear(type, from) {
       const name = String(type || "").trim().slice(0, 60);
       if (!name) return false;
@@ -2551,7 +2557,7 @@
         setGear(gearList().concat(item));
       }
       const ok = save();
-      if (!recipeDraft) renderRecipes();   // keep the (hidden) palette up to date; never rebuild an open recipe editor
+      redrawPaintingBehind();   // keep the (hidden) palette up to date; never rebuild an open recipe editor, or the Guides page the tap came from
       updateBasket();
       refreshShopping();   // SHP2: Mentor can add while Shopping is open behind it
       updateShopFoldouts();
@@ -2978,8 +2984,7 @@
       noteShopSource(mine, source || "Colour suggestion");        // v40
       const undo = bookUndo(before);                              // DS1
       const ok = save();
-      // NAV1: Guides is a Painting tab now, so redrawing Painting here would rebuild the Guides page under the tap (the Add button is done in place, below)
-      if (!recipeDraft && !(settings.tab === "recipes" && settings.recipeView === "guides")) renderRecipes();   // keep the (hidden) palette up to date; never rebuild an open recipe editor
+      redrawPaintingBehind();   // keep the (hidden) palette up to date (NAV1: the Add button is done in place, below)
       updateBasket();                                             // v40
       refreshShopping();                                          // SHP2
       updateShopFoldouts();
@@ -3037,7 +3042,7 @@
       }
       const undo = bookUndo(before);   // DS1
       const ok = save();
-      if (!recipeDraft) renderRecipes();
+      redrawPaintingBehind();   // NAV1: not while Guides is showing (its tick list keeps the focus; updateShopFoldouts below brings it up to date)
       updateBasket();
       refreshShopping();   // SHP2
       updateShopFoldouts();

@@ -129,6 +129,9 @@ def run_pages(page, width, mode):
     t.edit_recipe(page, 101)
     t.open_panel(page)
     scan(page, f"{tag}, the recipe editor with Colour ideas open")
+    # NAV1: Guides is a Painting tab now, and the Painting tabs are hidden while a recipe is being edited (the same as Schemes, Colour and Palette), so the
+    # editor is closed first; before NAV1 the Guides segment of the bar could be tapped from inside the editor.
+    page.evaluate("() => { recipeDraft = null; openRecipeId = null; renderRecipes(); }")
     labh.legacy_compendium(page); tab(page, "compendium")   # X1: the old all-in-one page
     page.evaluate("""() => { for (const k of ['ideas', 'history', 'starter', 'detail', 'basing']) { const b = document.getElementById('cmp-fold-' + k + '-button'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); } }""")
     page.wait_for_timeout(200)
