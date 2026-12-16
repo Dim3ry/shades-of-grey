@@ -517,7 +517,7 @@ def main():
                 check(f"{tag}: every group's tap area (its name and its segment) and the Back button are at least 44 px across (smallest {round(min(hits), 1)})", min(hits) >= 44, hits)
                 zoom(page, "blue")
                 tap_group(page, "blue", "navy")
-                col = page.evaluate("""() => { const bg = getComputedStyle(document.querySelector('#view-guides .card')).backgroundColor, out = {};
+                col = page.evaluate("""() => { const bg = getComputedStyle(document.querySelector('#guides-view .card')).backgroundColor, out = {};
                     const pairs = [['hint', '#cmp-wheel-hint'], ['label', '#cmp-wheel .wheel-sub-seg[aria-pressed="false"] .wheel-label'], ['back disc', '#cmp-wheel .wheel-back-text'],
                                    ['title', '#cmp-wheel-detail h3'], ['about', '#cmp-wheel-detail > .hint'], ['count', '#cmp-wheel-detail .idea-label'], ['group', '.wheel-sub'], ['name', '#cmp-wheel-detail .idea-name'],
                                    ['copy', '#cmp-wheel-detail .share-row button'], ['back button', '#cmp-wheel-back']];
@@ -543,7 +543,7 @@ def main():
         zoom(page, "blue")
         tap_group(page, "blue", "blue")
         check("a hostile paint name and brand never become markup in the drilled-down wheel and its list, and no script runs",
-              page.locator("#view-guides img, #view-guides script, #view-guides b, #view-guides iframe").count() == 0 and page.evaluate("() => window.__pwned") is None)
+              page.locator("#guides-view img, #guides-view script, #guides-view b, #guides-view iframe").count() == 0 and page.evaluate("() => window.__pwned") is None)
         rows = [r["name"] for r in page.evaluate(DETAIL_JS)["rows"]]
         check("the hostile name is shown as plain text, tags and all, inside the group list", HOSTILE in rows, rows)
         h.open_row(page, HOSTILE)
@@ -561,7 +561,7 @@ def main():
         # ---------- 13. Nothing else changed ----------
         print("\n--- 13. Nothing else changed ---")
         load(page, paints=PAINTS)
-        for tab, view in [("dashboard", "view-dashboard"), ("units", "view-units"), ("recipes", "view-recipes"), ("settings", "view-settings"), ("compendium", "view-guides")]:
+        for tab, view in [("dashboard", "view-dashboard"), ("units", "view-units"), ("recipes", "view-recipes"), ("settings", "view-settings"), ("compendium", "guides-view")]:
             blur(page)
             tap_tab(page, tab)
             wait(page, 150)

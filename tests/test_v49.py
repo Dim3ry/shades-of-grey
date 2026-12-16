@@ -99,7 +99,7 @@ def main():
         # ---------- 3. Palette ----------
         print("\n--- 3. Your Palette ---")
         page.click('nav button[data-tab="recipes"]')
-        page.get_by_text("Your Palette").first.click()
+        page.click('#recipe-seg button[data-view="palette"]')   # NAV1: the tab is called Palette now
         sw_btn = page.locator('#palette-layout [data-layout="swatches"]')
         # PW1 (v178): Swatches is now the layout Your Palette opens in (it was List); the checks below that use the list tap List first.
         check("a List | Swatches switch is there, Swatches first", page.locator("#palette-layout .chip").count() == 2

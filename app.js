@@ -2956,7 +2956,7 @@
       if (el) { el.shopPaint = paint; el.shopTag = tag; }
     }
     function shopSourceShown(text) {
-      return text.replace(/^Compendium: Ask the Mentor/, "Colour Lab: Paint Picker").replace(/^Colour Lab: Picker/, "Colour Lab: Paint Picker").replace(/^Compendium: /, "Colour Lab: ");
+      return text.replace(/^Compendium: Ask the Mentor/, "Colour: Paint Picker").replace(/^Colour Lab: Picker/, "Colour: Paint Picker").replace(/^Compendium: /, "Colour: ").replace(/^Colour Lab: /, "Colour: ");   // NAV1: the tab is called Colour now; the saved text is not changed
     }
     // Puts a paint on the shopping list as Wishlist (adding it to your palette first if it is only in the built-in list).
     // Undo puts the palette back as it was. Done in place: the page is not redrawn, so the button keeps its place on the screen.
@@ -2978,7 +2978,8 @@
       noteShopSource(mine, source || "Colour suggestion");        // v40
       const undo = bookUndo(before);                              // DS1
       const ok = save();
-      if (!recipeDraft) renderRecipes();                          // keep the (hidden) palette up to date; never rebuild an open recipe editor
+      // NAV1: Guides is a Painting tab now, so redrawing Painting here would rebuild the Guides page under the tap (the Add button is done in place, below)
+      if (!recipeDraft && !(settings.tab === "recipes" && settings.recipeView === "guides")) renderRecipes();   // keep the (hidden) palette up to date; never rebuild an open recipe editor
       updateBasket();                                             // v40
       refreshShopping();                                          // SHP2
       updateShopFoldouts();
@@ -4976,8 +4977,7 @@
       units: document.getElementById("view-units"),
       recipes: document.getElementById("view-recipes"),
       shopping: document.getElementById("view-shopping"),   // SHP2: Shopping is a screen of its own (it was a tab inside Painting)
-      about: document.getElementById("view-about"),   // AM1: About and Mission, the first page of Tools and Settings
-      guides: document.getElementById("view-guides"),   // v35 as the Compendium; X2: Guides, the first page of Tools and Settings
+      about: document.getElementById("view-about"),   // AM1: About and Mission; NAV1: the last page of Settings
       settings: document.getElementById("view-settings"),
       updates: document.getElementById("view-updates"),
       help: document.getElementById("view-help"),
@@ -4993,12 +4993,14 @@
     fitMenuBar();
     window.addEventListener("resize", fitMenuBar);
 
-    // v21.9, X2: Guides, Settings, Help and Updates are ONE section (Tools and Settings; the bar and the start circle say Tools) with a
-    // Guides / Settings / Help / Updates switch (#more-seg) at the top. The page names are "guides", "settings", "help" and "updates", so a
-    // saved settings.tab of "settings", "help" or "updates" opens the right page. A saved "compendium" (the old tab) opens Guides, which
-    // holds the Detail recipes and Basing tips that were all it had left (TAB_ALIASES; the same goes for the address #compendium).
-    const MORE_PAGES = ["about", "guides", "settings", "help", "updates"];
+    // v21.9, X2, NAV1: Settings, How it works (help), Updates and About are ONE section (the bar and the start circle say Settings) with a
+    // Settings / How it works / Updates / About switch (#more-seg) at the top. The page names are "settings", "help", "updates" and "about", so a
+    // saved settings.tab of any of them opens the right page. NAV1: Guides is not one of them any more; it is the fifth Painting tab (the page
+    // name "guides" still works: showTab("guides") opens Painting on Guides, and a saved "guides" or "compendium" (the old tab) or the address
+    // #guides or #compendium lands there too; TAB_ALIASES and guidesPage below).
+    const MORE_PAGES = ["settings", "help", "updates", "about"];
     const TAB_ALIASES = { compendium: "guides", credits: "about" };   // FB3: Credits is a section of About; showTab("credits") opens About and scrolls to it
+    const isTabName = (name) => hasOwn(views, tabAlias(name)) || tabAlias(name) === "guides";   // NAV1: "guides" is a page of Painting, not a section of its own
     const moreSeg = document.getElementById("more-seg");
     const moreTitle = document.getElementById("more-title");
     moreSeg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.page)));
@@ -5401,10 +5403,10 @@
       moveEnd = done;
       anims[anims.length - 1].onfinish = () => { if (moveEnd === done) endMove(); };
     }
-    const BAR_ORDER = ["dashboard", "units", "recipes", "guides"];   // the menu bar's order: later = slide left, earlier = slide right
+    const BAR_ORDER = ["dashboard", "units", "recipes", "settings"];   // the menu bar's order: later = slide left, earlier = slide right
     // SHP2: Shopping lights the Painting piece (it used to be a Painting tab, so every bar lookup, slide direction and lit-piece move already works for it; a fifth
     // piece, or none lit, would have needed new cases in the travel code). The bar stays four pieces.
-    const barOf = (name) => (MORE_PAGES.includes(name) ? "guides" : name === "shopping" ? "recipes" : name);   // the bar segment a page belongs to (Settings, Help and Updates are in the fourth)
+    const barOf = (name) => (MORE_PAGES.includes(name) ? "settings" : name === "shopping" || name === "guides" ? "recipes" : name);   // the bar segment a page belongs to (Settings, How it works, Updates and About are in the fourth; NAV1: Guides is in Painting)
     function canMove() { return !reducedMotion() && !!Element.prototype.animate; }
 
     // MO6: WORDS AND THE PAGE LEAVE SMOOTHLY WITH THE TRAVEL. The start page's line, the version number and the page under the bar used to appear or go
@@ -5597,7 +5599,7 @@
       // Models, Painting, Tools, Dashboard. Only this arrival order changes; the menu's own order (and keyboard order) is Dashboard, Models, Painting, Tools.
       const byName = {};
       for (const b of arcEl.querySelectorAll("[data-tab]")) byName[b.dataset.tab] = b;
-      const wedges = ["units", "recipes", "guides", "dashboard"].map(n => byName[n]);
+      const wedges = ["units", "recipes", "settings", "dashboard"].map(n => byName[n]);
       wedges.forEach(w => w.classList.add("ring-hold"));
       document.body.classList.add("ring-loading");
       const stepAt = [() => bootSteps.data, () => bootSteps.draw, () => bootSteps.load];
@@ -5696,6 +5698,7 @@
     function showTab(name, how) {
       const toCredits = name === "credits";   // FB3
       name = tabAlias(name);
+      if (name === "guides") { name = "recipes"; settings.recipeView = "guides"; openRecipeId = null; }   // NAV1: Guides is the fifth Painting tab
       if (name !== "updates") versionFrom = null;
       if (name !== "shopping") shoppingFrom = null;   // SHP2: any other move clears where Shopping was opened from
       if (name === "settings" && tabAlias(settings.tab) !== "settings") { const fold = cardFolds.get("appearance-themes"); if (fold) fold(false); }   // DC1: Appearance and Themes starts folded each time Settings opens (nothing saved)
@@ -5745,7 +5748,7 @@
       if (name === "shopping") renderShopping();   // SHP2: built fresh each time it opens, from the list and the Wishlist as they are now
       backMenu.setAttribute("aria-label", name === "shopping" && shoppingFrom ? "Back" : "Back to menu");   // SHP2: on Shopping the arrow returns to where you came from
       if (name === "about") { closeCreditsFolds(); renderThanks(); }   // CR1, FB3: the Thanks section is part of About now
-      if (name === "guides") renderGuides();   // v35: built fresh each time, from your palette and units as they are now
+      if (name === "recipes" && settings.recipeView === "guides") renderRecipes();   // v35, NAV1: Guides is built fresh each time, from your palette and units as they are now
       if (name === "dashboard") renderPaletteTile();   // X4: the palette may have changed since the Dashboard was last drawn
       if (name === "dashboard") renderHistory();   // the graph needs to be on screen to measure its width
       window.scrollTo(0, 0);
@@ -5753,8 +5756,7 @@
     }
     tabButtons.forEach(b => b.addEventListener("click", () => {
       if (travelling) return;   // Mo4b: taps on the bar are ignored while the segments travel
-      if (b.dataset.tab === "guides") Object.assign(guidesState, { view: "home", cat: "", group: "", key: "", kind: "", missing: false, from: null });   // X3: the tab itself opens the category list
-      if (b.dataset.tab === "guides" || b.dataset.tab === "recipes") compendiumState.focus = null;   // v69: the tab itself opens the whole of Guides (X1: and the whole Colour Lab)
+      if (b.dataset.tab === "recipes") compendiumState.focus = null;   // v69: the tab itself opens the whole of Guides (X1: and the whole Colour Lab)
       // Tapping Recipes while already on it goes back to the list (unless you're mid-edit).
       if (b.dataset.tab === "recipes" && settings.tab === "recipes" && !recipeDraft && !launching) {
         openRecipeId = null;
@@ -6780,7 +6782,6 @@
       for (const name of DRAWN_TABS) { if (name === shown) drawTab(name); else staleTabs.add(name); }
       if (shown !== "recipes") updateBasket();   // the basket on the menu bar (renderRecipes does it when Recipes is drawn)
       if (shown !== "units") fillUnitLists();     // the game and faction suggestions (the scheme editor on Recipes uses them too)
-      if (settings.tab === "guides") renderGuides();   // v35: only while you are looking at it
       return ok;
     }
 
@@ -7437,8 +7438,8 @@
         : "Paints you have by hue: " + s.hues.map(h => `${h.label} ${h.count}`).join(", ") + (s.neutral ? `, greys and neutrals ${s.neutral}` : "") + ".";
     }
     paletteTile.addEventListener("click", () => {
-      if (importDraft) { showToast("Close Paste recipes first, then open Your Palette."); return; }
-      if (schemeDraft) { showToast("Finish or close the scheme you're editing first, then open Your Palette."); return; }
+      if (importDraft) { showToast("Close Paste recipes first, then open Palette."); return; }
+      if (schemeDraft) { showToast("Finish or close the scheme you're editing first, then open Palette."); return; }
       whenOkToLeaveDraft(() => {
         recipeDraft = null;
         openRecipeId = null;
@@ -12248,6 +12249,7 @@
     let recipeDraft = null;    // the recipe being edited (a copy), or null
     const schemeView = document.getElementById("scheme-view");
     const labView = document.getElementById("colourlab-view");   // X1
+    const guidesView = document.getElementById("guides-view");   // NAV1: Guides, the fifth Painting tab (it was a page of Tools and Settings)
     let schemeDraft = null;    // the painting scheme being edited (a copy), or null
 
     function renderRecipes() {
@@ -12258,7 +12260,7 @@
       importPage.classList.toggle("hidden", !importDraft);
       if (importDraft) {
         fillDraftCard("recipe", false); fillDraftCard("paste", false);   // v26
-        for (const el of [recipeSeg, recipeHome, paletteView, schemeView, labView, recipePage]) el.classList.add("hidden");
+        for (const el of [recipeSeg, recipeHome, paletteView, schemeView, labView, guidesView, recipePage]) el.classList.add("hidden");
         renderImport();
         return;
       }
@@ -12266,20 +12268,21 @@
       const onPalette = !onPage && settings.recipeView === "palette";
       const onSchemes = !onPage && settings.recipeView === "schemes";
       const onLab = !onPage && settings.recipeView === "colourlab";   // X1
-      const current = onPalette ? "palette" : onSchemes ? "schemes" : onLab ? "colourlab" : "recipes";
+      const onGuides = !onPage && settings.recipeView === "guides";   // NAV1
+      const current = onPalette ? "palette" : onSchemes ? "schemes" : onLab ? "colourlab" : onGuides ? "guides" : "recipes";
       // The switch hides while a recipe or a scheme being edited fills the screen.
       recipeSeg.classList.toggle("hidden", onPage || (onSchemes && !!schemeDraft));
       fillDraftCard("recipe", !onPage && !(onSchemes && !!schemeDraft));    // v26: kept unfinished work
       fillDraftCard("paste", !onPage && !(onSchemes && !!schemeDraft));
       recipeSeg.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === current));
       // v78: from 900 px an open recipe (or one being written) shows beside the list, but only when it was opened from the Recipes list.
-      const wideSplit = onPage && recipeWide.matches && !["palette", "schemes", "colourlab"].includes(settings.recipeView);
+      const wideSplit = onPage && recipeWide.matches && !["palette", "schemes", "colourlab", "guides"].includes(settings.recipeView);
       // Mo3a: a recipe opening or closing from the Recipes list, by a tap. On a phone the list steps back and the detail slides in from the
       // right (closing reverses it); from 900 px, where the detail sits in the side pane, it is a short fade. Not from Palette, Schemes or Colour Lab.
       let detailMove = null, closeSnap = null;   // LQ1 (LQ2): closeSnap
       const wasPage = !recipePage.classList.contains("hidden");
       if (onPage !== wasPage && canMove() && settings.tab === "recipes" && !launching && !views.recipes.classList.contains("hidden")
-          && !["palette", "schemes", "colourlab"].includes(settings.recipeView)) {
+          && !["palette", "schemes", "colourlab", "guides"].includes(settings.recipeView)) {
         const ms = motionMs("--motion-med");
         const sideways = [{ transform: "none", opacity: 1 }, { transform: "translateX(-20%)", opacity: 0.45 }];
         if (recipeWide.matches) {
@@ -12294,8 +12297,9 @@
         }
       }
       recipeSplit.classList.toggle("layout-split", wideSplit);
-      recipeHome.classList.toggle("hidden", (onPage && !wideSplit) || onPalette || onSchemes || onLab);
+      recipeHome.classList.toggle("hidden", (onPage && !wideSplit) || onPalette || onSchemes || onLab || onGuides);
       labView.classList.toggle("hidden", !onLab);
+      guidesView.classList.toggle("hidden", !onGuides);
       paletteView.classList.toggle("hidden", !onPalette);
       if (!onPalette) paletteStay.ids = null;   // PF1: leaving the page ends the 'stays until the filters change' hold
       schemeView.classList.toggle("hidden", !onSchemes);
@@ -12305,6 +12309,7 @@
       else if (onPalette) renderPalette();
       else if (onSchemes) renderSchemes();
       else if (onLab) renderColourLab();
+      else if (onGuides) renderGuides();   // NAV1
       else renderRecipeList();
       if (wideSplit) renderRecipeList();
       // LQ1 (LQ2): back from a recipe, the list is where you left it (the recipe sliding away stays where it was on screen)
@@ -12335,9 +12340,10 @@
     recipeSeg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
       const was = settings.recipeView;   // LQ1 (LQ6)
       settings.recipeView = b.dataset.view;
+      if (b.dataset.view === "guides") { Object.assign(guidesState, { view: "home", cat: "", group: "", key: "", kind: "", missing: false, from: null }); compendiumState.focus = null; }   // X3, NAV1: the tab itself opens the category list
       saveSettings();
       renderRecipes();
-      if (was !== b.dataset.view) lqFadeIn({ schemes: schemeView, colourlab: labView, palette: paletteView }[b.dataset.view] || recipeSplit);
+      if (was !== b.dataset.view) lqFadeIn({ schemes: schemeView, colourlab: labView, palette: paletteView, guides: guidesView }[b.dataset.view] || recipeSplit);
     }));
 
     // Leaving the editor with unsaved changes? Check first. v21.7: it can't answer instantly
@@ -12592,7 +12598,7 @@
       }
 
       if (recipeCanPaint && !shown.length) {
-        recipeList.insertAdjacentHTML("beforeend", '<li class="empty">None yet. Mark paints you own on Your Palette.</li>');
+        recipeList.insertAdjacentHTML("beforeend", '<li class="empty">None yet. Mark paints you own on Palette.</li>');
       }
     }
 
@@ -12663,7 +12669,7 @@
       recipePage.classList.remove("editing");   // R3b-2: only the editor keeps the narrow form width
       const back = document.createElement("button");
       back.className = "link-button";
-      back.textContent = settings.recipeView === "palette" ? "← Your Palette"
+      back.textContent = settings.recipeView === "palette" ? "← Palette"
                        : settings.recipeView === "schemes" ? "← Schemes" : "← All recipes";
       const cameFrom = unitReturn && models.find(m => m.id === unitReturn.id);   // UC1: opened from a unit's card
       if (cameFrom) back.textContent = `← ${displayName(cameFrom)}`;
@@ -15539,7 +15545,7 @@
       const lines = [
         ["Recipe", "how to paint one part, like teeth or armour. It has steps, paints and mixes."],
         ["Scheme", "the look for a whole model, unit or army. It is a bundle of recipes. For example, my dark green scheme is an Armour recipe, a Trim recipe, a Skin recipe and a Weapon recipe."],
-        ["Colour plan (Colour Lab)", "a quick idea of which colours go together. No steps. Save it into a recipe when you want steps."],
+        ["Colour plan (Colour)", "a quick idea of which colours go together. No steps. Save it into a recipe when you want steps."],
       ];
       for (const [key, host] of [["recipes", document.getElementById("recipe-home")], ["schemes", document.getElementById("scheme-view")]]) {
         if (!host || document.getElementById("more-recipe-or-scheme-" + key)) continue;
@@ -16619,7 +16625,7 @@
         const none = document.createElement("p");
         none.className = "hint";
         none.id = door.id("detail-none");
-        none.textContent = "No paints with a known colour to suggest yet. Add paints on Your Palette first.";
+        none.textContent = "No paints with a known colour to suggest yet. Add paints on Palette first.";
         box.appendChild(none);
         return box;
       }
@@ -16858,7 +16864,7 @@
         const none = document.createElement("p");
         none.className = "hint";
         none.id = door.id("basing-none");
-        none.textContent = "No paints with a known colour to suggest yet. Add paints on Your Palette first.";
+        none.textContent = "No paints with a known colour to suggest yet. Add paints on Palette first.";
         box.appendChild(none);
         const share = buildShareRow(door, tip.name, [...lines, "", COMPENDIUM_TEXT_FOOT], []);
         if (share) box.appendChild(share);
@@ -17179,7 +17185,7 @@
         if (!ideas.length) {
           const none = document.createElement("p");
           none.className = "hint";
-          none.textContent = "No paints with a known colour to suggest yet. Add paints on Your Palette first.";
+          none.textContent = "No paints with a known colour to suggest yet. Add paints on Palette first.";
           body.appendChild(none);
         }
         body.appendChild(buildIdeasList(door, ideas, baseHex, role).list);
@@ -17314,7 +17320,7 @@
       if (!known && paintStatus(mine) === "") applyPaintStatus(mine, "notowned");
       return { mine, added: !known };
     }
-    const NOT_OWNED_NOTE = " Added to Your Palette as Not owned.";
+    const NOT_OWNED_NOTE = " Added to Palette as Not owned.";
     function refreshAfterPaintChange() { render(); updateBasket(); updateShopFoldouts(); }
 
     // "Use in a recipe": a new recipe with this paint in step 1. Nothing is saved until Save recipe; Undo closes it again.
@@ -18291,7 +18297,7 @@
       back.type = "button";
       back.className = "link-button";
       back.id = door.id("focus-back");
-      back.textContent = focus.from && focus.from.kind === "recipe" ? "← Back to recipe" : "← Back to Your Palette";
+      back.textContent = focus.from && focus.from.kind === "recipe" ? "← Back to recipe" : "← Back to Palette";
       back.addEventListener("click", leaveIdeasFor);
       const x = { paint, at: wheelPlace(paint), origin: MinifolioColour.haveIt(paint) ? 0 : 1, key: compendiumBaseChoices().key(paint) };
       const panel = buildPaintPanel(door, x);
@@ -18738,7 +18744,7 @@
       } else {
         const role = appendRolePicker(body, door, (key) => { st.role = key; redraw(`[data-role="${key}"]`); });
         const ideas = colourIdeas(null, base.colour, role);
-        if (!ideas.length) say("No paints with a known colour to suggest yet. Add paints on Your Palette first.");
+        if (!ideas.length) say("No paints with a known colour to suggest yet. Add paints on Palette first.");
         const built = buildIdeasList(Object.assign({}, door, { plainAdd: true }), ideas, base.colour, role);   // F1: a visible Add on rows you do not own
         body.appendChild(built.list);
         if (ideas.length) {
@@ -19165,7 +19171,7 @@
         openRecipeId = null;
         const e = knowledgeIndex().get(String(key), kind);
         // UX2: a link from one entry to another (See also, or a Mentor link while an entry is open) keeps the way back to the list
-        const keep = settings.tab === "guides" && guidesState.view === "entry" && guidesState.from;
+        const keep = settings.tab === "recipes" && settings.recipeView === "guides" && guidesState.view === "entry" && guidesState.from;
         Object.assign(guidesState, { view: "home", cat: "", group: "", key: "", kind: "", query: keep ? guidesState.query : "", missing: false, from: keep || null });
         if (e) guidesPoint(e); else guidesState.missing = true;
         showTab("guides");
@@ -19558,8 +19564,8 @@
     }
     // Go to Painting > Colour Lab with one section open, like the basket goes to Shopping. then() runs once it is on screen.
     function openColourLab(section, then) {
-      if (importDraft) { showToast("Close Paste recipes first, then open Colour Lab."); return; }
-      if (schemeDraft) { showToast("Finish or close the scheme you're editing first, then open Colour Lab."); return; }
+      if (importDraft) { showToast("Close Paste recipes first, then open Colour."); return; }
+      if (schemeDraft) { showToast("Finish or close the scheme you're editing first, then open Colour."); return; }
       whenOkToLeaveDraft(() => {
         recipeDraft = null;
         openRecipeId = null;
@@ -19596,7 +19602,7 @@
         return p;
       };
       if (typeof MinifolioColour === "undefined") {
-        say("The colour part of the app did not load, so Colour Lab cannot show anything. Close the app and open it again.");
+        say("The colour part of the app did not load, so Colour cannot show anything. Close the app and open it again.");
         return;
       }
       const door = compendiumDoor();
@@ -19894,7 +19900,7 @@
         if (!paints.length) return;
         names.textContent = paints.map(p => p.label).join(", ");
         detail.textContent = `${plural(paints.length, "paint")} will be new to your palette. Owned ones are marked Owned; the others are marked `
-          + "Not owned, and you can add them to the shopping list from the recipe. You can change any of them later on Your Palette.";
+          + "Not owned, and you can add them to the shopping list from the recipe. You can change any of them later on Palette.";
         for (const chip of modeChips) chip.setAttribute("aria-pressed", String(choice.mode === chip.dataset.own));
         pickArea.replaceChildren();
         if (choice.mode === "pick") {
@@ -24575,12 +24581,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=198".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=199".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v198";
+    const APP_VERSION = "v199";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25187,7 +25193,7 @@
     // SEC1: a broken address such as "#%" can't be read; it then counts as no section named, instead of stopping start-up.
     let linkedTab = "";
     try { linkedTab = decodeURIComponent(location.hash.slice(1)); } catch (error) { linkedTab = ""; }
-    if (Object.prototype.hasOwnProperty.call(views, tabAlias(linkedTab))) { showTab(linkedTab); dropBootRing(); }   // LR1: no ring on a section
+    if (isTabName(linkedTab)) { showTab(linkedTab); dropBootRing(); }   // LR1: no ring on a section
     else { showTab(settings.tab); enterLaunch(); startLoadingRing(); }
     launchMotionReady = true;
     if (unreadableParts.length) showSaveProblem();   // DS1: the start-up render() couldn't save; the banner says why
@@ -25325,7 +25331,7 @@
         if (openRecipeId !== null) return () => { if (unitReturn && models.some(m => m.id === unitReturn.id)) { backToUnit(); return; } openRecipeId = null; renderRecipes(); if (!lqListBack) window.scrollTo(0, 0); };   // UC1: from a unit card, Back goes to that unit   // LQ1 (LQ2): unless the list went back to its place
         if (schemeDraft && settings.recipeView === "schemes") return () => closeScheme(true);
       }
-      if ((tab === "guides" || (tab === "recipes" && settings.recipeView === "colourlab")) && compendiumState.focus) return leaveIdeasFor;   // v69 (X1: also in Colour Lab): back to the recipe step or palette paint
+      if (tab === "recipes" && (settings.recipeView === "guides" || settings.recipeView === "colourlab") && compendiumState.focus) return leaveIdeasFor;   // v69 (X1: also in Colour Lab): back to the recipe step or palette paint
       if (filtersSheet && tab === filtersSheet.tab) return closeFiltersSheet;   // SF3: the Filters sheet (PF1: Models or Your Palette)
       if (tab === "units" && !unitsImport.classList.contains("hidden")) return closeUnitsImport;
       if (tab === "units" && selectMode) return closeSelect;   // v21.1: select mode's tick boxes

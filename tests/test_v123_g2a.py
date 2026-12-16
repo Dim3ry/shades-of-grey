@@ -108,7 +108,6 @@ def main():
               r["unplaced"] == ["g2a-test-unmapped"] and r["unknown"] == ["no-such-entry-key"] and r["last"] == "Not yet grouped"
               and r["num"] == f"2.{r['n']}" and r["keys"] == ["g2a-test-unmapped"] and not r["shownAnywhere"], r)
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         page.evaluate("""() => { GUIDE_ENTRIES.push({ key: 'g2a-test-unmapped', category: 'techniques', title: 'Aardvark test entry', summary: 's', body: ['b'], related: [], keywords: [] }); }""")
         home(page)
         page.click('.guides-cats [data-cat="techniques"]')

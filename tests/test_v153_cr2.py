@@ -27,7 +27,7 @@ def key(n):
 def go(page, w=390, h=844, theme=None):
     page.set_viewport_size({"width": w, "height": h})
     t.load(page, settings={"examplesChecked": True, **({"appearance": theme} if theme else {})}, launch=True)
-    page.click('.tabs button[data-tab="guides"]')
+    page.click('.tabs button[data-tab="settings"]')
     wait_settled(page)
     page.click('#more-seg button[data-page="about"]')
     wait_settled(page)
@@ -74,7 +74,7 @@ def main():
         check("the Painting Phase sits under P and the Painter's Portal under P", [r[0] for r in data[0][1]][8] == "The Painting Phase" and [r[0] for r in data[1][1]][4].startswith("The Painter"))
         check("each name is a plain link, one per row", page.evaluate("() => [...document.querySelectorAll('#credits-thanks li')].every(li => li.children.length === 1 && li.firstElementChild.tagName === 'A')"))
         check("no creator is named anywhere else in the app", page.evaluate(
-            "() => !/Ninjon|Miniac|Zumikito|Trovarion/.test([...document.querySelectorAll('#view-help, #view-guides, #mentor-window')].map(e => e.textContent).join(' '))"))
+            "() => !/Ninjon|Miniac|Zumikito|Trovarion/.test([...document.querySelectorAll('#view-help, #guides-view, #mentor-window')].map(e => e.textContent).join(' '))"))
 
         print("\n--- 3. Empty list and text-only names ---")
         for body, label in (("[]", "empty"), ('[{ group: "YouTube", name: "A <b>Bold</b> One", link: "https://example.com/a" }]', "bold")):

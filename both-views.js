@@ -7,7 +7,7 @@
     ["dashboard", "Dashboard"], ["units", "Units"], ["recipes", "Painting"],
     ["guides", "Guides"], ["settings", "Settings"], ["help", "Help"], ["updates", "Updates"]
   ];
-  var MORE = ["guides", "settings", "help", "updates"];   // these four are pages of the Tools and Settings tab (data-tab guides)
+  var MORE = ["settings", "help", "updates"];   // NAV1: pages of the Settings tab (data-tab settings); Guides is the fifth Painting tab
   var select = document.getElementById("page");
   var frames = [document.getElementById("phone"), document.getElementById("desktop")];
   var desktop = frames[1];
@@ -25,8 +25,10 @@
     var name = select.value;
     try {
       var doc = frame.contentDocument;
-      var btn = MORE.indexOf(name) >= 0
-        ? (doc.querySelector('[data-tab="guides"]') && (doc.querySelector('[data-tab="guides"]').click(), doc.querySelector('[data-page="' + name + '"]')))
+      var btn = name === "guides"
+        ? (doc.querySelector('[data-tab="recipes"]') && (doc.querySelector('[data-tab="recipes"]').click(), doc.querySelector('#recipe-seg [data-view="guides"]')))
+        : MORE.indexOf(name) >= 0
+        ? (doc.querySelector('[data-tab="settings"]') && (doc.querySelector('[data-tab="settings"]').click(), doc.querySelector('[data-page="' + name + '"]')))
         : doc.querySelector('[data-tab="' + name + '"]');
       if (btn) btn.click();
     } catch (ignored) { /* frame not ready yet */ }

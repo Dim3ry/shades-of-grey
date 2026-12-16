@@ -173,7 +173,7 @@ def main():
         page.wait_for_timeout(550)
 
         print("\n--- 6. Tools: the pages stay instant; Guides' boxed switch still fills ---")
-        page.evaluate("() => { document.querySelector('nav .arc button[data-tab=guides]').click(); }")
+        page.evaluate("() => { document.querySelector('nav .arc button[data-tab=settings]').click(); }")
         page.wait_for_timeout(450)
         page.click("#more-seg button[data-page=settings]")
         page.wait_for_timeout(550)
@@ -183,7 +183,9 @@ def main():
         check("the Tools tab row no longer fills (AB7b)", tl["fills"] == 0, tl)
         check("the Help page itself appears at once, with no fade (Mo3a's instant switch kept)", tl["shown"] and tl["page"] == 0, tl)
         page.wait_for_timeout(550)
-        page.click("#more-seg button[data-page=guides]")
+        page.click("nav .arc button[data-tab=recipes]")   # NAV1: Guides is the fifth Painting tab now
+        page.wait_for_timeout(450)
+        page.click("#recipe-seg button[data-view=guides]")
         page.wait_for_timeout(550)
         page.click(".guides-order [data-order=az]")
         f = page.evaluate("""() => { const seg = document.querySelector('.guides-order'); const o = seg.querySelector('[data-order=topics]'), n = seg.querySelector('[data-order=az]');

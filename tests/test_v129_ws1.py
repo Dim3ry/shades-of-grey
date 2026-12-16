@@ -37,9 +37,9 @@ UNITS = [{"id": i, "name": "Troop unit %d" % i, "hobby": "Test game", "faction":
 # the phone numbers measured on v127 before WS1: body padding at the bottom, then [left, top, width, height] of each part
 PHONE = {
     (390, 844): {"pad": "196px", "back": [8, 794, 44, 44], "orb": [145, 754, 100, 100], "dashboard": [64, 707, 89, 89],
-                 "units": [109, 672, 85, 85], "recipes": [196, 672, 85, 85], "guides": [237, 707, 89, 89]},
+                 "units": [109, 672, 85, 85], "recipes": [196, 672, 85, 85], "settings": [237, 707, 89, 89]},
     (360, 640): {"pad": "182.756px", "back": [8, 590, 44, 44], "orb": [133.85, 556.93, 92.3, 92.3], "dashboard": [59.09, 513.55, 82.15, 82.15],
-                 "units": [100.62, 481.24, 78.46, 78.45], "recipes": [180.92, 481.24, 78.46, 78.45], "guides": [218.77, 513.55, 82.15, 82.15]},
+                 "units": [100.62, 481.24, 78.46, 78.45], "recipes": [180.92, 481.24, 78.46, 78.45], "settings": [218.77, 513.55, 82.15, 82.15]},
 }
 PROBE = """() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(v => Math.round(v * 100) / 100); };
   const out = { pad: getComputedStyle(document.body).paddingBottom, back: R(document.getElementById('back-menu')), orb: R(document.getElementById('mentor-button')) };
@@ -147,7 +147,7 @@ def main():
         hit = page.evaluate("""() => { const o = document.getElementById('mentor-button').getBoundingClientRect();
             return [...document.querySelectorAll('.arc > [data-tab]')].map(b => { const r = b.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
               const e = document.elementFromPoint(cx + (cx - o.left - o.width / 2) * 0.2, cy + (cy - o.top - o.height / 2) * 0.2); return e && e.closest('button') ? e.closest('button').dataset.tab : ''; }); }""")
-        check("1280: a tap on each segment's place lands on that segment", hit == ["dashboard", "units", "recipes", "guides"], hit)
+        check("1280: a tap on each segment's place lands on that segment", hit == ["dashboard", "units", "recipes", "settings"], hit)
         page.evaluate("() => document.querySelector('.tabs button[data-tab=dashboard]').click()")
         page.evaluate(_FINISH_BAR)
         wait_settled(page)

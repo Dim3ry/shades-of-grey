@@ -141,14 +141,14 @@ def main():
               if (!document.querySelector('.mo-load') && performance.now() - t0 > 300 || performance.now() - t0 > 5000) done(seen); else requestAnimationFrame(f); }; f(); })""")
         # v127 (MN1, James): the segments moved (Models top left, Painting top right, Dashboard bottom left, Tools bottom right), so clockwise
         # from the top left they now arrive Models, Painting, Tools, Dashboard
-        check("they arrive clockwise from the top left: Models, Painting, Tools, Dashboard", order == ["units", "recipes", "guides", "dashboard"], order)
+        check("they arrive clockwise from the top left: Models, Painting, Tools, Dashboard", order == ["units", "recipes", "settings", "dashboard"], order)
         wait_settled(page)
         page.wait_for_function("() => !document.querySelector('.mo-load')")
         pos = page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('.arc [data-tab]')].map(b => { const r = b.getBoundingClientRect();
             return [b.dataset.tab, [r.left + r.width / 2, r.top + r.height / 2]]; }))""")
         check("they sit Models top left, Painting top right, Dashboard bottom left, Tools bottom right (v127, MN1)",
-              pos["units"][0] < pos["recipes"][0] and pos["units"][1] < pos["dashboard"][1] and pos["dashboard"][0] < pos["guides"][0]
-              and abs(pos["units"][1] - pos["recipes"][1]) < 5 and abs(pos["dashboard"][1] - pos["guides"][1]) < 5, pos)
+              pos["units"][0] < pos["recipes"][0] and pos["units"][1] < pos["dashboard"][1] and pos["dashboard"][0] < pos["settings"][0]
+              and abs(pos["units"][1] - pos["recipes"][1]) < 5 and abs(pos["dashboard"][1] - pos["settings"][1]) < 5, pos)
 
         print("\n--- 7. Title button: clean start page from every section ---")
         CLEAN = """() => ({ launching: document.body.classList.contains('launching'),
@@ -157,7 +157,7 @@ def main():
         for scheme, (w, h) in (("dark", (390, 844)), ("light", (360, 640))):
             page.set_viewport_size({"width": w, "height": h})
             t.load(page, units=[unit(i, stage=i % 8) for i in range(1, 13)], settings={"appearance": scheme})
-            for tab in (("dashboard", "units", "recipes", "guides") if scheme == "dark" else ("dashboard", "guides")):
+            for tab in (("dashboard", "units", "recipes", "settings") if scheme == "dark" else ("dashboard", "settings")):
                 tap_tab(page, tab)
                 wait_settled(page)
                 page.click("#home-button")

@@ -30,7 +30,6 @@ def put(page, guides=None, starters=None):
 
 def guides(page):
     tap_tab(page, "guides")
-    page.click('#more-seg button[data-page="guides"]')
     wait_settled(page)
 
 def main():
@@ -137,7 +136,7 @@ def main():
         page.evaluate("(k) => openGuide(k)", key)
         page.wait_for_selector(".guides-entry")
         check("openGuide opens Tools > Guides on that entry from another screen",
-              page.evaluate("(k) => settings.tab === 'guides' && document.getElementById('view-guides').classList.contains('hidden') === false && document.getElementById('guide-' + k) === document.querySelector('.guides-entry')", key))
+              page.evaluate("(k) => settings.tab === 'recipes' && settings.recipeView === 'guides' && document.getElementById('guides-view').classList.contains('hidden') === false && document.getElementById('guide-' + k) === document.querySelector('.guides-entry')", key))
         dkey = page.evaluate("() => DETAIL_RECIPES[1].key")
         page.evaluate("(k) => openGuide(k)", dkey)
         page.wait_for_selector(f'#cmp-detail-chips [data-detail="{dkey}"], #cmp-detail-summary')

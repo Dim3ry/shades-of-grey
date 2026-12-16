@@ -64,13 +64,14 @@ def main():
               page.evaluate("() => !document.querySelector('#achievements-card .pro-pill') && !/Palette insights/i.test(document.body.textContent)"))
 
         print("\n--- 3. Guides ---")
+        page.evaluate("() => { recipeDraft = null; renderRecipes(); }")   # NAV1: Guides is a Painting tab, which hides while a recipe is being written
         t.main_tab(page, "compendium")
         rows = page.locator(".guides-cats .guides-row")
         n = rows.count()
         # G2a: the section number (small and grey) now sits at the right edge, so the tag is the last item before it
         check("every row of the sections list has the tag, as its last item before the section number", n >= 4 and page.evaluate(
             "() => [...document.querySelectorAll('.guides-cats .guides-row')].every(r => { const g = r.lastElementChild.classList.contains('guides-num') ? r.lastElementChild.previousElementSibling : r.lastElementChild; return g.classList.contains('pro-pill') && g.textContent === 'Pro preview'; })"))
-        check("no other tag on the Guides page", tags(page, "#view-guides") == ["Pro preview"] * n, tags(page, "#view-guides"))
+        check("no other tag on the Guides page", tags(page, "#guides-view") == ["Pro preview"] * n, tags(page, "#guides-view"))
         free = page.locator(".guides-free")
         check("one line of plain text under the list: 'Free while in preview.'", free.count() == 1 and free.inner_text() == "Free while in preview."
               and page.evaluate("() => document.querySelector('.guides-free').previousElementSibling.classList.contains('guides-cats')"))

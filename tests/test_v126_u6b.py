@@ -85,7 +85,7 @@ def main():
               and "ml-futuristic" in page.evaluate(BUTTON) and page.get_attribute('[data-mentor-look="futuristic"]', "aria-pressed") == "true")
         check("the round button is the start circle's centre and shows the neutral drawing", page.evaluate("() => document.body.classList.contains('launching')")
               and "ml-neutral" in page.evaluate(BUTTON))
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         page.click('#more-seg button[data-page="settings"]')
         page.click("#card-fold-appearance-themes-button")   # FB3: Mentor look is a part of the Appearance and Themes fold now
         chips = page.locator("[data-mentor-look]")

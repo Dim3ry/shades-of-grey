@@ -179,7 +179,7 @@ def main():
         page.wait_for_timeout(300)
         check("it opens Colour Lab for that paint", page.text_content("#cmp-focus-title") == "Ideas for Eshin Grey (Citadel)")
         check("a grey gets the neutral accents instead of an opposite", "Accents that stand out" in page.text_content("#cmp-focus"))
-        check("the Back button says Back to Your Palette", page.inner_text("#cmp-focus-back").strip() == "← Back to Your Palette")
+        check("the Back button says Back to Your Palette", page.inner_text("#cmp-focus-back").strip() == "← Back to Palette")   # NAV1: Your Palette is called Palette now
         page.click("#cmp-focus-back")
         page.wait_for_timeout(300)
         check("back on Your Palette with the paint still open", page.evaluate("settings.recipeView") == "palette" and page.evaluate("settings.tab") == "recipes"
@@ -202,7 +202,7 @@ def main():
         topic = page.evaluate("() => (document.getElementById('help-ideas-for') || {}).textContent || ''")
         # AB3 (AT-21): "Show steps" and "no colour set" were trimmed from the Ideas for this line.
         check("Help has an Ideas for this line naming the parts and the way back",
-              all(w in topic for w in ["Ideas for this", "Your Palette", "detail recipes", "basing tips", "Back to recipe", "Back to Your Palette"]), topic)
+              all(w in topic for w in ["Ideas for this", "Palette", "detail recipes", "basing tips", "Back to recipe", "Back to Palette"]), topic)
         check("…in the Paint recipes topic", page.evaluate("() => document.getElementById('help-ideas-for').closest('details').querySelector('summary').textContent.trim()") == "Paint recipes")
 
         # ---------- 9. Phones, dark and light ----------

@@ -174,10 +174,10 @@ def main():
         start = page.evaluate("() => window.__mo6t.stop()")
         order = []
         for f in start:
-            for k in ("units", "recipes", "guides", "dashboard"):
+            for k in ("units", "recipes", "settings", "dashboard"):
                 if f.get("seen " + k, 0) > 0 and k not in order:
                     order.append(k)
-        check("the four segments come in one after another, clockwise from the top left", order == ["units", "recipes", "guides", "dashboard"], order)
+        check("the four segments come in one after another, clockwise from the top left", order == ["units", "recipes", "settings", "dashboard"], order)
         bad = jumps(start)
         check("start-up: no colour, glow or visibility changes in one frame (circle, button, words)", not bad, bad[:6])
 
@@ -205,14 +205,14 @@ def main():
             const rec = () => { const row = {}; segs.forEach(b => { const g = b.style.backgroundImage, m = /^conic-gradient\\((?:from (-?[\\d.]+)deg )?.*rgba\\(0, 0, 0, 0\\) (-?[\\d.]+)deg\\)$/.exec(g);
                 if (m) row[b.dataset.tab] = [parseFloat(m[1] || "0"), parseFloat(m[2])]; }); if (Object.keys(row).length) window.__fill.push(row); if (window.__fillOn) requestAnimationFrame(rec); };
             window.__fillOn = true; requestAnimationFrame(rec); }""")
-        frames = sample(page, "() => document.querySelector('.tabs button[data-tab=guides]').click()", SETTLED)
+        frames = sample(page, "() => document.querySelector('.tabs button[data-tab=settings]').click()", SETTLED)
         fill = page.evaluate("() => { window.__fillOn = false; return window.__fill; }")
         froms = [min(v[0] for v in row.values()) for row in fill]
         covered = {k for row in fill for k in row}
         check("switching Models to Tools: one fill slides along the bar, over Painting on the way", len(fill) >= 3 and "recipes" in covered and froms == sorted(froms), (len(fill), covered, froms[:8]))
         check("...and ends exactly on Tools: the real lit look, no fill left drawn", page.evaluate("""() => { const b = [...document.querySelectorAll('nav.tabs .arc [data-tab]')];
             const lit = b.find(x => x.getAttribute('aria-current') === 'page'), plain = b.find(x => x !== lit);
-            return lit.dataset.tab === 'guides' && b.every(x => !x.getAttribute('style')) && getComputedStyle(lit).backgroundColor !== getComputedStyle(plain).backgroundColor
+            return lit.dataset.tab === 'settings' && b.every(x => !x.getAttribute('style')) && getComputedStyle(lit).backgroundColor !== getComputedStyle(plain).backgroundColor
                 && getComputedStyle(lit).fontWeight === '700'; }"""))
         bad = jumps(frames)
         check("...the words and icons crossfade as it passes: no colour changes in one frame", not bad, bad[:6])
@@ -264,12 +264,12 @@ def main():
         rp.wait_for_function(SETTLED, timeout=10000)
         rp.evaluate("""() => { window.__x = []; const b = [...document.querySelectorAll('nav.tabs .arc [data-tab]')];
             const rec = () => { const g = b.map(x => /conic/.test(x.style.backgroundImage) ? x.style.backgroundImage : ''); window.__x.push(g); if (window.__x.length < 400 && b.some(x => x.style.backgroundImage)) requestAnimationFrame(rec); };
-            document.querySelector('.tabs button[data-tab=guides]').click(); rec(); }""")
+            document.querySelector('.tabs button[data-tab=settings]').click(); rec(); }""")
         rp.wait_for_function(SETTLED, timeout=10000)
         x = rp.evaluate("() => window.__x")
         drawn = [i for row in x for i, v in enumerate(row) if v]
         check("switching sections: the lit colour crossfades (only the old and the new piece, nothing slides over Painting)", drawn and set(drawn) <= {1, 3}
-              and rp.evaluate("() => document.querySelector('nav.tabs .arc [aria-current=page]').dataset.tab === 'guides'"), (set(drawn), len(x)))
+              and rp.evaluate("() => document.querySelector('nav.tabs .arc [aria-current=page]').dataset.tab === 'settings'"), (set(drawn), len(x)))
         rm.close()
 
         print("\n--- 5. Another look, sizes ---")

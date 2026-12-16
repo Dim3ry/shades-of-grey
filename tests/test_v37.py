@@ -205,7 +205,7 @@ def main():
         app_ready(page)
         t.leave_launch(page)   # U4b (v89): a reload shows the start page; tap Compendium to go back in
         labh.legacy_compendium(page); page.evaluate("() => renderGuides()")   # X1: the old all-in-one page again after the reload
-        check("after the app is closed and opened again (a reload) everything starts closed again", page.is_visible("#view-guides") and all(not is_open(page, k) for k in KEYS))
+        check("after the app is closed and opened again (a reload) everything starts closed again", page.is_visible("#guides-view") and all(not is_open(page, k) for k in KEYS))
         load(page, paints=PAINTS, recipes=RECIPES, units=UNITS)
         open_tab(page)
         closed_height = page.evaluate("() => document.getElementById('compendium-body').offsetHeight")
@@ -474,7 +474,7 @@ def main():
             page.set_viewport_size({"width": width, "height": 800})
             load(page, paints=PAINTS, recipes=RECIPES, units=UNITS)
             open_tab(page)
-            geo = page.evaluate("""() => { const c = document.querySelector('#view-guides .card').getBoundingClientRect();
+            geo = page.evaluate("""() => { const c = document.querySelector('#guides-view .card').getBoundingClientRect();
                 return [...document.querySelectorAll('.fold-button')].map(b => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, l: r.left - c.left, rr: c.right - r.right }; }); }""")
             check(f"at {width} px the six headings are 44 px tall or more, full width inside the card, and nothing scrolls sideways",
                   len(geo) == 6 and all(g["h"] >= 44 and g["l"] >= -0.5 and g["rr"] >= -0.5 and g["w"] > 250 for g in geo) and no_sideways(page), geo)
@@ -484,20 +484,20 @@ def main():
             page.click('#cmp-basing-groups [data-basing-group="all"]')
             page.wait_for_timeout(100)
             check(f"at {width} px nothing scrolls sideways with all five parts open and every list showing", no_sideways(page))
-            sw_geo = page.evaluate("""() => { const c = document.querySelector('#view-guides .card').getBoundingClientRect();
+            sw_geo = page.evaluate("""() => { const c = document.querySelector('#guides-view .card').getBoundingClientRect();
                 return [...document.querySelectorAll('#cmp-starter-view .chip')].map(b => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, in: r.left >= c.left - 0.5 && r.right <= c.right + 0.5, text: b.scrollWidth <= b.clientWidth + 1 }; }); }""")
             check(f"at {width} px the Themes and Combinations buttons are 44 px tall, the same width, inside the card, with the words fully inside",
                   len(sw_geo) == 2 and all(g["h"] >= 44 and g["in"] and g["text"] for g in sw_geo) and abs(sw_geo[0]["w"] - sw_geo[1]["w"]) < 1, sw_geo)
             page.click('#cmp-starter-view [data-view="combos"]')
             page.wait_for_timeout(100)
-            combo_geo = page.evaluate("""() => { const c = document.querySelector('#view-guides .card').getBoundingClientRect();
+            combo_geo = page.evaluate("""() => { const c = document.querySelector('#guides-view .card').getBoundingClientRect();
                 return [...document.querySelectorAll('#cmp-starter-combos .chip')].map(b => { const r = b.getBoundingClientRect(), o = (b.closest('.chips-scroll') || b).getBoundingClientRect(); return { h: r.height, in: o.left >= c.left - 0.5 && o.right <= c.right + 0.5, text: b.scrollWidth <= b.clientWidth + 1 }; }); }""")
             check(f"at {width} px the eight pairing group buttons are all inside the card (or in a one-line row that slides sideways inside it), at least 36 px tall, with their words fully inside, and nothing scrolls sideways",
                   len(combo_geo) == 8 and all(g["h"] >= 36 and g["in"] and g["text"] for g in combo_geo) and no_sideways(page), combo_geo)
             page.click('#cmp-starter-combos [data-combo="all"]')
             page.click('#cmp-starter-chips [data-scheme="red-grey"]')
             page.wait_for_timeout(120)
-            outside = page.evaluate("""() => { const c = document.querySelector('#view-guides .card').getBoundingClientRect();
+            outside = page.evaluate("""() => { const c = document.querySelector('#guides-view .card').getBoundingClientRect();
                 return [...document.querySelectorAll('#compendium-body *')].filter(e => { const r = (e.closest('.chips-scroll') || e).getBoundingClientRect();   // v49: judged by the sliding row it's clipped to
                     return r.width > 0 && (r.right > c.right + 0.5 || r.left < c.left - 0.5); }).map(e => e.id || e.className.baseVal || e.className || e.tagName); }""")
             check(f"at {width} px everything in the Compendium is inside the card with Combinations, All and a scheme open", not outside and no_sideways(page), outside[:5])
@@ -536,7 +536,7 @@ def main():
                 bad = {k: round(contrast(rgb(v[0]), rgb(v[1])), 2) for k, v in col.items() if contrast(rgb(v[0]), rgb(v[1])) < 4.5}
                 tag = f"{appearance} {width}px"
                 check(f"{tag}: the headings, the switch, the group and scheme buttons, the plain line and the text all have contrast of at least 4.5", not bad and len(col) >= 10, (bad, len(col)))   # v59: the plain line under the group buttons is gone, so one fewer
-                edge = page.evaluate("""() => { const open = getComputedStyle(document.getElementById('cmp-fold-starter-button')), card = getComputedStyle(document.querySelector('#view-guides .card')).backgroundColor;
+                edge = page.evaluate("""() => { const open = getComputedStyle(document.getElementById('cmp-fold-starter-button')), card = getComputedStyle(document.querySelector('#guides-view .card')).backgroundColor;
                     return { border: open.borderTopColor, card }; }""")
                 check(f"{tag}: an open heading has an outline you can see (contrast 3 or more against the card)", contrast(rgb(edge["border"]), rgb(edge["card"])) >= 3, edge)
                 mark = page.evaluate("() => { const b = document.getElementById('cmp-fold-starter-button'), m = b.querySelector('.fold-mark'); return [getComputedStyle(m).borderRightColor, getComputedStyle(b).color, getComputedStyle(b).backgroundColor]; }")
@@ -549,11 +549,11 @@ def main():
         print("\n--- 9. Nothing else changed ---")
         load(page, paints=PAINTS, recipes=RECIPES, units=UNITS)
         labh.legacy_compendium(page)   # X1: the old all-in-one page
-        for tab, view in [("dashboard", "view-dashboard"), ("units", "view-units"), ("recipes", "view-recipes"), ("settings", "view-settings"), ("compendium", "view-guides")]:
+        for tab, view in [("dashboard", "view-dashboard"), ("units", "view-units"), ("recipes", "view-recipes"), ("settings", "view-settings"), ("compendium", "guides-view")]:
             blur(page)
             tap_tab(page, tab)
             wait_settled(page)   # v92 (Mo3a): the old section slides out over 240 ms; only the new one is showing after that
-            check(f"the {tab} tab opens its own page and hides the others", page.is_visible(f"#{view}") and sum(page.is_visible(f"#{v}") for v in ["view-dashboard", "view-units", "view-recipes", "view-settings", "view-guides"]) == 1)
+            check(f"the {tab} tab opens its own page and hides the others", page.is_visible(f"#{view}") and sum(page.is_visible(f"#{v}") for v in ["view-dashboard", "view-units", "view-recipes", "view-settings"]) == 1)
         order = page.evaluate("() => [...document.querySelectorAll('#compendium-body > :not(.compendium-split), #compendium-body .compendium-split > * > *')].flatMap(e => e.classList.contains('more-info') ? [...e.querySelectorAll('.more-info-panel > *')] : [e]).map(e => e.id).filter(Boolean)")
         check("the Compendium is: the intro, the wheel, the six folding parts (v71: Ask the Mentor first), then the footnote",
               order == ["cmp-intro", "cmp-wheel-block", "cmp-fold-mentor", "cmp-fold-ideas", "cmp-fold-history", "cmp-fold-starter", "cmp-fold-detail", "cmp-fold-basing", "cmp-foot"], order)

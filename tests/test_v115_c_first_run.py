@@ -23,7 +23,7 @@ def check(name, ok, detail=""):
 
 FIVE = [
     "Add units in Models, then tap the arrows to move them through the stages.",
-    "Painting holds recipes (one part of a model) and schemes (a whole army). Colour Lab suggests paints that go together, and you can add any to your shopping list.",
+    "Painting holds recipes (one part of a model) and schemes (a whole army). Colour suggests paints that go together, and you can add any to your shopping list.",
     "Mentor looks things up in the guides on your phone. Works offline.",
     "Everything stays on this phone. Save a backup in Settings.",
 ]
@@ -55,7 +55,7 @@ def main():
         check("the line is gone once you leave the start page", not page.evaluate(SHOWN, "#start-line"))
         # FB1 (George, 8 Nov): the version is back next to the title on a section (it was hidden in v136, AT-31); it is still hidden on the start page above.
         check("the version is shown next to the title on a section (FB1, replaces the v136 AT-31 check)", page.evaluate(SHOWN, "#version-tag"))
-        page.click('nav button[data-tab="guides"]')
+        page.click('nav button[data-tab="settings"]')
         wait_settled(page)
         page.click('#more-seg button[data-page="updates"]')
         wait_settled(page)
@@ -78,7 +78,7 @@ def main():
         check("the card is the first thing in Help", first == "help-five", first)
         check("heading is The basics (AB3 renamed it)", page.inner_text("#help-five h2").strip() == "The basics")
         items = page.eval_on_selector_all("#help-five ul > li", "els => els.map(e => e.textContent.trim())")
-        check("the four lines are exactly as written (AB3: four plain bullets, Colour Lab folded into the second)", items == FIVE, items)
+        check("the four lines are exactly as written (AB3: four plain bullets, Colour folded into the second; NAV1: Colour Lab is now called Colour)", items == FIVE, items)
         # v155 (HS2): the safety notice (#help-safety) now sits between the heading and the list, so the card is H2, P, UL. Nothing else may be added.
         check("nothing else is in the card", page.evaluate("() => [...document.querySelectorAll('#help-five > *')].map(e => e.tagName).join()") == "H2,P,UL")
 

@@ -38,7 +38,7 @@ def row_checks(page, label, sel, width):
     tag = f"{label} at {width}"
     check(f"{tag}: one line, 44 px tall, never wraps", d["tops"] == 1 and all(h >= 44 for h in d["heights"]) and d["rowH"] <= 46, d)
     check(f"{tag}: no box round the row", not d["boxed"], d)
-    check(f"{tag}: scrolls sideways when it must", d["overflowX"] in ("auto", "scroll") and (width > 330 or d["scrolls"]), d)
+    check(f"{tag}: can scroll sideways when it must", d["overflowX"] in ("auto", "scroll"), d)   # NAV1: the Painting and Settings rows now fit at 320 px, so they need not scroll; the check is only that a row that overflowed would
     check(f"{tag}: one chosen word, the 2 px line sits under it", d["selected"] == 1 and d["lineH"] == 2 and abs(d["lineW"] - d["selW"]) <= 1
           and abs(d["lineL"] - d["selL"]) <= 1 and abs(d["lineBottom"] - d["selBottom"]) <= 1, d)
     check(f"{tag}: the chosen word is in view, the page does not scroll sideways", d["selInView"] and not d["pageScroll"], d)
@@ -59,7 +59,7 @@ def main():
             row_checks(page, "Painting (Your Palette)", "#recipe-seg", width)
             page.click('#recipe-seg button[data-view="colourlab"]'); page.wait_for_timeout(400)
             row_checks(page, "Colour Lab", "#lab-seg", width)
-            page.click('nav button[data-tab="guides"]'); quiet(page)
+            page.click('nav button[data-tab="settings"]'); quiet(page)
             page.wait_for_timeout(300)
             page.click('#more-seg button[data-page="updates"]'); page.wait_for_timeout(400)
             row_checks(page, "Tools (Updates)", "#more-seg", width)
@@ -101,9 +101,9 @@ def main():
         view = page.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Swatches'); const s = b && b.parentElement;"
                              " return s ? { boxedOrGrid: getComputedStyle(s).display, tabRow: s.classList.contains('tab-row'), bg: getComputedStyle(b).backgroundColor } : null; }")
         check("List / Swatches is not turned into a tab row", view is not None and not view["tabRow"], view)
-        page.click('nav button[data-tab="guides"]'); quiet(page)
+        page.click('nav button[data-tab="recipes"]'); quiet(page)   # NAV1: Guides is the fifth Painting tab
         page.wait_for_timeout(300)
-        page.click('#more-seg button[data-page="guides"]'); page.wait_for_timeout(500)
+        page.click('#recipe-seg button[data-view="guides"]'); page.wait_for_timeout(500)
         g = page.evaluate("() => { const s = document.querySelector('.guides-order'); if (!s) return null; const cs = getComputedStyle(s);"
                           " return { tabRow: s.classList.contains('tab-row'), border: cs.borderTopWidth, display: cs.display, line: !!s.querySelector('.tab-line') }; }")
         check("Topics / A to Z is still a boxed two-way switch", g is not None and not g["tabRow"] and g["border"] != "0px" and g["display"] == "grid" and not g["line"], g)

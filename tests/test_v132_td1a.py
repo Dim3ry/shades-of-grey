@@ -74,7 +74,7 @@ def main():
 
         print("\n--- 4. How it works ---")
         t.load(page, settings={"examplesChecked": True}, launch=True)
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         wait_settled(page)
         labels = page.evaluate("() => [...document.querySelectorAll('#more-seg button')].map(b => b.textContent.trim())")
         check("the sub-tab is called How it works", "How it works" in labels and "Help" not in labels, labels)
@@ -102,7 +102,7 @@ def main():
         for w, h in ((390, 844), (360, 640), (320, 568)):
             page.set_viewport_size({"width": w, "height": h})
             t.load(page, settings={"examplesChecked": True}, launch=True)
-            page.click('.tabs button[data-tab="guides"]')
+            page.click('.tabs button[data-tab="settings"]')
             wait_settled(page)
             wide = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             check(f"{w} px: the switch with the longer label does not scroll sideways", not wide)

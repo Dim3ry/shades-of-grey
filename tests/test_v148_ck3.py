@@ -40,7 +40,6 @@ def main():
         page.on("pageerror", lambda x: errors.append(str(x)))
         t.load(page, settings={"tab": "guides", "examplesChecked": True})
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         page.wait_for_function("() => typeof guideSeeAlso === 'function'")
         wait_settled(page)
 

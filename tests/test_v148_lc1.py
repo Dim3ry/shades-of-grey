@@ -20,7 +20,7 @@ def check(name, ok, detail=""):
 def go(page, w, h):
     page.set_viewport_size({"width": w, "height": h})
     t.load(page, settings={"examplesChecked": True}, launch=True)
-    page.click('.tabs button[data-tab="guides"]')
+    page.click('.tabs button[data-tab="settings"]')
     wait_settled(page)
     page.click('#more-seg button[data-page="about"]')
     wait_settled(page)

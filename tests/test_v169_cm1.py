@@ -53,7 +53,7 @@ def main():
             check(f"Shopping, {n} tab: its card is marked", cards and all(x["marks"] == 8 for x in cards if not x["inner"]), cards)
         c.close()
         pg, c = load(browser, "recipes")
-        for n in ("Your Palette", "Colour Lab"):
+        for n in ("Palette", "Colour"):   # NAV1: the tabs were renamed
             pg.evaluate("(n) => [...document.querySelectorAll('#view-recipes [role=tab], #view-recipes .tab-row button')].find(x => x.textContent.trim() === n).click()", n)
             wait_settled(pg)
             cards = pg.evaluate(CARDS)

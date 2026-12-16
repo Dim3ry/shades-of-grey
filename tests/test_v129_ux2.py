@@ -73,7 +73,6 @@ def main():
         page.on("dialog", lambda d: (errors.append("dialog: " + d.message), d.dismiss()))
         t.load(page, settings={"tab": "guides", "examplesChecked": True})
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         page.wait_for_function("() => typeof guidesNote === 'function'")
         wait_settled(page)
         # an entry with a See also link to an entry in another group, and the group it sits in (G2a, G2b)

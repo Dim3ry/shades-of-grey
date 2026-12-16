@@ -35,7 +35,6 @@ def kb(name):
 def home(page):
     page.evaluate("() => { settings.tab = 'dashboard'; }")
     tap_tab(page, "guides")
-    page.click('#more-seg button[data-page="guides"]')
     page.evaluate("() => { Object.assign(guidesState, { view: 'home', cat: '', key: '', kind: '', query: '' }); renderGuides(); }")
     wait_settled(page)
 

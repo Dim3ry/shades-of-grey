@@ -37,7 +37,7 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {detail}"))
 
 BASE = "test paints|probe blue"
-NOT_OWNED_LINE = "Added to Your Palette as Not owned."
+NOT_OWNED_LINE = "Added to Palette as Not owned."   # NAV1: Your Palette is called Palette now
 RECIPES = [{"id": 1, "name": "Probe armour", "part": "Armour", "notes": "", "steps": [
     {"technique": "Base coat", "coats": 2, "paints": [{"paint": 1, "mix": 100}], "ratio": "", "note": "", "optional": False},
     {"technique": "Wash", "coats": 1, "paints": [{"paint": 1, "mix": 100}], "ratio": "", "note": "", "optional": False}]}]

@@ -24,7 +24,7 @@ def main():
                                            service_workers="block", reduced_motion="reduce").new_page()
                 page.on("pageerror", lambda x: errors.append(str(x)))
                 t.load(page, settings={"examplesChecked": True}, launch=True)
-                page.click('.tabs button[data-tab="guides"]')
+                page.click('.tabs button[data-tab="settings"]')
                 wait_settled(page)
                 page.click('#more-seg button[data-page="help"]')
                 wait_settled(page)

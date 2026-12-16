@@ -42,6 +42,7 @@ def check(name, ok, detail=""):
 LISTED = "On your shopping list"
 WHEEL_SRC = "Colour Lab: Colour wheel, "   # X1: new sources say Colour Lab (was Compendium)
 IDEAS_SRC = "Colour Lab: Colour ideas"
+SHOWN_WHEEL = "Colour: Colour wheel, "   # NAV1: the saved words stay "Colour Lab: ..."; the Shopping list shows the tab's new name, Colour
 P, at = h.P, h.at
 BASE = "test paints|probe blue"
 
@@ -122,8 +123,8 @@ def main():
         page.click("#basket-button"); page.wait_for_function("() => settings.tab === 'shopping'")
         page.wait_for_timeout(150)
         text = page.inner_text("#shop-panel")
-        check("the Shopping list shows that paint once, saying from Compendium: Colour wheel, Blue", text.count(first) == 1 and "from " + WHEEL_SRC + "Blue" in text, text[:200])
-        check("the Copy as text for the list keeps the words", "(from " + WHEEL_SRC + "Blue" in page.evaluate("() => shoppingText(shoppingItems())"))
+        check("the Shopping list shows that paint once, saying from Compendium: Colour wheel, Blue", text.count(first) == 1 and "from " + SHOWN_WHEEL + "Blue" in text, text[:200])
+        check("the Copy as text for the list keeps the words", "(from " + SHOWN_WHEEL + "Blue" in page.evaluate("() => shoppingText(shoppingItems())"))
 
         h.panel_for(page, [P(1, "Probe Grey", "#8a8a8a")], key="grey", name="Probe Grey")
         first = h.prows(page)[0]["name"]

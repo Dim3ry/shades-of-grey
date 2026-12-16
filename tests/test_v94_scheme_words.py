@@ -69,7 +69,7 @@ def main():
         ex = explainer(page, "schemes")
         check("tapping it opens the three definitions", ex["expanded"] == "true" and not ex["hidden"]
               and "Recipe: how to paint one part" in ex["text"] and "Scheme: the look for a whole model, unit or army. It is a bundle of recipes." in ex["text"]
-              and "Colour plan (Colour Lab): a quick idea of which colours go together. No steps." in ex["text"], ex["text"])   # X1: the explainer now points to Colour Lab
+              and "Colour plan (Colour): a quick idea of which colours go together. No steps." in ex["text"], ex["text"])   # X1: the explainer points to the Colour tab (NAV1: it was called Colour Lab)
         check("the example uses plain colour words and no faction words", "dark green scheme" in ex["text"] and not FACTION_WORDS.search(ex["text"]), ex["text"])
 
         print("\n--- 3. Help ---")

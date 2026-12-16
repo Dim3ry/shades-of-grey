@@ -258,7 +258,6 @@ def main():
         page.on("dialog", lambda d: (errors.append("dialog: " + d.message), d.dismiss()))
         t.load(page, settings={"tab": "guides", "examplesChecked": True})
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         page.wait_for_function("() => typeof guideSeeAlso === 'function'")
         wait_settled(page)
 

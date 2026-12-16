@@ -40,7 +40,7 @@ def go(page, tab, sub=None):
     page.evaluate("() => { const d = document.activeElement; if (d && d.blur) d.blur(); }")
     page.click(f'nav button[data-tab="{tab}"]'); wait_settled(page); quiet(page)
     if sub:
-        page.click(f'#more-seg button[data-page="{sub}"]' if tab == "guides" else f'#recipe-seg button[data-view="{sub}"]'); wait_settled(page); quiet(page)
+        page.click(f'#more-seg button[data-page="{sub}"]' if tab == "settings" else f'#recipe-seg button[data-view="{sub}"]'); wait_settled(page); quiet(page)
 
 def main():
     errors = []
@@ -164,7 +164,7 @@ def main():
             go(page, "recipes")
             broken = page.evaluate(BROKEN, "#recipe-seg button")
             small = [s for s in page.evaluate(SIZES, "#recipe-seg button") if min(s) < 44]
-            go(page, "guides", "settings")
+            go(page, "settings", "settings")
             broken += page.evaluate(BROKEN, "#more-seg button")
             small += [s for s in page.evaluate(SIZES, "#more-seg button") if min(s) < 44]
             check(f"{label}: no Painting or Tools switch label breaks mid-word", not broken, broken)

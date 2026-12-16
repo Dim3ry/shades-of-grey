@@ -125,11 +125,11 @@ def main():
         n = count(page, ".mentor-msg")
         page.locator(".mentor-reply").last.locator(".mentor-source").first.click()
         closed(page)
-        check("a guide source closes the window and opens that Guides entry", page.evaluate("() => settings.tab === 'guides' && guidesState.key === 'thin-paint'"))
+        check("a guide source closes the window and opens that Guides entry", page.evaluate("() => (settings.tab === 'recipes' && settings.recipeView === 'guides') && guidesState.key === 'thin-paint'"))
         open_it(page)
         check("reopening shows the same conversation", count(page, ".mentor-msg") == n and page.locator(".mentor-window").evaluate("e => e.classList.contains('mentor-chatting')"))
         colour_src = page.locator(".mentor-reply").first.locator(".mentor-source").first
-        check("a colour source has a swatch and says Colour Lab", "Colour Lab" in colour_src.inner_text() and colour_src.locator(".swatch").count() == 1)
+        check("a colour source has a swatch and says Colour (NAV1: the tab was Colour Lab)", "Colour:" in colour_src.inner_text() and colour_src.locator(".swatch").count() == 1)
         colour_src.click()
         closed(page)
         check("a colour source opens Colour Lab", page.evaluate("() => settings.tab === 'recipes' && settings.recipeView === 'colourlab'"))

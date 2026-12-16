@@ -17,9 +17,9 @@ SHAPES = {
                   '<rect x="16" y="4" width="4" height="16" rx="1"/>'),
     "units": '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>',
     "recipes": "M12 3.5a8.5 8.5 0 1 0 0 17",
-    "guides": '<path d="M3 5.5c3-1 6-.8 9 1 3-1.8 6-2 9-1V19c-3-1-6-.8-9 1-3-1.8-6-2-9-1z"/><path d="M12 6.5V20"/>',
+    "settings": '<path d="M10.3 3.5h3.4l.5 2.2 1.6.9 2.1-.8 1.7 2.9-1.7 1.5v1.6l1.7 1.5-1.7 2.9-2.1-.8-1.6.9-.5 2.2h-3.4l-.5-2.2-1.6-.9-2.1.8-1.7-2.9 1.7-1.5v-1.6L4.4 9.2l1.7-2.9 2.1.8 1.6-.9z"/><circle cx="12" cy="12" r="3"/>',   # NAV1: the gear (was the book)
 }
-NAMES = {"dashboard": "Nexus", "units": "Models", "recipes": "Painting", "guides": "Tools"}
+NAMES = {"dashboard": "Nexus", "units": "Models", "recipes": "Painting", "settings": "Settings"}
 INFO = """() => Object.fromEntries([...document.querySelectorAll('.arc > [data-tab]')].map(b => {
     const s = b.querySelector('.icon svg'), r = s.getBoundingClientRect(), br = b.getBoundingClientRect(), cs = getComputedStyle(s);
     return [b.dataset.tab, { html: s.innerHTML.replace(/><\/(rect|path|circle)>/g, '/>'), name: b.getAttribute('aria-label') || b.textContent.trim(), hidden: s.getAttribute('aria-hidden'),

@@ -4,7 +4,7 @@ Older tests were written when the app opened straight on the last section. Their
 the page loads: it taps the segment for the section the app had saved (settings.tab, or the Dashboard), which puts the
 page where those tests have always started. Tests of the start page itself skip it (see tests/test_v89_launch.py)."""
 
-SETTINGS_PAGES = ("about", "guides", "settings", "help", "updates")   # X2: the pages of Tools and Settings
+SETTINGS_PAGES = ("settings", "help", "updates", "about")   # NAV1: the pages of Settings (Guides is the fifth Painting tab now)
 
 def is_launching(page):
     return page.evaluate("() => document.body.classList.contains('launching')")
@@ -17,10 +17,13 @@ _TAP = """() => {
     let tab = settings.tab || 'dashboard';
     const wantShopping = tab === 'shopping';                              // SHP2: Shopping is a screen of its own; the bar piece it lights is Painting
     if (wantShopping) tab = 'recipes';
-    // X2: Settings, Help and Updates are pages of the fourth segment (Tools and Settings, data-tab guides); the header cog is gone
-    const page = ['about', 'guides', 'compendium', 'settings', 'help', 'updates'].includes(tab);
-    document.querySelector('.tabs button[data-tab="' + (page ? 'guides' : tab) + '"]').click();
-    if (page && ['about', 'settings', 'help', 'updates'].includes(tab)) document.querySelector('#more-seg button[data-page="' + tab + '"]').click();
+    // NAV1: Settings, How it works (help), Updates and About are pages of the fourth segment (Settings, data-tab settings); Guides is the fifth Painting
+    // tab now, so a saved tab of guides or compendium taps Painting and then its Guides tab (an old saved tab is still understood).
+    const page = ['about', 'settings', 'help', 'updates'].includes(tab);
+    const guides = ['guides', 'compendium'].includes(tab);
+    document.querySelector('.tabs button[data-tab="' + (page ? 'settings' : guides ? 'recipes' : tab) + '"]').click();
+    if (page && tab !== 'settings') document.querySelector('#more-seg button[data-page="' + tab + '"]').click();
+    if (guides) document.querySelector('#recipe-seg button[data-view="guides"]').click();
     if (wantShopping) openShopping();
     return true;
 }"""
@@ -47,11 +50,17 @@ def leave_launch(page):
 OPEN_FB3_FOLDS = True
 
 
-def open_settings(page):
-    """X2: Settings is a page of the fourth segment (Tools and Settings) now that the header cog is gone: tap that segment, then Settings."""
-    page.click('.tabs button[data-tab="guides"]')
+def open_guides(page):
+    """NAV1: Guides is the fifth Painting tab: tap the Painting piece, then its Guides tab (which opens on the category list)."""
+    page.click('.tabs button[data-tab="recipes"]')
     quiet(page)
-    page.click('#more-seg button[data-page="settings"]')
+    page.click('#recipe-seg button[data-view="guides"]')
+    quiet(page)
+
+
+def open_settings(page):
+    """X2, NAV1: Settings is the fourth segment (it opens on its Settings page, the first of Settings, How it works, Updates and About)."""
+    page.click('.tabs button[data-tab="settings"]')
     quiet(page)
     # FB3: Theme, Dark and Light, Stages, Mentor look, Colours (Appearance and Themes) and Counting visits and Shop links (Your data) are parts
     # inside two folded cards now. Older tests that use this helper work with those controls, not with the folding, so open both here.
@@ -62,12 +71,14 @@ def open_settings(page):
 
 
 def tap_tab(page, name):
-    """X2: tap the menu segment for a section name older tests use. Settings is a page of the fourth segment now (no cog), and the
-    Compendium tab is gone: its name taps the fourth segment (Tools and Settings, which opens on Guides)."""
+    """X2: tap the menu segment for a section name older tests use. Settings is the fourth segment now (NAV1; it opens on Settings), and the
+    Compendium tab is gone: its name (and "guides") taps Painting and then its Guides tab (NAV1)."""
     if name == "settings":
         open_settings(page)
+    elif name in ("compendium", "guides"):
+        open_guides(page)
     else:
-        page.click('nav button[data-tab="%s"]' % ("guides" if name == "compendium" else name))
+        page.click('nav button[data-tab="%s"]' % name)
 
 
 # v92 (Mo3a): moving between screens takes 240 ms, and while it moves the old section is still drawn on top. Tests that look at a

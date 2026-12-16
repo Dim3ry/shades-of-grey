@@ -66,6 +66,8 @@ def legacy_compendium(page):
     page.evaluate(_LEGACY)
 
 def go_compendium(page):
-    """Tap the fourth segment (Tools and Settings > Guides; X2), with the old all-in-one page installed first."""
+    """Painting > Guides (X2; NAV1: Guides is the fifth Painting tab), with the old all-in-one page installed first."""
     legacy_compendium(page)
-    page.click('nav button[data-tab="guides"]')
+    page.click('nav button[data-tab="recipes"]')
+    quiet(page)
+    page.click('#recipe-seg button[data-view="guides"]')

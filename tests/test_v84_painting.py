@@ -37,7 +37,7 @@ def main():
         check("the tab bar says Painting", tab_text(page) == "Painting", tab_text(page))
         subs = page.evaluate("() => [...document.querySelectorAll('#recipe-seg button')].map(b => b.textContent.trim())")
         # X1: Colour Lab was added between Schemes and Your Palette
-        check("the sub-tabs keep their names", subs == ["Recipes", "Schemes", "Colour Lab", "Your Palette"], subs)   # SHP2: Shopping moved out of the Painting tabs
+        check("the sub-tabs keep their names", subs == ["Recipes", "Schemes", "Colour", "Palette", "Guides"], subs)   # NAV1: Colour and Palette are the new names; Guides is the fifth   # SHP2: Shopping moved out of the Painting tabs
 
         print("\n--- 2. Empty states ---")
         empty = page.locator("#recipe-list li.empty")
@@ -54,7 +54,7 @@ def main():
         print("\n--- 3. Help ---")
         help_ = page.evaluate("() => document.getElementById('view-help').textContent")
         check("Help lists the Painting tab", "Nexus" in help_ and "Painting" in page.text_content("#help-tabs")
-              and "Recipes" not in page.text_content("#help-tabs"), page.text_content("#help-tabs"))
+              and "Recipes tab" not in page.text_content("#help-tabs"), page.text_content("#help-tabs"))   # NAV1: the line now lists Painting's five tabs (Recipes among them), so it checks the old name "Recipes tab" is gone
         check("Help says what a recipe and a scheme are",
               "your own step-by-step for a model" in help_ and "the look for a whole model, unit or army" in help_)   # S1: new wording
         check("Help no longer calls the group the Recipes tab", "Recipes tab" not in help_, help_.count("Recipes tab"))

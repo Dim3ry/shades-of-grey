@@ -309,6 +309,9 @@ def main():
         check("a message says Added <paint> to your shopping list, with an Undo button", tt["text"] == f"Added {first['name']} to your shopping list" and tt["undo"] == "Undo" and tt["kids"] == 0, tt)
         page.click('nav button[data-tab="recipes"]')
         quiet(page)
+        page.click('#recipe-seg button[data-view="palette"]')   # NAV1: Guides is a Painting tab, so Painting opens on Guides; go to Palette
+        page.click('#palette-layout [data-layout="list"]')
+        quiet(page)
         listed = page.evaluate("(n) => [...document.querySelectorAll('#paint-list li')].some(li => li.textContent.includes(n))", first["name"])
         check("the Your Palette list is already up to date when you go there (nothing to refresh by hand)", listed, first["name"])
         page.click("#basket-button"); page.wait_for_function("() => settings.tab === 'shopping'")   # v40: its own switch now
@@ -542,7 +545,7 @@ def main():
 
         # ---------- 9. Phone widths, touch, keyboard ----------
         print("\n--- 9. Phone widths 360, 375, 390 and 400, a touch phone, the keyboard ---")
-        GEO = """() => { const card = document.querySelector('#view-guides .card').getBoundingClientRect(), p = document.getElementById('cmp-paint-panel');
+        GEO = """() => { const card = document.querySelector('#guides-view .card').getBoundingClientRect(), p = document.getElementById('cmp-paint-panel');
             const inside = [...p.querySelectorAll('.shop-more *, .shop-more')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > card.right + 0.5 || r.left < card.left - 0.5); }).map(e => e.className || e.tagName);
             const small = [...p.querySelectorAll('.shop-more summary, .shop-more button, .shop-more a')].filter(e => e.getBoundingClientRect().height < 43.5 && e.getBoundingClientRect().height > 0).map(e => e.textContent);
             return { inside, small, sw: document.documentElement.scrollWidth, vw: window.innerWidth }; }"""
@@ -645,7 +648,7 @@ def main():
                 page.keyboard.press("Shift+Tab")
                 page.keyboard.press("Tab")
                 fo = page.evaluate("() => { const cs = getComputedStyle(document.activeElement); return [document.activeElement.tagName, cs.outlineColor, cs.outlineStyle, parseFloat(cs.outlineWidth)]; }")
-                card_bg = page.evaluate("() => getComputedStyle(document.querySelector('#view-guides .card')).backgroundColor")
+                card_bg = page.evaluate("() => getComputedStyle(document.querySelector('#guides-view .card')).backgroundColor")
                 check(f"{tag}: a Shop links line that has the keyboard focus shows an outline (contrast 3 or more against the card)", fo[0] == "SUMMARY" and fo[2] != "none" and fo[3] >= 2 and contrast(rgb(fo[1]), rgb(card_bg)) >= 3, fo)
                 check(f"{tag}: nothing scrolls sideways", no_sideways(page))
                 page.evaluate("() => document.querySelector('#cmp-paint-panel .shop-more[open]').scrollIntoView({ block: 'center' })")
