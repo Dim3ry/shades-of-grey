@@ -92,7 +92,7 @@ def main():
         print("\n--- 2. The new switch ---")
         tab(page, "recipes")
         labels = page.evaluate("() => [...document.querySelectorAll('#recipe-seg button')].map(b => b.textContent.trim())")
-        check("the Recipes switch reads Recipes, Schemes, Colour Lab, Your Palette", labels == ["Recipes", "Schemes", "Colour Lab", "Your Palette"], labels)   # X1: Colour Lab added. SHP2: Shopping is a screen of its own now, so it is no longer a tab here
+        check("the Recipes switch reads Recipes, Schemes, Colour, Palette, Guides (NAV1: renamed from Colour Lab and Your Palette, and Guides added)", labels == ["Recipes", "Schemes", "Colour", "Palette", "Guides"], labels)   # X1: Colour Lab added. SHP2: Shopping is a screen of its own now, so it is no longer a tab here
         page.click('#recipe-seg button[data-view="palette"]')
         page.wait_for_timeout(150)
         check("Your Palette no longer has a shopping list button or panel under it",

@@ -55,7 +55,7 @@ def main():
         check("opens over the start circle, which stays", is_open(page) and page.evaluate("() => document.body.classList.contains('launching')"))
         page.keyboard.press("Escape"); closed(page)
         seen = set()
-        for tab in ("dashboard", "units", "recipes", "guides"):
+        for tab in ("dashboard", "units", "recipes", "settings"):
             t.main_tab(page, tab)
             open_it(page)
             seen.add(page.inner_text(".mentor-greeting"))
@@ -105,7 +105,7 @@ def main():
         open_it(page)
         page.evaluate("() => history.back()")   # the phone's Back button
         closed(page)
-        check("Back closes it and stays in the same section", page.evaluate("() => settings.tab") == "guides")
+        check("Back closes it and stays in the same section", page.evaluate("() => settings.tab") == "settings")   # NAV1: the last tab the loop opened is Settings (it was Guides, in Tools)
 
         print("\n--- 3. Paint Picker chip ---")
         t.main_tab(page, "dashboard")

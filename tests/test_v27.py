@@ -410,7 +410,10 @@ def main():
         # ---------- 8. Nothing else broke ----------
         print("\n--- 8. Nothing else broke ---")
         site_load(page, units=UNITS)
-        check("four sections in the menu bar and no Settings cog (X2: Settings is a page of the fourth section)", page.locator("nav.tabs button[data-tab]").count() == 4 and page.locator("nav button[data-tab=settings]").count() == 0)
+        # NAV1: the fourth section of the bar is now called Settings (data-tab settings, with a gear), so "no Settings cog" becomes: still four sections, and
+        # Settings is the fourth of them (not a fifth button added); the old Tools / Guides button is gone from the bar (Guides is a Painting tab).
+        check("four sections in the menu bar and Settings is the fourth, not an extra cog (NAV1)", page.locator("nav.tabs button[data-tab]").count() == 4
+              and page.locator("nav.tabs button[data-tab]").evaluate_all("els => els.map(e => e.dataset.tab)") == ["dashboard", "units", "recipes", "settings"])
         main_tab(page, "settings")
         for name in ["help", "updates", "settings"]:
             sub_tab(page, name)

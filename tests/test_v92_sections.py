@@ -88,7 +88,7 @@ def main():
         tap(page, "units")
         check("tapping the section you are in does not move", page.evaluate("() => document.getAnimations().length") == 0)
         # X2: there is no cog; Settings, Help and Updates are pages of the fourth section, so switching between them (same section) is instant
-        tap(page, "guides")
+        tap(page, "settings")
         wait_settled(page)
         # LQ1 (v129): James asked on 3 Nov for the switch itself to "slow empty and slow fill" (the old option's fill drains while the new one's
         # floods in, drawn on the switch's own buttons). The pages still do not move, so this now counts every animation except that fill.
@@ -155,7 +155,7 @@ def main():
         page.emulate_media(reduced_motion="reduce")
         page.set_viewport_size({"width": 390, "height": 900})
         tap(page, "units")
-        tap(page, "guides")   # X2: the fourth segment
+        tap(page, "settings")   # X2: the fourth segment
         # v129 (MO6): with reduced motion the bar's lit colour now crossfades briefly to the new piece (its clock is an animation on the bar
         # itself, which moves nothing); the sections themselves still switch with no animation and no layer
         check("sections switch with no animation and no layer", page.evaluate("() => document.getAnimations().filter(a => a.effect.target !== document.querySelector('nav.tabs .arc')).length") == 0

@@ -89,7 +89,7 @@ def paper_extremes(page, darkest):
 
 def current_guides_row(page, darkest):
     """The worst point of the highlighted Guides row's own background (inside its border and the 4 px bar), with its text hidden."""
-    page.evaluate("() => { document.querySelector('.tabs button[data-tab=\"guides\"]').click(); document.querySelector('#more-seg button[data-page=\"guides\"]').click(); }")
+    page.evaluate("() => { document.querySelector('.tabs button[data-tab=\"recipes\"]').click(); document.querySelector('#recipe-seg button[data-view=\"guides\"]').click(); }")
     quiet(page)
     box = page.evaluate("""() => { const r = document.querySelector('.guides-row'); r.setAttribute('aria-current', 'true'); r.scrollIntoView({ block: 'center' });
         const b = r.getBoundingClientRect(), s = getComputedStyle(r), bw = parseFloat(s.borderTopWidth);
@@ -179,7 +179,7 @@ def main():
         printed = page.evaluate("() => [getComputedStyle(document.body, '::before').content, getComputedStyle(document.querySelector('.app-bar')).backgroundImage]")
         check("the paper is not printed", printed == ["none", "none"], printed)
         page.emulate_media(media="screen")
-        page.evaluate("() => { document.querySelector('.tabs button[data-tab=\"guides\"]').click(); document.querySelector('#more-seg button[data-page=\"settings\"]').click(); }")
+        page.evaluate("() => { document.querySelector('.tabs button[data-tab=\"settings\"]').click(); document.querySelector('#more-seg button[data-page=\"settings\"]').click(); }")
         quiet(page)
         bars = page.evaluate("""() => [...document.querySelectorAll('.theme-swatch')].map(s => { const d = document.createElement('i'); d.style.color = getComputedStyle(s).getPropertyValue('--accent');
             s.append(d); const a = getComputedStyle(d).color; d.remove(); return [s.dataset.t, getComputedStyle(s.querySelector('.ts-bar')).backgroundColor, a]; })""")

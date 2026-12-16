@@ -96,7 +96,7 @@ def main():
         page.evaluate(TAP, "recipes")
         settle(page)
         check("after the travel, every segment and the Mentor button match a page opened straight onto Painting", page.evaluate(BAR) == ref, (page.evaluate(BAR), ref))
-        for tab in ("dashboard", "units", "guides"):
+        for tab in ("dashboard", "units", "settings"):
             load(page, units=UNITS, launch=True)
             page.evaluate(TAP, tab)
             settle(page)
@@ -117,11 +117,11 @@ def main():
             page.set_viewport_size({"width": w, "height": h})
             page.emulate_media(color_scheme=scheme)
             load(page, units=UNITS)
-            page.evaluate("() => showTab('guides')")
+            page.evaluate("() => showTab('settings')")
             settle(page)   # v129 (MO6): as above, the lit colour slides in
             ref = page.evaluate(BAR)
             load(page, units=UNITS, launch=True)
-            r = page.evaluate(TAP, "guides")
+            r = page.evaluate(TAP, "settings")
             m = page.evaluate(AT, 275) if r["layer"] else None
             settle(page)
             check(f"{w}x{h} {scheme}: travels, no sideways scroll, ends exactly on the bar",

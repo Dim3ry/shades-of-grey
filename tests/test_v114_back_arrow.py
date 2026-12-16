@@ -45,7 +45,7 @@ def main():
 
         print("\n--- 1. Shows on the four sections ---")
         t.load(page, units=[unit(i) for i in range(1, 4)])
-        for tab in ("dashboard", "units", "recipes", "guides"):
+        for tab in ("dashboard", "units", "recipes", "settings"):
             tap_tab(page, tab)
             wait_settled(page)
             s = page.evaluate(SHOWN)

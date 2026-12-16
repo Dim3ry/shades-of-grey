@@ -47,7 +47,7 @@ def main():
         print("\n--- 1. Sub-tabs ---")
         t.fresh(page)
         t.main_tab(page, "recipes")
-        check("Painting sub-tabs in order", labels(page, "#recipe-seg button") == ["Recipes", "Schemes", "Colour Lab", "Your Palette"], labels(page, "#recipe-seg button"))
+        check("Painting sub-tabs in order", labels(page, "#recipe-seg button") == ["Recipes", "Schemes", "Colour", "Palette", "Guides"], labels(page, "#recipe-seg button"))   # NAV1: the tabs were renamed and Guides added
         t.recipe_view(page, "colourlab")
         check("Colour Lab sections in order", labels(page, "#lab-seg button") == ["Wheel", "Colour ideas", "Colour plans", "Colours you've used", "Paint Picker"], labels(page, "#lab-seg button"))
         check("Wheel is open first, the only one selected", page.evaluate("() => [...document.querySelectorAll('#lab-seg button')].map(b => b.getAttribute('aria-selected')).join()") == "true,false,false,false,false"
@@ -67,7 +67,7 @@ def main():
         # still there (and the Colour Lab parts are not), not that they are the only two rows
         check("Compendium keeps Detail recipes and Basing tips (and none of the Colour Lab parts)", {"Detail recipes", "Basing"} <= {x.replace("Pro preview", "").rstrip("0123456789") for x in labels(page, ".guides-cats .guides-row")}   # P1: each row now ends with its Pro preview tag   # X3: categories with counts
               and page.locator("#cmp-wheel, #cmp-fold-mentor, #cmp-fold-ideas").count() == 0, labels(page, ".guides-cats .guides-row"))
-        check("Pro preview shows on the Compendium and on Colour Lab", "Pro preview" in page.text_content("#view-guides")
+        check("Pro preview shows on the Compendium and on Colour Lab", "Pro preview" in page.text_content("#guides-view")
               and page.evaluate("() => !!document.querySelector('#colourlab-view .pro-pill')"))
 
         print("\n--- 3. Links ---")
@@ -95,11 +95,11 @@ def main():
         page.wait_for_selector(".shop-from")
         shown = page.inner_text("#shop-panel")
         stored = page.evaluate("() => JSON.parse(localStorage.getItem('shades-of-grey-recipes')).paints[0].shopFrom")
-        check("old source shows as Colour Lab: ... and never as Compendium", "Colour Lab: Colour ideas" in shown and "Compendium" not in shown, shown)
+        check("old source shows as Colour: ... and never as Compendium (NAV1: the tab was Colour Lab; the saved words are unchanged)", "Colour: Colour ideas" in shown and "Compendium" not in shown, shown)
         check("the stored text is not rewritten", stored == [OLD_SOURCE], stored)
         page.evaluate("() => { const p = book.paints[0]; noteShopSource(p, 'Colour Lab: Paint Picker'); }")   # X5: renamed
         t.recipe_view(page, "recipes"); t.recipe_view(page, "shopping")
-        check("old and new sources show side by side, each once", page.inner_text("#shop-panel").count("Colour Lab: Colour ideas") == 1 and "Colour Lab: Paint Picker" in page.inner_text("#shop-panel"))
+        check("old and new sources show side by side, each once", page.inner_text("#shop-panel").count("Colour: Colour ideas") == 1 and "Colour: Paint Picker" in page.inner_text("#shop-panel"))   # NAV1: shown as Colour: ...
         # the Picker's Add to shopping list writes the new text
         t.existing(page, [], seed, {"tab": "recipes", "recipeView": "colourlab"})
         page.evaluate("() => { const c = compendiumBaseChoices(); compendiumState.mentorBase = c.key(book.paints[0]); compendiumState.lab = 'picker'; renderColourLab(); }")
@@ -112,7 +112,7 @@ def main():
         print("\n--- 5. Old saved state ---")
         t.existing(page, [], None, {"tab": "compendium"})
         page.wait_for_selector(".guides-cats")   # X3
-        check("a saved Compendium tab opens cleanly", page.evaluate("() => settings.tab") == "guides")   # X2: the Compendium tab is gone; a saved "compendium" opens Guides
+        check("a saved Compendium tab opens cleanly", page.evaluate("() => settings.tab + '/' + settings.recipeView") == "recipes/guides")   # NAV1: Guides is a Painting tab. X2: the Compendium tab is gone; a saved "compendium" opens Guides
         t.existing(page, [], None, {"tab": "recipes", "recipeView": "colourlab"})
         page.wait_for_selector("#cmp-lab-wheel")
         check("a saved Colour Lab view opens on Wheel after a reload", page.evaluate("() => settings.recipeView") == "colourlab")
@@ -146,7 +146,7 @@ def main():
                     const row = b.parentElement.getBoundingClientRect();   // AB7b: the tabs scroll sideways inside their row, so the row (not every word) must be inside the screen
                     return [Math.round(r.width), Math.round(r.height), row.right <= innerWidth + 1 && row.left >= 0]; })""")
                 check(f"{width} px {scheme}: both rows 44 px or more, each row inside the screen (words reached by scrolling the row), no sideways scroll on the page",
-                      len(sizes) == 9 and all(w >= 44 and h >= 44 and ok for w, h, ok in sizes) and t.no_sideways(pg), sizes)
+                      len(sizes) == 10 and all(w >= 44 and h >= 44 and ok for w, h, ok in sizes) and t.no_sideways(pg), sizes)   # NAV1: Painting has five tabs now (it had four)
                 for key in ("picker", "history"):
                     lab_open(pg, key)
                 check(f"{width} px {scheme}: Picker and Colours you've used leave no sideways scroll", t.no_sideways(pg))

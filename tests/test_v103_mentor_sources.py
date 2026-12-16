@@ -62,7 +62,7 @@ def main():
         open_it(page)
         ask(page, "thin paint")
         page.locator(".mentor-reply").last.locator(".mentor-source").first.click()
-        page.wait_for_function("() => settings.tab === 'guides'")
+        page.wait_for_function("() => settings.tab === 'recipes' && settings.recipeView === 'guides'")
         w = where(page)
         check("a guide source: the window is already gone when the screen moves", not w["win"])
         check("a guide source opens that entry", page.evaluate("() => guidesState.key === 'thin-paint' && guidesState.kind === 'guide'"))
@@ -81,7 +81,7 @@ def main():
             home(page)
             key = page.evaluate(expr)
             jump(page, [{"type": typ, "key": key, "label": "x"}])
-            page.wait_for_function("() => settings.tab === 'guides'")
+            page.wait_for_function("() => settings.tab === 'recipes' && settings.recipeView === 'guides'")
             check(f"a {label} source lands on that entry", page.evaluate(check_js))
             check(f"a {label} source: focus is inside Guides, the window is closed", where(page)["focus"] != "" and not where(page)["win"], where(page))
             if label == "Mentor tip":
@@ -93,7 +93,7 @@ def main():
         page.evaluate("() => { mentorMessages.length = 0; }")
         open_it(page)
         ask(page, "armour red")
-        colour = page.locator(".mentor-reply").last.locator(".mentor-source", has_text="Colour Lab").first
+        colour = page.locator(".mentor-reply").last.locator(".mentor-source", has_text="Colour:").first
         colour.click()
         page.wait_for_function("() => settings.tab === 'recipes' && settings.recipeView === 'colourlab'")
         w = where(page)
@@ -108,7 +108,7 @@ def main():
         # --- retired keys: one calm line, no crash ---
         home(page)
         jump(page, [{"type": "guide", "key": "retired-key", "label": "Old guide"}])
-        page.wait_for_function("() => settings.tab === 'guides'")
+        page.wait_for_function("() => settings.tab === 'recipes' && settings.recipeView === 'guides'")
         check("a retired guide shows one calm line, focused", page.evaluate("() => { const m = document.getElementById('guides-missing'); return !!m && m.textContent === 'That guide could not be found.' && document.activeElement === m; }"))
         home(page)
         jump(page, [{"type": "colour-lab", "key": "wheel:retired", "label": "Colour Lab: Old"}])
@@ -118,7 +118,7 @@ def main():
 
         # --- Back after a jump goes where Back goes everywhere else (to the Dashboard), not out of the app ---
         jump(page, [{"type": "guide", "key": "thin-paint", "label": "x"}])
-        page.wait_for_function("() => settings.tab === 'guides'")
+        page.wait_for_function("() => settings.tab === 'recipes' && settings.recipeView === 'guides'")
         page.evaluate("() => history.length")
         page.wait_for_function("() => history.state && history.state.minifolio === 'back'")
         page.go_back()
@@ -129,7 +129,7 @@ def main():
         page.evaluate("() => { mentorMessages.length = 0; }")
         page.emulate_media(reduced_motion="reduce")
         jump(page, [{"type": "guide", "key": "thin-paint", "label": "x"}])
-        page.wait_for_function("() => settings.tab === 'guides'")
+        page.wait_for_function("() => settings.tab === 'recipes' && settings.recipeView === 'guides'")
         check("reduce motion: the jump is instant and nothing is left over", page.evaluate("() => !document.querySelector('.mentor-backdrop') && !document.querySelector('.mo-out')"))
 
         check("no page errors or pop-ups", not errors, errors)

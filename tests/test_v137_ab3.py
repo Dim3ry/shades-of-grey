@@ -42,7 +42,7 @@ def main():
         check("four bullets", len(items) == 4, items)
         check("no numbered list", page.locator("#help-five ol").count() == 0)
         check("Mentor line", "Mentor looks things up in the guides on your phone. Works offline." in items, items)
-        check("Colour Lab is folded into the Painting line", "Colour Lab suggests paints" in items[1], items)
+        check("Colour (was Colour Lab, NAV1) is folded into the Painting line", "Colour suggests paints" in items[1], items)
 
         print("\n--- 3. Mentor's answer ---")
         eng = t.read("mentor-engine.js")

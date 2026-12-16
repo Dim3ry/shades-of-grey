@@ -87,6 +87,11 @@ def main_tab(page, name):
     quiet(page)
 
 def sub_tab(page, name):
+    if name == "guides":   # NAV1: Guides is the fifth Painting tab, not a page of Settings
+        page.click('nav button[data-tab="recipes"]'); page.wait_for_timeout(150)
+        page.click('#recipe-seg button[data-view="guides"]')
+        page.wait_for_timeout(150)
+        return
     page.click(f'#more-seg button[data-page="{name}"]')
     page.wait_for_timeout(150)
 

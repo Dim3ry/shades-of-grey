@@ -69,7 +69,7 @@ def main():
         check("no Updates entry says Compendium or 'the Mentor'", not OLD_NAMES.findall(updates), OLD_NAMES.findall(updates))
         check("Updates entries now name Colour Lab and Mentor's window instead", "Colour Lab: Colour wheel" in updates and "Mentor's window" in updates)
         shown = page.evaluate("() => [shopSourceShown('Compendium: Colour wheel, Blue'), shopSourceShown('Compendium: Ask the Mentor')]")
-        check("an old saved 'Compendium: ...' source still shows as Colour Lab", shown == ["Colour Lab: Colour wheel, Blue", "Colour Lab: Paint Picker"], shown)
+        check("an old saved 'Compendium: ...' source still shows as Colour (NAV1: the tab was Colour Lab)", shown == ["Colour: Colour wheel, Blue", "Colour: Paint Picker"], shown)
 
         print("\n--- 2. No Games Workshop names in the app's own words ---")
         help_text = page.evaluate(PAGE_TEXT.replace("document.body", "document.getElementById('view-help')"), ["#about", "#help-scan-brands"])

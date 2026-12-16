@@ -23,7 +23,7 @@ FOLDS = "#view-credits .credits-fold"
 def go(page, w=390, h=844, theme=None):
     page.set_viewport_size({"width": w, "height": h})
     t.load(page, settings={"examplesChecked": True, **({"appearance": theme} if theme else {})}, launch=True)
-    page.click('.tabs button[data-tab="guides"]')
+    page.click('.tabs button[data-tab="settings"]')
     wait_settled(page)
     page.click('#more-seg button[data-page="about"]')
     wait_settled(page)
@@ -82,7 +82,7 @@ def main():
         check("the words 'their own licences' stay as plain text", "are used under their own licences." in page.inner_text("#about-rights"))
         check("the Privacy link stays", page.locator("#about-privacy-link").count() == 1)
         check("the Credits section is still on the page below", page.is_visible("#view-credits h2"))
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         page.click('#more-seg button[data-page="help"]')
         page.evaluate("() => document.querySelectorAll('#view-help details').forEach(d => d.open = true)")
         wait_settled(page)

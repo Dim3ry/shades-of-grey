@@ -22,9 +22,9 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {detail}"))
 
 UNITS = [{"id": 1, "name": "Squad", "hobby": "40K", "stage": 2, "count": 5, "added": "2026-10-01", "log": [["2026-10-01", 2]]}]
-BAR_ORDER = ["dashboard", "units", "recipes", "guides"]   # the bar, left to right
-NAMES = {"dashboard": "Nexus", "units": "Models", "recipes": "Painting", "guides": "Tools"}
-PLACE = {"units": (-1, -1), "recipes": (1, -1), "dashboard": (-1, 1), "guides": (1, 1)}   # MN1: x and y sign from the Mentor button's centre
+BAR_ORDER = ["dashboard", "units", "recipes", "settings"]   # the bar, left to right
+NAMES = {"dashboard": "Nexus", "units": "Models", "recipes": "Painting", "settings": "Settings"}   # NAV1: was Tools
+PLACE = {"units": (-1, -1), "recipes": (1, -1), "dashboard": (-1, 1), "settings": (1, 1)}   # MN1: x and y sign from the Mentor button's centre
 
 # each segment's box centre relative to the Mentor button's centre, its smallest side, and the page's sideways scroll
 BOXES = """() => { const o = document.getElementById('mentor-button').getBoundingClientRect(), ox = o.left + o.width / 2, oy = o.top + o.height / 2;
@@ -101,8 +101,8 @@ def main():
         check("390x844: Models top left, Painting top right, Dashboard bottom left, Tools bottom right (by their boxes)",
               all((r["segs"][s][0] > 0) == (PLACE[s][0] > 0) and (r["segs"][s][1] > 0) == (PLACE[s][1] > 0) and min(abs(r["segs"][s][0]), abs(r["segs"][s][1])) > 40 for s in PLACE), r["segs"])
         check("the rows line up: Models and Painting share a top, Dashboard and Tools share a bottom; left and right columns match",
-              abs(r["segs"]["units"][1] - r["segs"]["recipes"][1]) < 1 and abs(r["segs"]["dashboard"][1] - r["segs"]["guides"][1]) < 1
-              and abs(r["segs"]["units"][0] - r["segs"]["dashboard"][0]) < 1 and abs(r["segs"]["recipes"][0] - r["segs"]["guides"][0]) < 1, r["segs"])
+              abs(r["segs"]["units"][1] - r["segs"]["recipes"][1]) < 1 and abs(r["segs"]["dashboard"][1] - r["segs"]["settings"][1]) < 1
+              and abs(r["segs"]["units"][0] - r["segs"]["dashboard"][0]) < 1 and abs(r["segs"]["recipes"][0] - r["segs"]["settings"][0]) < 1, r["segs"])
         hits = {s: page.evaluate(HIT, [r["ox"] + PLACE[s][0] * 90, r["oy"] + PLACE[s][1] * 90]) for s in PLACE}
         check("a tap in each quarter hits that segment (the tap area is the segment itself)", all(hits[s] == s for s in PLACE), hits)
         labels = {s: page.evaluate("(s) => document.querySelector('.arc [data-tab=' + s + ']').textContent.trim()", s) for s in PLACE}
@@ -193,7 +193,7 @@ def main():
             const f = () => { for (const b of document.querySelectorAll('.arc [data-tab]'))
                 if (!b.classList.contains('ring-hold') && !seen.includes(b.dataset.tab) && document.querySelector('.mo-load')) seen.push(b.dataset.tab);
               if (!document.querySelector('.mo-load') && performance.now() - t0 > 300 || performance.now() - t0 > 5000) done(seen); else requestAnimationFrame(f); }; f(); })""")
-        check("they arrive Models, Painting, Tools, Dashboard", order == ["units", "recipes", "guides", "dashboard"], order)
+        check("they arrive Models, Painting, Tools, Dashboard", order == ["units", "recipes", "settings", "dashboard"], order)
         wait_settled(page)
 
         check("no page errors", not errors, errors)

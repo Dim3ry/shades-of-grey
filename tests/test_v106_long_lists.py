@@ -22,7 +22,6 @@ def open_guides(page, first=False):
     if first:
         page.evaluate("() => { settings.tab = 'dashboard'; }")
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
     page.evaluate("() => { Object.assign(guidesState, { view: 'home', cat: '', key: '', kind: '', query: '', shownRows: {} }); Object.assign(compendiumState, { detailGroup: '', basingGroup: '' }); renderGuides(); }")
     wait_settled(page)
 

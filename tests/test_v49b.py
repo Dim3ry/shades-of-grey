@@ -158,7 +158,7 @@ def sweep(page, tag, results_out, seen):
     page.fill("#palette-search", ""); t.blur(page)
     seg(page, "shopping"); look("shopping (shop buttons)")
     tab(page, "compendium")
-    for f in page.locator("#view-guides .fold-button").all():
+    for f in page.locator("#guides-view .fold-button").all():
         if f.get_attribute("aria-expanded") == "false": f.click(); page.wait_for_timeout(100)
     pick_combo(page, "#cmp-colour-ideas-base", index=1)
     page.click('#cmp-starter-moods [data-mood="all"]')   # shows the 24 schemes (a browse list, which wraps)
@@ -219,7 +219,7 @@ def main():
         page.set_viewport_size({"width": 390, "height": 900})
         load(page)
         tab(page, "compendium")
-        for f in page.locator("#view-guides .fold-button").all():
+        for f in page.locator("#guides-view .fold-button").all():
             if f.get_attribute("aria-expanded") == "false": f.click(); page.wait_for_timeout(100)
         page.click('#cmp-starter-moods [data-mood="all"]')
         settle(page)

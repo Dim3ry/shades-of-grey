@@ -14,7 +14,7 @@ def check(name, ok, detail=""):
     results.append(bool(ok))
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {detail}"))
 
-TABS = ["dashboard", "units", "recipes", "guides"]
+TABS = ["dashboard", "units", "recipes", "settings"]
 SETTLE = """async () => {
   const b = document.getElementById('basket-button'), key = () => ['#version-tag', '#home-button', '.app-bar'].map(q => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left, x.right, x.top, x.bottom].join(); }).join('|');
   await document.fonts.ready;
@@ -70,7 +70,7 @@ def main():
             page.click("#version-tag")
             page.wait_for_timeout(450)
             on = page.evaluate("() => ({ tab: settings.tab, updates: !document.getElementById('view-updates').classList.contains('hidden'), seg: document.querySelector('#more-seg [aria-selected=true]').dataset.page, bar: document.querySelector('nav button[aria-current=page]').dataset.tab })")
-            check(f"from {tab}: one tap lands on Updates inside Tools", on["tab"] == "updates" and on["updates"] and on["seg"] == "updates" and on["bar"] == "guides", on)
+            check(f"from {tab}: one tap lands on Updates inside Tools", on["tab"] == "updates" and on["updates"] and on["seg"] == "updates" and on["bar"] == "settings", on)
             page.evaluate("() => history.back()")
             page.wait_for_timeout(600)
             back = page.evaluate("() => settings.tab")

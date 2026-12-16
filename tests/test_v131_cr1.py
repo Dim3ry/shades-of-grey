@@ -28,7 +28,7 @@ FAKE = '[{ group: "YouTube", name: "Painter <b>One</b>", link: "https://example.
 def go(page, w=390, h=844):
     page.set_viewport_size({"width": w, "height": h})
     t.load(page, settings={"examplesChecked": True}, launch=True)
-    page.click('.tabs button[data-tab="guides"]')
+    page.click('.tabs button[data-tab="settings"]')
     wait_settled(page)
     page.click('#more-seg button[data-page="about"]')
     wait_settled(page)
@@ -46,7 +46,7 @@ def main():
         go(page)
         labels = page.evaluate("() => [...document.querySelectorAll('#more-seg button')].map(b => b.textContent.trim())")
         # FB3: Credits is no longer a sub-tab; it is a section at the foot of About, so the switch has five pages
-        check("the switch has no Credits tab (it is a section of About now)", labels == ["About", "Guides", "Settings", "How it works", "Updates"], labels)
+        check("the switch has no Credits tab (it is a section of About now)", labels == ["Settings", "How it works", "Updates", "About"], labels)   # NAV1: Guides moved to Painting; About is last
         # CR3: the Credits link beside the Mission text is gone, so reach the section the way the Help link does
         page.evaluate("() => showTab('credits')")
         wait_settled(page)

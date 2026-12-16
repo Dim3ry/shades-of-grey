@@ -164,7 +164,7 @@ def main():
                 # U4a: the bar has four segments; Settings is the cog in the header (the tab names inside are unchanged)
                 names = page.evaluate("() => [...document.querySelectorAll('nav button[data-tab]')].map(b => b.dataset.tab)")
                 check(f"{appearance} {width}px: the bar has Dashboard, Units, Recipes and Tools and Settings (X2: the cog is gone)",
-                      names == ["dashboard", "units", "recipes", "guides"], names)
+                      names == ["dashboard", "units", "recipes", "settings"], names)
                 check(f"{appearance} {width}px: no Help or Updates button in the bar",
                       page.locator('nav.tabs button[data-tab="help"], nav.tabs button[data-tab="updates"]').count() == 0)
                 heights = page.evaluate("() => [...document.querySelectorAll('nav button[data-tab]')].map(b => b.getBoundingClientRect().height)")
@@ -172,7 +172,7 @@ def main():
                 check(f"{appearance} {width}px: every tab button is at least 44 px tall and wide", min(heights) >= 44 and min(widths) >= 44, [heights, widths])
                 labels = page.evaluate("""() => [...document.querySelectorAll('nav.tabs button[data-tab]')].map(b =>
                     [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim())""")
-                check(f"{appearance} {width}px: the labels read Dashboard, Models, Painting, Compendium", labels == ["Nexus", "Models", "Painting", "Tools"], labels)   # DB1: the Dashboard is now called Nexus (the tab id stays "dashboard")
+                check(f"{appearance} {width}px: the labels read Dashboard, Models, Painting, Compendium", labels == ["Nexus", "Models", "Painting", "Settings"], labels)   # NAV1: the fourth says Settings   # DB1: the Dashboard is now called Nexus (the tab id stays "dashboard")
                 #   # X2: the fourth says Tools # U3: Painting. U4a: Units is now Models and Settings is the cog
                 fits = page.evaluate("""() => [...document.querySelectorAll('nav.tabs button[data-tab]')].every(b => b.scrollWidth <= b.clientWidth + 1)""")
                 check(f"{appearance} {width}px: no label is cut off", fits)
@@ -191,21 +191,21 @@ def main():
         main_tab(page, "settings")
         st = seg_state(page)
         check("tapping Settings in the bar opens the Settings page", shown_views(page) == ["settings"], shown_views(page))
-        check("the switch shows, with Settings, Help and Updates in that order", st["shown"] and st["labels"] == ["About", "Guides", "Settings", "How it works", "Updates"], st)   # X2: Guides added; AM1: About is first; FB3: Credits is a section of About again, so five pages
+        check("the switch shows, with Settings, Help and Updates in that order", st["shown"] and st["labels"] == ["Settings", "How it works", "Updates", "About"], st)   # NAV1: Guides moved to Painting and About went last. Was:   # X2: Guides added; AM1: About is first; FB3: Credits is a section of About again, so five pages
         check("Settings is the selected one", st["selected"] == ["settings"], st)
-        check("Settings stays lit in the bar", lit_tabs(page) == ["guides"], lit_tabs(page))   # X2: Settings lives under the Tools segment
+        check("Settings stays lit in the bar", lit_tabs(page) == ["settings"], lit_tabs(page))   # X2: Settings lives under the Tools segment
         check("the switch buttons are at least 44 px tall", st["minHeight"] >= 44, st["minHeight"])
         check("the switch sits inside the screen", st["inside"], st)
         roles = page.evaluate("""() => { const s = document.getElementById('more-seg');
             return [s.getAttribute('role'), [...s.querySelectorAll('button')].map(b => b.getAttribute('role'))]; }""")
-        check("the switch is marked up like the Recipes one (a tab list of tabs)", roles == ["tablist", ["tab", "tab", "tab", "tab", "tab"]], roles)   # AM1: five pages; CR1: six (Credits added); FB3: five (Credits is a section of About)
+        check("the switch is marked up like the Recipes one (a tab list of tabs)", roles == ["tablist", ["tab", "tab", "tab", "tab"]], roles)   # NAV1: four pages. Was:   # AM1: five pages; CR1: six (Credits added); FB3: five (Credits is a section of About)
         check("the Settings page shows the Stages card", page.is_visible("#stage-list"))
         for name in ["help", "updates", "settings", "updates", "help"]:
             sub_tab(page, name)
             st = seg_state(page)
             check(f"tap {LABELS[name]}: only the {name} page shows", shown_views(page) == [name], shown_views(page))
             check(f"tap {LABELS[name]}: it is the selected one", st["selected"] == [name], st)
-            check(f"tap {LABELS[name]}: Settings stays lit in the bar", lit_tabs(page) == ["guides"], lit_tabs(page))   # X2: Settings lives under the Tools segment
+            check(f"tap {LABELS[name]}: Settings stays lit in the bar", lit_tabs(page) == ["settings"], lit_tabs(page))   # X2: Settings lives under the Tools segment
             check(f"tap {LABELS[name]}: the switch stays on screen", st["shown"])
             check(f"tap {LABELS[name]}: the page starts at the top", page.evaluate("() => window.scrollY") == 0)
         sub_tab(page, "help")
@@ -270,7 +270,7 @@ def main():
             open_settings(page)
             page.wait_for_timeout(150)
             st = seg_state(page)
-            check(f"after opening Settings the switch is shown and Settings is lit ({name})", st["shown"] and lit_tabs(page) == ["guides"], (st, lit_tabs(page)))   # X2: the Tools segment is lit
+            check(f"after opening Settings the switch is shown and Settings is lit ({name})", st["shown"] and lit_tabs(page) == ["settings"], (st, lit_tabs(page)))   # X2: the Tools segment is lit
         for old in ["help", "updates", "settings"]:
             seed(page, settings=full_settings(tab=old, appearance="dark", customColours=["#112233"], palette="forge"))
             check(f"an old saved tab of \"{old}\" opens that page", shown_views(page) == [old], shown_views(page))
@@ -352,7 +352,7 @@ def main():
             return page.evaluate(f"() => document.getElementById('{i}') ? document.getElementById('{i}').textContent : ''")
         tabs_text = help_text("help-tabs")
         # v75: HELP-3 made this one short sentence
-        check("Help explains the four sections and the Tools and Settings pages", all(w in tabs_text for w in ["four sections", "Nexus", "Models", "Painting", "Tools and Settings", "Guides", "Settings", "Updates"]), tabs_text)   # X2: no cog   # U4a: four sections around Ask Mentor, Units is Models, Settings is the cog
+        check("Help explains the four sections and the Settings pages (NAV1: it was the Tools and Settings pages)", all(w in tabs_text for w in ["four sections", "Nexus", "Models", "Painting", "How it works", "Guides", "Settings", "Updates"]), tabs_text)   # X2: no cog   # U4a: four sections around Ask Mentor, Units is Models, Settings is the cog
         feedback_lines = [t for t in page.eval_on_selector_all("#view-help li", "els => els.map(e => e.textContent)") if "Give feedback" in t]
         check("the Help lines that tell you where to find Give feedback say Settings → Updates",
               sum("Settings → Updates" in t for t in feedback_lines) >= 2 and not any("Updates tab" in t for t in feedback_lines), feedback_lines)
@@ -399,7 +399,7 @@ def main():
         page.set_viewport_size({"width": 1100, "height": 800})
         seed(page, settings=full_settings(tab="settings"))
         names = page.evaluate("() => [...document.querySelectorAll('nav button[data-tab]')].map(b => b.dataset.tab)")
-        check("the same four sections are there (X2: no cog)", names == ["dashboard", "units", "recipes", "guides"], names)
+        check("the same four sections are there (X2: no cog)", names == ["dashboard", "units", "recipes", "settings"], names)
         top_pos = page.evaluate("() => { const r = document.querySelector('nav.tabs').getBoundingClientRect(); return r.top; }")
         check("the bar is along the bottom (U4a: it no longer moves to the top on a wide screen)", top_pos > 400, top_pos)
         for name in PAGES:

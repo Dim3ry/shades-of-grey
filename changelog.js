@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v199", date: "16 Dec 2026", changes: [
+        "Guides now sit in Painting, as the last tab. Colour Lab is now called Colour and Your Palette is now called Palette.",
+        "The Tools button is now Settings, with a gear. Its page opens on Settings, then How it works, Updates and About."
+      ] },
       { version: "v198", date: "16 Dec 2026", changes: [
         "Units can have an optional category, in your own words. Sort, filter and search by it. Pasted army lists fill it from their headings.",
         "The box for how many models are in a unit is now labelled."

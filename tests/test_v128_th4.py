@@ -107,7 +107,7 @@ def main():
             btn = page.evaluate("() => { const b = [...document.querySelectorAll('.primary-button')].find(e => e.getClientRects().length); return b && [getComputedStyle(b).transform, getComputedStyle(b).rotate]; }")
             check(f"{mode}: the main button has no resting transform", btn == ["none", "none"], btn)
             bad = page.evaluate(TRANSFORMED)
-            go(page, "guides", "settings")
+            go(page, "settings", "settings")
             bad += page.evaluate(TRANSFORMED)
             check(f"{mode}: no button, link or field on the Dashboard or in Settings (the page, not the round menu) is tilted, or sits in anything tilted", not bad, bad[:5])
             tape = page.evaluate("""() => { const hs = [...document.querySelectorAll('.card h2')].filter(h => h.getClientRects().length);
@@ -133,7 +133,7 @@ def main():
                   min(ratio(v["--border"], col), ratio(v["--border"], card)) >= 3, (round(ratio(v["--border"], col), 2), round(ratio(v["--border"], card), 2)))
             check(f"{mode}: button text reads at 4.5:1 on the accent", ratio(v["--on-accent"], v["--accent-fill"]) >= 4.5, round(ratio(v["--on-accent"], v["--accent-fill"]), 2))
             check(f"{mode}: the toast's Undo reads at 4.5:1 on the toast", ratio(v["--toast-action"], v["--text"]) >= 4.5, round(ratio(v["--toast-action"], v["--text"]), 2))
-            go(page, "guides", "settings")
+            go(page, "settings", "settings")
             box = page.evaluate("() => { const h = [...document.querySelectorAll('.card h2')].find(h => h.getClientRects().length && !h.querySelector('button')); h.scrollIntoView({ block: 'center' }); const r = h.getBoundingClientRect(); return [r.left + 6, r.top + 3, r.right - 6, r.bottom - 3]; }")
             hide = page.add_style_tag(content=".card h2 * { visibility: hidden !important; } .card h2 { color: transparent !important; }")
             img = Image.open(io.BytesIO(page.screenshot()))

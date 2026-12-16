@@ -43,10 +43,10 @@ def main():
 
         print("\n--- 1. About and Mission ---")
         start(page)
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         wait_settled(page)
         labels = page.evaluate("() => [...document.querySelectorAll('#more-seg button')].map(b => b.textContent.trim())")
-        check("About is the first page in the Tools and Settings switch", labels[0] == "About", labels)
+        check("About is the last page in the Settings switch (NAV1: it was the first, in Tools and Settings)", labels[-1] == "About", labels)
         page.click('#more-seg button[data-page="about"]')
         wait_settled(page)
         heads = page.evaluate("() => [...document.querySelectorAll('#view-about .about-card h2')].map(h => h.textContent.trim())")
@@ -80,7 +80,7 @@ def main():
 
         print("\n--- 3. Only on the start page ---")
         shown = []
-        for tab in ["dashboard", "units", "recipes", "guides"]:
+        for tab in ["dashboard", "units", "recipes", "settings"]:
             page.evaluate("(t) => document.querySelector('.tabs button[data-tab=' + t + ']').click()", tab)
             wait_settled(page)
             shown.append(page.evaluate("() => { const e = document.getElementById('start-line'); return e.offsetParent !== null && e.getBoundingClientRect().height > 0; }"))
@@ -102,7 +102,7 @@ def main():
                 check(f"{w}x{h}: the tagline shows and does not touch the circle", vis and lt >= 0 and all(arc), [vis, lt, arc])
             check(f"{w}x{h}: no sideways scroll", page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"))
         start(page, 320, 640)
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         wait_settled(page)
         sw = page.evaluate("""() => [...document.querySelectorAll('#more-seg button')].map(b => [b.scrollWidth <= b.clientWidth + 1, b.getBoundingClientRect().height])""")
         check("320 px: the five switch labels fit and are 44 px high or more", all(ok and h >= 44 for ok, h in sw), sw)

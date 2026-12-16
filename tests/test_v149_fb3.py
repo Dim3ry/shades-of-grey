@@ -21,7 +21,7 @@ def check(name, ok, detail=""):
 def open_page(page, which, settings=None, w=390, h=844):
     page.set_viewport_size({"width": w, "height": h})
     t.load(page, settings=dict({"examplesChecked": True}, **(settings or {})), launch=True)
-    page.click('.tabs button[data-tab="guides"]')
+    page.click('.tabs button[data-tab="settings"]')
     wait_settled(page)
     page.click(f'#more-seg button[data-page="{which}"]')
     wait_settled(page)
@@ -48,7 +48,7 @@ def main():
         print("\n--- 1. About and Credits ---")
         open_page(page, "about")
         tabs = page.evaluate("() => [...document.querySelectorAll('#more-seg button')].map(b => b.textContent.trim())")
-        check("five sub-tabs and no Credits tab", tabs == ["About", "Guides", "Settings", "How it works", "Updates"], tabs)
+        check("four sub-tabs (NAV1: Guides moved to Painting) and no Credits tab", tabs == ["Settings", "How it works", "Updates", "About"], tabs)
         check("the Credits section sits inside About, below the About card", page.evaluate(
             "() => { const s = document.getElementById('view-credits'); const a = document.querySelector('.about-card');"
             " return document.getElementById('view-about').contains(s) && s.getBoundingClientRect().top > a.getBoundingClientRect().bottom - 1; }"))
@@ -94,7 +94,7 @@ def main():
         check("the old cards are no longer top-level", not any(n in tops for n in ("Stages", "Appearance", "Theme", "Mentor look", "Counting visits", "Shop links", "Colours")), tops)
         open_fold(page, "appearance-themes")
         parts = page.evaluate("() => [...document.querySelectorAll('#appearance-themes-card > .card-fold-panel > .settings-part > h3')].map(h => h.textContent.trim())")
-        check("Appearance and Themes holds Theme, Stages, Mentor look, Colours in that order", parts == ["Theme", "Stages", "Mentor look", "Colours"], parts)
+        check("Appearance and Themes holds Theme, Stages, Mentor look, Stage colours in that order (NAV1: Colours was renamed)", parts == ["Theme", "Stages", "Mentor look", "Stage colours"], parts)
         order = page.evaluate("""() => { const p = document.getElementById('theme-card');
             const chips = [...p.querySelectorAll('[data-appearance-choice]')].map(b => b.textContent.trim());
             const looks = [...p.querySelectorAll('[data-theme-choice]')].map(b => b.textContent.trim());

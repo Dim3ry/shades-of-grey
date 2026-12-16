@@ -158,7 +158,7 @@ def main():
         # v75: HELP-3 dropped the wheel description from this line
         check("Help still names five tabs and now says the Compendium has a colour wheel", all(w in help_text for w in ["four sections", "Guides"]), help_text)   # U4a: four sections around Ask Mentor
         # v112 (P1): the whole Guides page no longer carries a Pro preview label (the tag sits on each section row), so this old check now confirms the page-wide label is gone
-        check("the whole Guides page no longer carries a Pro preview label", page.locator("#view-guides .lab-pro").count() == 0)
+        check("the whole Guides page no longer carries a Pro preview label", page.locator("#guides-view .lab-pro").count() == 0)
 
         # ---------- 2. The shape of the wheel ----------
         print("\n--- 2. The shape of the wheel ---")
@@ -557,11 +557,11 @@ def main():
         # ---------- 13. Nothing else changed ----------
         print("\n--- 13. Nothing else changed ---")
         load(page, paints=WPAINTS)
-        for tab, view in [("dashboard", "view-dashboard"), ("units", "view-units"), ("recipes", "view-recipes"), ("settings", "view-settings"), ("compendium", "view-guides")]:
+        for tab, view in [("dashboard", "view-dashboard"), ("units", "view-units"), ("recipes", "view-recipes"), ("settings", "view-settings"), ("compendium", "guides-view")]:
             blur(page)
             tap_tab(page, tab)
             wait_settled(page)   # v92 (Mo3a): the old section slides out over 240 ms; only the new one is showing after that
-            check(f"the {tab} tab opens its own page and hides the others", page.is_visible(f"#{view}") and sum(page.is_visible(f"#{v}") for v in ["view-dashboard", "view-units", "view-recipes", "view-settings", "view-guides"]) == 1)
+            check(f"the {tab} tab opens its own page and hides the others", page.is_visible(f"#{view}") and sum(page.is_visible(f"#{v}") for v in ["view-dashboard", "view-units", "view-recipes", "view-settings"]) == 1)
         open_comp(page)
         # v37: the five parts now sit under folding headings (each opened by open_comp), so look inside them as well as at the top level
         # v81: the wheel, the sections and the footnote now sit inside two parts (compendium-split), so the lists also look one level down.

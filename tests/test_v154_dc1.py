@@ -24,7 +24,7 @@ ASK = """(qs) => qs.map((q) => { const a = MinifolioMentor.mentorAnswer(q, { ind
 def open_page(page, which, w=390, h=844):
     page.set_viewport_size({"width": w, "height": h})
     t.load(page, settings={"examplesChecked": True}, launch=True)
-    page.click('.tabs button[data-tab="guides"]')
+    page.click('.tabs button[data-tab="settings"]')
     wait_settled(page)
     page.click(f'#more-seg button[data-page="{which}"]')
     wait_settled(page)
@@ -61,7 +61,7 @@ def main():
         page.wait_for_selector("#card-fold-appearance-themes-panel:not([hidden])")
         page.click('.tabs button[data-tab="units"]')
         wait_settled(page)
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         wait_settled(page)
         page.click('#more-seg button[data-page="settings"]')
         wait_settled(page)

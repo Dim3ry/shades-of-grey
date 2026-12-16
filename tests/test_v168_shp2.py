@@ -69,7 +69,7 @@ def main():
         check("no count at 0, but the button still shows", badge(page) == "" and btn.is_visible()
               and page.get_attribute("#basket-button", "aria-label") == "Shopping, empty")
         page.evaluate("() => { for (const p of book.paints) if (p.id < 3) p.status = 'wishlist'; render(); }")
-        for tab in ("units", "recipes", "guides"):
+        for tab in ("units", "recipes", "settings"):
             page.click(f'.tabs button[data-tab="{tab}"]')
             page.wait_for_timeout(150)
             if not btn.is_visible():
@@ -138,7 +138,7 @@ def main():
         page.wait_for_timeout(150)
         check("off hides the Buy these bar and is saved", page.locator("#shop-panel .buy-bar").count() == 0 and page.evaluate("() => settings.hideShopLinks") is True)
         page.evaluate("() => { document.querySelector('#view-shopping').scrollIntoView(); }")
-        page.click('.tabs button[data-tab="guides"]')
+        page.click('.tabs button[data-tab="settings"]')
         page.click('#more-seg [data-page="settings"]')
         page.wait_for_timeout(200)
         check("Settings shows the same switch, unticked", not page.locator("#show-shop-links").is_checked())

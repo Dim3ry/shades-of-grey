@@ -62,7 +62,7 @@ def main():
         print("\n--- 1. The travel back starts ---")
         ref = fresh_circle(page)
         load(page, units=UNITS)
-        for tab in ("dashboard", "units", "recipes", "guides"):
+        for tab in ("dashboard", "units", "recipes", "settings"):
             page.evaluate("(tab) => showTab(tab)", tab)
             settle(page)
             r = page.evaluate(TAP)

@@ -65,7 +65,6 @@ def main():
         page.on("dialog", lambda d: (errors.append("dialog: " + d.message), d.dismiss()))
         t.load(page, settings={"tab": "guides", "examplesChecked": True})
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         page.wait_for_function("() => typeof guideListNumbers === 'function'")
         wait_settled(page)
 
@@ -131,7 +130,6 @@ def main():
         tap_tab(page, "dashboard")
         wait_settled(page)
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         wait_settled(page)
         open_cat(page, "detail")
         check("the folded state is kept while the app is open (leave Guides and come back)", page.get_attribute(btn, "aria-expanded") == "false" and not page.is_visible(row))
@@ -159,7 +157,6 @@ def main():
         app_ready(page)
         leave_launch(page)
         tap_tab(page, "guides")
-        page.click('#more-seg button[data-page="guides"]')
         wait_settled(page)
         open_cat(page, "basing")
         check("the open or folded state is not saved: after the app is opened again the group buttons show",

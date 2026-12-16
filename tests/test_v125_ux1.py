@@ -263,7 +263,7 @@ def main():
                 if name == "recipes":
                     t.blur(page)
                 else:
-                    page.evaluate("recipeDraft = null; renderRecipes(); showTab('guides')")
+                    page.evaluate("recipeDraft = null; renderRecipes(); showTab('help')")   # NAV1: was showTab('guides') to reach the Tools pages; Guides is a Painting tab now, so go to Help, then tap Settings
                     page.click('#more-seg button[data-page="settings"]')
                 page.wait_for_timeout(300)
                 page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")

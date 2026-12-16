@@ -726,7 +726,7 @@
     const ownerColour = owner && read.colours.find((c) => c.at === owner.at - 1);
     const baseWord = (ownerColour || read.colours[0]).word;
     const [group, hex] = COLOUR_WORDS[baseWord];
-    const source0 = { type: "colour-lab", key: "wheel:" + group, label: "Colour Lab: " + (COLOUR_LAB_NAME[group] || upper(group)), colour: hex };
+    const source0 = { type: "colour-lab", key: "wheel:" + group, label: "Colour: " + (COLOUR_LAB_NAME[group] || upper(group)), colour: hex };
     const h = C.harmonies(hex);
     if (!target) {
       // a colour on its own: what goes with it
