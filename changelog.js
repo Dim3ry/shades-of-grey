@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v200", date: "16 Dec 2026", changes: [
+        "Full backups with photos can now carry an unedited original of a photo, ready for the photo editor coming next.",
+        "Fixes and tidying."
+      ] },
       { version: "v199", date: "16 Dec 2026", changes: [
         "Guides now sit in Painting, as the last tab. Colour Lab is now called Colour and Your Palette is now called Palette.",
         "The Tools button is now Settings, with a gear. Its page opens on Settings, then How it works, Updates and About."

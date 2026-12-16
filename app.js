@@ -4735,11 +4735,14 @@
         const photos = Array.isArray(m.photos) ? m.photos
           .filter(p => p && typeof p.id === "string" && p.id && !seenPhotos.has(p.id) && seenPhotos.add(p.id))
           .map(p => {
-            const note = { ...p };
-            if (!isDate(note.date)) delete note.date;
-            if (!validStage(note.stage)) delete note.stage;
+            // PE1a: only the known facts are copied (id, date, stage, model, kept), so nothing odd slips through.
+            const note = { id: p.id };
+            if (isDate(p.date)) note.date = p.date;
+            if (validStage(p.stage)) note.stage = p.stage;
             // "model": which model of a tracked-each-model unit the photo shows (0 = Model 1).
-            if (!(Number.isInteger(note.model) && note.model >= 0 && note.model < model.count)) delete note.model;
+            if (Number.isInteger(p.model) && p.model >= 0 && p.model < model.count) note.model = p.model;
+            // "kept": a kept original picture exists in the photo's record. Only an exact true counts.
+            if (p.kept === true) note.kept = true;
             return note;
           }) : [];
         if (photos.length) model.photos = photos; else delete model.photos;
@@ -10010,6 +10013,9 @@
       });
     }
     const putPhoto = (record) => photoStore("readwrite", store => store.put(record));
+    // PE1a: a photo's record is { id, full, thumb } and may also hold orig: the unedited picture (JPEG, at most 1200 px across),
+    // kept inside the same record so it is deleted with the photo and can never be left behind. Later parts call this.
+    const putPhotoWithOrig = (id, full, thumb, orig) => putPhoto(orig ? { id, full, thumb, orig } : { id, full, thumb });
     const getPhoto = (id) => photoStore("readonly", store => store.get(id));
     const deletePhotoFile = (id) => photoStore("readwrite", store => store.delete(id)).catch(() => {});
 
@@ -22754,7 +22760,7 @@
       } catch (ignored) {}
       const report = { count: 0, bytes: 0, orphans: [], orphanBytes: 0, safetyCount: 0 };
       for (const r of records || []) {
-        const size = (r.full ? r.full.size : 0) + (r.thumb ? r.thumb.size : 0);
+        const size = (r.full ? r.full.size : 0) + (r.thumb ? r.thumb.size : 0) + (r.orig ? r.orig.size : 0);   // PE1a: a kept original is part of its photo
         if (inUse.has(r.id)) { report.count++; report.bytes += size; }
         else if (safety.has(r.id)) report.safetyCount++;
         else { report.orphans.push(r.id); report.orphanBytes += size; }
@@ -22901,6 +22907,7 @@
         const record = await getPhoto(id);
         if (!record) { missing++; continue; }
         const pair = { full: await blobToDataUrl(record.full), thumb: await blobToDataUrl(record.thumb) };
+        if (record.orig) pair.orig = await blobToDataUrl(record.orig);   // PE1a: a kept original goes in too
         parts.push((done.size ? "," : "") + JSON.stringify(String(id)) + ":" + JSON.stringify(pair));
         done.add(id);
         // every few photos the waiting pieces go into the Blob, so only a handful of photos are ever held as text
@@ -23023,7 +23030,10 @@
           const full = dataUrlToBlob(pair.full);
           const thumb = typeof pair.thumb === "string" && SAFE_PHOTO_TEXT.test(pair.thumb)
             ? dataUrlToBlob(pair.thumb) : await resizeToBlob(await loadImage(full), 240, 0.75);
-          await putPhoto({ id, full, thumb });
+          // PE1a: a kept original gets the same type check. One that isn't a JPEG, PNG or WebP picture is refused (left out); the photo itself still restores.
+          let orig;
+          if (pair.orig !== undefined && typeof pair.orig === "string" && SAFE_PHOTO_TEXT.test(pair.orig)) orig = dataUrlToBlob(pair.orig);
+          await putPhotoWithOrig(id, full, thumb, orig);
           forgetUrls(id);   // in case an older copy of this photo was on screen
           done++;
         } catch (error) { /* skip that one */ }
@@ -23264,6 +23274,13 @@
           const wishesBefore = unitsToo ? null : JSON.stringify(wishes());   // DS3
           const linksBefore = unitsToo ? null : unitRecipeLinks();   // DS1
           (photoFiles ? importPhotoFiles(photoFiles) : Promise.resolve(0)).then(async (imported) => {
+            // PE1a: a restored photo that says "kept" but has no original in its record here loses the flag, so nothing thinks one exists.
+            if (unitsToo) for (const m of restored) for (const p of m.photos || []) {
+              if (!p.kept) continue;
+              let rec = null;
+              try { rec = await getPhoto(p.id); } catch (error) { /* treated as no original */ }
+              if (!rec || !rec.orig) delete p.kept;
+            }
 
             // v14: units, recipes, stages and colours are saved TOGETHER, or not at all.
             const kept = changeAndSave(() => {
@@ -24586,12 +24603,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=199".
+    // "?v=" number on ALL FOURTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, changelog, app), e.g. "app.js?v=200".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v199";
+    const APP_VERSION = "v200";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
