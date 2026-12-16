@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=197"></script>
-  <script src="early.js?v=197"></script>
+  <script src="mentor-looks.js?v=198"></script>
+  <script src="early.js?v=198"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -863,6 +863,9 @@
        colour shows as a stripe on the left, like the stage chips. */
     .stage-pick { min-height: 44px; width: 100%; }   /* AT-53: no stage-colour stripe */
     .stage-pick-label { display: grid; gap: 6px; font-size: 0.8125rem; color: var(--muted); }
+    /* CAT1: two labelled boxes side by side, boxes level with each other. */
+    .add-count-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+    .add-count-row input { width: 100%; min-width: 0; min-height: 44px; }
 
     /* v21: the "These are examples" card. */
     .examples-card p { margin: 0 0 10px; }
@@ -3560,9 +3563,15 @@
       </div>
       <!-- The add form starts hidden; the button above shows it. -->
       <form id="add-form" class="card hidden" style="display: grid; gap: 10px;">
-        <div class="row" style="grid-template-columns: 1fr 76px;">
-          <input id="name-input" maxlength="80" placeholder="Unit name" aria-label="Unit name" required>
-          <input id="count-input" type="number" min="1" max="999" value="1" aria-label="Number of models" title="Number of models">
+        <input id="name-input" maxlength="80" placeholder="Unit name" aria-label="Unit name" required>
+        <!-- CAT1: the count box has a visible label (a tester read it as the unit's number). -->
+        <div class="row add-count-row">
+          <label class="stage-pick-label">Number of models
+            <input id="count-input" type="number" min="1" max="999" value="1">
+          </label>
+          <label class="stage-pick-label">Category (optional)
+            <input id="category-input" maxlength="80" list="category-options">
+          </label>
         </div>
         <div class="row">
           <span class="clearable"><input id="hobby-input" maxlength="80" placeholder="Game" aria-label="Game" list="game-options"><button type="button" class="clear-x" id="clear-game" aria-label="Clear game"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
@@ -3603,6 +3612,7 @@
       <!-- Suggestions for the game and faction boxes, filled from your existing units. -->
       <datalist id="game-options"></datalist>
       <datalist id="faction-options"></datalist>
+      <datalist id="category-options"></datalist>
 
       <!-- v79: on wide screens the open units' details show in the side pane (layout-split is switched on by renderUnits() only then). -->
       <div id="unit-split" class="layout-detail-wide">
@@ -3816,7 +3826,7 @@
           <summary>Getting started</summary>
           <ol>
             <li id="help-example-recipes">A new start comes with example units, recipes, schemes and paints. Each example says <strong>Example recipe</strong> or <strong>Example scheme</strong> above its name, and the example recipes sit inside the example schemes. <strong>Clear examples</strong>, on Models, removes them (one Undo brings them back); anything you've changed stays yours. <strong>Keep them</strong> makes them yours. To make a recipe real, open an example paint on Your Palette and choose <strong>More options → Swap for a real paint</strong>. <strong>Settings → Your data → Restore example recipes</strong> brings the examples back.</li>
-            <li>Add your units: one at a time with <strong>Models → + Add unit</strong>, or a whole army at once with <strong>Paste army list</strong> or <strong>Import CSV</strong>, which are on the same panel (see <strong>Importing</strong>).</li>
+            <li>Add your units: one at a time with <strong>Models → + Add unit</strong>, or a whole army at once with <strong>Paste army list</strong> or <strong>Import CSV</strong>, which are on the same panel (see <strong>Importing</strong>). <strong>Category</strong> is optional: type any words you like, such as Characters, to group units your way.</li>
             <li>As you build and paint, press the right arrow on a unit to move it up a stage (or open <strong>Details</strong> and pick any stage from <strong>Jump to stage</strong>).</li>
             <li>Check the <strong>Nexus</strong> to see how far you've got.</li>
             <li>Save a backup now and then (see <strong>Your data and backups</strong>).</li>
@@ -3843,10 +3853,10 @@
             <li id="help-sort-models"><strong>Sort</strong> on the Models tab picks the order of your units: by game, then army, then name (the usual one), by name only, by stage, or by the last time a unit moved. <strong>Build my own order</strong> lets you pick up to three things to sort by, each from first to last or last to first. Your choice is kept.</li>
             <li id="help-move-many">Move several units at once: on the Models tab press <strong>Select</strong>. Tick the units you want, or press <strong>Select all shown</strong> to tick every unit your filters are showing. Then pick a stage from <strong>Move … to stage</strong> in the bar at the bottom. One <strong>Undo</strong> puts every unit back as it was, diary included. <strong>Cancel</strong> or the phone's Back button stops selecting without changing anything.</li>
             <li>Open a unit and press <strong>Details</strong> to see its <strong>stage</strong>, photos, paint recipes and paint notes, then <strong>back a stage</strong> and delete. On a wide screen, tapping a unit opens its details in a pane beside the list, where you can keep several open and press <strong>Close</strong> on each.</li>
-            <li id="help-edit-details">Changing a unit: the boxes for its name, game, faction, nickname, number of models and repaint flag are folded away under <strong>Edit details</strong>, near the bottom of its details. Tap it to open them. It stays open while you make changes, and shuts when you open the unit again later.</li>
+            <li id="help-edit-details">Changing a unit: the boxes for its name, game, faction, category, nickname, number of models and repaint flag are folded away under <strong>Edit details</strong>, near the bottom of its details. Tap it to open them. It stays open while you make changes, and shuts when you open the unit again later.</li>
             <li id="help-questions">When the app needs to check before doing something, or needs a name from you, it asks in its own small box. Tap <strong>Yes</strong> or <strong>No</strong>, or type the name and tap <strong>OK</strong>. <strong>No</strong>, <strong>Cancel</strong>, <strong>Escape</strong> and the phone's <strong>Back</strong> button all mean no, and nothing changes.</li>
             <li id="help-delete-unit">Deleting a unit: press <strong>Delete</strong> in its details and say yes. Changed your mind? Press <strong>Undo</strong> on the message that appears (it stays about 8 seconds): the unit comes back exactly as it was, photos, recipes and diary included.</li>
-            <li id="help-filters-search">Tap <strong>Filters</strong> to narrow the list by game, faction, progress or stage. Tap several stages to combine them. Type in <strong>Search models</strong> to find a unit by any part of its name or nickname. The button shows how many filters are on.</li>
+            <li id="help-filters-search">Tap <strong>Filters</strong> to narrow the list by game, faction, category, progress or stage. Tap several stages to combine them. Type in <strong>Search models</strong> to find a unit by any part of its name, nickname or category. The button shows how many filters are on.</li>
             <li id="help-fold-games">When the list is grouped by game, tap a game heading to fold it away or open it again. The app remembers which games are folded on this device. A search or a filter shows its matches even in a folded game.</li>
           </ul>
         </details>
@@ -3987,9 +3997,9 @@
         <details>
           <summary>Importing (CSV and army lists)</summary>
           <ul>
-            <li>From your army list app: open a list, tap Export, copy it as text, then on the Models tab tap <strong>+ Add unit → Paste army list</strong> (it's also in Settings), paste it and press Read list. Only unit names and model counts are kept: points, wargear and rules text are thrown away.</li>
+            <li>From your army list app: open a list, tap Export, copy it as text, then on the Models tab tap <strong>+ Add unit → Paste army list</strong> (it's also in Settings), paste it and press Read list. Unit names, model counts and the list's headings (as each unit's category) are kept: points, wargear and rules text are thrown away.</li>
             <li id="help-typed-list">A list typed by hand works too: one unit per line with its count, such as <strong>10x Goblins</strong>, <strong>Goblins x10</strong> or <strong>Goblins (10 models)</strong>. A unit with no count comes in as 1 model. Lists from other list builders work too, such as <strong>10x Spearmen [180pts]</strong>. Any line that can't be read is listed by its line number in the check.</li>
-            <li>From a spreadsheet: save it as CSV with the columns name, game, faction, stage, nickname, count, repaint, notes, date_added, date_stage, then use <strong>Import CSV</strong> (under + Add unit, or in Settings). <strong>CSV template</strong> in Settings gives you an example file. Cells can be split by commas or by semicolons (as Excel saves them in much of Europe).</li>
+            <li>From a spreadsheet: save it as CSV with the columns name, game, faction, stage, nickname, count, repaint, notes, category, date_added, date_stage, then use <strong>Import CSV</strong> (under + Add unit, or in Settings). <strong>CSV template</strong> in Settings gives you an example file. Cells can be split by commas or by semicolons (as Excel saves them in much of Europe).</li>
             <li id="help-csv-checks">The first line of the CSV must be the column titles, and one must be <strong>name</strong>. The other columns are found by their titles, so they can be in any order or left out. A file without a name column, a picture, an Excel file that isn't saved as CSV, or a file over 2 MB is refused with a message that stays until you press OK, and nothing changes.</li>
             <li id="help-csv-dates"><strong>date_added</strong> is the day a unit joined your collection and <strong>date_stage</strong> the day it reached its stage, read day first (02/11/2026) or as YYYY-MM-DD (2026-11-02). The progress graph then shows it on those days. A date in another style, before 1980 or in the future is left out but the unit still comes in. <strong>Export CSV</strong> writes both dates.</li>
             <li>Before anything changes, you choose <strong>Add to my collection</strong> or <strong>Replace my collection</strong>, and can untick any units you don't want.</li>
@@ -4332,7 +4342,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=197" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=198" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4345,17 +4355,17 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=197"></script>
-  <script src="schemes.js?v=197"></script>
-  <script src="detail-recipes.js?v=197"></script>
-  <script src="basing-tips.js?v=197"></script>
-  <script src="mentor-tips.js?v=197"></script>
-  <script src="guides-data.js?v=197"></script>
-  <script src="guides-groups.js?v=197"></script>
-  <script src="mentor-data.js?v=197"></script>
-  <script src="mentor-engine.js?v=197"></script>
-  <script src="where-to-buy.js?v=197"></script>
-  <script src="changelog.js?v=197"></script>
-  <script src="app.js?v=197"></script>
+  <script src="colour.js?v=198"></script>
+  <script src="schemes.js?v=198"></script>
+  <script src="detail-recipes.js?v=198"></script>
+  <script src="basing-tips.js?v=198"></script>
+  <script src="mentor-tips.js?v=198"></script>
+  <script src="guides-data.js?v=198"></script>
+  <script src="guides-groups.js?v=198"></script>
+  <script src="mentor-data.js?v=198"></script>
+  <script src="mentor-engine.js?v=198"></script>
+  <script src="where-to-buy.js?v=198"></script>
+  <script src="changelog.js?v=198"></script>
+  <script src="app.js?v=198"></script>
 </body>
 </html>

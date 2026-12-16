@@ -56,7 +56,7 @@ V21_4_CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-sr
              "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'")
 # v61: the "Track each model separately" tick left the fold. It is now a button under the stage
 # (Track models separately / Track as one batch), so the fold has one label fewer.
-FOLDED = ["Unit name", "Game", "Faction", "Nickname (optional)", "Models in unit", "Repaint project"]
+FOLDED = ["Unit name", "Game", "Faction", "Category (optional)", "Nickname (optional)", "Models in unit", "Repaint project"]
 
 def full_settings(**extra):
     s = {"palette": "ice", "tab": "units", "stages": STAGES, "doneFrom": 5, "examplesChecked": True}
