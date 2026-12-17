@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v204", date: "17 Dec 2026", changes: [
+        "The photo editor has a new Select tool. Tap the background and it picks the area of similar colour, then Range makes it wider or narrower.",
+        "Fixes and tidying."
+      ] },
       { version: "v203", date: "17 Dec 2026", changes: [
         "The photo editor has a second effect, Blur, next to Black out. Switch between them and the painted area changes at once.",
         "Fixes and tidying."
