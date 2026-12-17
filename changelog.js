@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v203", date: "17 Dec 2026", changes: [
+        "The photo editor has a second effect, Blur, next to Black out. Switch between them and the painted area changes at once.",
+        "Fixes and tidying."
+      ] },
       { version: "v202", date: "17 Dec 2026", changes: [
         "After you paint on a photo you are asked whether to keep the original too. Keep stores it with the photo and in full backups; Delete does not.",
         "Fixes and tidying."
