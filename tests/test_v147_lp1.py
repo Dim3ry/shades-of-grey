@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
-from launch_helpers import open_settings, wait_settled
+from launch_helpers import open_settings, wait_settled, wait_ring_done
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 results = []
@@ -81,6 +81,7 @@ def main():
         page = ctx.new_page()
         page.on("pageerror", lambda x: errors.append(str(x)))
         page.goto(t.URL)
+        wait_ring_done(page)   # TR1 (v207): a new start offers the tour over the circle; this test means the plain circle, so Skip it
         wait_settled(page)
         open_settings(page)
         page.click('#more-seg button[data-page="about"]')

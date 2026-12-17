@@ -74,8 +74,11 @@ def main():
         print("\n--- 3. Help: The basics ---")
         page.click('#more-seg button[data-page="help"]')
         wait_settled(page)
+        # TR1 (v207): the "Show me around" replay button now sits at the very top of Help on purpose, so The basics card is the second thing.
         first = page.evaluate("() => document.querySelector('#view-help > :first-child').id")
-        check("the card is the first thing in Help", first == "help-five", first)
+        second = page.evaluate("() => document.querySelector('#view-help > :nth-child(2)').id")
+        check("the tour replay button is the first thing in Help (TR1)", first == "tour-replay", first)
+        check("the card is the first thing in Help after it", second == "help-five", second)
         check("heading is The basics (AB3 renamed it)", page.inner_text("#help-five h2").strip() == "The basics")
         items = page.eval_on_selector_all("#help-five ul > li", "els => els.map(e => e.textContent.trim())")
         check("the four lines are exactly as written (AB3: four plain bullets, Colour folded into the second; NAV1: Colour Lab is now called Colour)", items == FIVE, items)

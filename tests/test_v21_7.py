@@ -181,8 +181,9 @@ def main():
         check("the box asks through askYesNo / askText / showTextToCopy",
               len(re.findall(r"(?<![A-Za-z_.])askYesNo\(", code)) >= 16 and len(re.findall(r"(?<![A-Za-z_.])askText\(", code)) >= 4
               and "showTextToCopy(" in code)
+        # TR1 (v207): the start-circle tour and its offer (never open together with a question box) now come first; the box is still above everything older.
         check("backTarget() puts the box at the very top",
-              re.search(r"function backTarget\(\) \{\s*if \(dialogState\) return cancelDialog;", code) is not None)
+              re.search(r"function backTarget\(\) \{\s*(?:if \(tour(?:State|Offer)\) return \w+;\s*){0,2}if \(dialogState\) return cancelDialog;", code) is not None)
         dlg = page.evaluate("""() => { const d = document.getElementById('dialog');
             const label = document.getElementById(d.getAttribute('aria-labelledby'));
             return { role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), label: !!label,

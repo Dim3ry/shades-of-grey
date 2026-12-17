@@ -9,6 +9,8 @@ Run all tests with `python3 tests/run_all.py`, or run this file on its own."""
 import os, re, shutil, sys, tempfile, threading, functools
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from launch_helpers import wait_ring_done
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 results = []
@@ -68,6 +70,7 @@ def main():
             page.wait_for_function("() => navigator.serviceWorker.ready.then(() => true)", timeout=15000)
             page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=15000)
             page.wait_for_timeout(500)
+            wait_ring_done(page)   # TR1 (v207): a new start offers the tour over the circle and blocks taps; Skip it as a person would
             check("first install shows no message", count(page) == 0, count(page))
             keys = page.evaluate("caches.keys().then(async ks => { const out = []; for (const k of ks) { const c = await caches.open(k); out.push(...(await c.keys()).map(r => r.url)); } return out; })")
             check("the label reader worker is saved with a version tag", any(re.search(r"/ocr/ocr-worker\.js[?]v=\d+$", u) for u in keys), [u for u in keys if "worker" in u])
