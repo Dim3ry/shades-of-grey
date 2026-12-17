@@ -1,4 +1,5 @@
 // PE1b: the photo editor, part 1b. A full-screen layer where you paint over the background of a photo to black it out.
+// PE1c: a second effect, Blur. One effect per photo; switching it redraws the whole painted area from the same mask.
 //
 // How it is built (on purpose, because later parts add to it):
 //   - The picture is never changed while you paint. What you paint goes into a MASK: a plain list with one number per pixel
@@ -23,8 +24,10 @@
   // Brush sizes are how wide the brush looks ON THE SCREEN (in CSS pixels), so small feels the same on any picture.
   const BRUSH_SCREEN_PX = { small: 12, medium: 28, large: 56 };
 
-  // The effects. Each says how one pixel looks when m (0 to 255) of it is painted. PE1b has only Black out.
-  // pixel(base, p, m, out, q): base[p..p+3] is the original pixel, out[q..q+3] is where the result goes.
+  // The effects. Each says how one pixel looks when m (0 to 255) of it is painted.
+  // pixel(base, p, m, out, q, extra): base[p..p+3] is the original pixel, out[q..q+3] is where the result goes.
+  // prepare(ed) (optional) makes whatever picture the effect needs, once per photo, and is handed to pixel() as extra.
+  const BLUR_SHRINK_STEPS = 4;   // the picture is halved this many times: 1/16 of its size (a 1200 px picture becomes 75 px wide)
   const EFFECTS = {
     blackout: {
       label: "Black out",
@@ -36,7 +39,58 @@
         out[q + 3] = base[p + 3];
       },
     },
+    blur: {
+      label: "Blur",
+      prepare(ed) { if (!ed.blur) ed.blur = makeBlurred(ed.img, ed.w, ed.h); return ed.blur; },
+      pixel(base, p, m, out, q, blurred) {
+        const keep = 255 - m;   // painted pixels slide from the original to the blurred picture, so the edge of the brush stays soft
+        out[q] = (base[p] * keep + blurred[p] * m) / 255 | 0;
+        out[q + 1] = (base[p + 1] * keep + blurred[p + 1] * m) / 255 | 0;
+        out[q + 2] = (base[p + 2] * keep + blurred[p + 2] * m) / 255 | 0;
+        out[q + 3] = base[p + 3];
+      },
+    },
   };
+
+  // The blurred copy of a whole picture, as plain pixel data (w x h x 4), made with drawImage only. It does NOT use the canvas "filter"
+  // setting, which older iPhone Safari lacks. The picture is shrunk by halves (each half-size copy averages 2 x 2 pixels, so fine detail
+  // is really averaged away and not just skipped) down to 1/16 size, then drawn back up by doubling with smoothing on. It is made from
+  // the whole original picture and not from what is painted, so painted edges do not pick up black. The canvases used are let go at once.
+  function makeBlurred(img, w, h) {
+    const canvases = [];
+    const newCanvas = (cw, ch) => {
+      const c = document.createElement("canvas");
+      c.width = cw; c.height = ch;
+      const x = c.getContext("2d");
+      x.imageSmoothingEnabled = true;
+      canvases.push(c);
+      return { c, x };
+    };
+    try {
+      const first = newCanvas(w, h);
+      first.x.drawImage(img, 0, 0, w, h);
+      const sizes = [[w, h]];
+      const steps = [first.c];
+      for (let i = 0; i < BLUR_SHRINK_STEPS; i++) {
+        const [pw, ph] = sizes[sizes.length - 1];
+        const nw = Math.max(1, Math.ceil(pw / 2)), nh = Math.max(1, Math.ceil(ph / 2));
+        if (nw === pw && nh === ph) break;
+        const next = newCanvas(nw, nh);
+        next.x.drawImage(steps[steps.length - 1], 0, 0, nw, nh);
+        sizes.push([nw, nh]);
+        steps.push(next.c);
+      }
+      let from = steps[steps.length - 1];
+      for (let i = sizes.length - 2; i >= 0; i--) {   // back up, one doubling at a time, to the full size
+        const up = newCanvas(sizes[i][0], sizes[i][1]);
+        up.x.drawImage(from, 0, 0, sizes[i][0], sizes[i][1]);
+        from = up.c;
+      }
+      return from.getContext("2d").getImageData(0, 0, w, h).data;
+    } finally {
+      for (const c of canvases) { c.width = 0; c.height = 0; }
+    }
+  }
 
   let current = null;   // the one open editor, or null
 
@@ -75,7 +129,8 @@
       const mask = new Uint8Array(w * h);               // what has been painted
 
       const ed = {
-        w, h, canvas, ctx, base, mask,
+        w, h, canvas, ctx, base, mask, img,
+        blur: null,             // the blurred copy of the whole picture, made the first time Blur is used
         effect: "blackout",
         tool: "brush",          // "brush" or "rubber"
         size: "medium",
@@ -113,6 +168,11 @@
         b.dataset.value = value;
         return b;
       };
+      const effectRow = el("div", "pe-row");
+      effectRow.setAttribute("role", "group");
+      effectRow.setAttribute("aria-label", "Effect");
+      const effectChips = Object.keys(EFFECTS).map((v) => makeChip(EFFECTS[v].label, "effect", v));
+      effectRow.append(...effectChips);
       const sizeRow = el("div", "pe-row");
       sizeRow.setAttribute("role", "group");
       sizeRow.setAttribute("aria-label", "Brush size");
@@ -133,7 +193,7 @@
       const doneBtn = makeButton("Done", "primary-button");
       buttonRow.append(undoBtn, resetBtn, skipBtn, doneBtn);
 
-      controls.append(sizeRow, toolRow, buttonRow);
+      controls.append(effectRow, sizeRow, toolRow, buttonRow);
       root.append(top, stage, controls);
       document.body.appendChild(root);
       const previousBodyOverflow = document.body.style.overflow;
@@ -149,13 +209,14 @@
         const patch = ctx.createImageData(rw, rh);
         const out = patch.data;
         const effect = EFFECTS[ed.effect];
+        const extra = effect.prepare ? effect.prepare(ed) : null;
         for (let y = 0; y < rh; y++) {
           let i = (y0 + y) * w + x0;
           let q = y * rw * 4;
           for (let x = 0; x < rw; x++, i++, q += 4) {
             const m = mask[i], p = i * 4;
             if (m === 0) { out[q] = base[p]; out[q + 1] = base[p + 1]; out[q + 2] = base[p + 2]; out[q + 3] = base[p + 3]; }
-            else effect.pixel(base, p, m, out, q);
+            else effect.pixel(base, p, m, out, q, extra);
           }
         }
         ctx.putImageData(patch, x0, y0);
@@ -305,9 +366,17 @@
       function refreshButtons() {
         undoBtn.disabled = ed.undo.length === 0;
         resetBtn.disabled = !anyPainted();
+        for (const b of effectChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.effect));
         for (const b of sizeChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.size));
         for (const b of toolChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.tool));
       }
+      // One effect per photo: switching redraws the whole painted area at once (the mask itself does not change).
+      for (const b of effectChips) b.addEventListener("click", () => {
+        if (ed.busy || ed.stroke || ed.effect === b.dataset.value) return;
+        ed.effect = b.dataset.value;
+        render(0, 0, w, h);
+        refreshButtons();
+      });
       for (const b of sizeChips) b.addEventListener("click", () => { ed.size = b.dataset.value; refreshButtons(); });
       for (const b of toolChips) b.addEventListener("click", () => { ed.tool = b.dataset.value; refreshButtons(); });
       undoBtn.addEventListener("click", () => {
@@ -337,7 +406,7 @@
         document.removeEventListener("keydown", onKey, true);
         // Let everything go: the picture, the mask, the undo steps and the canvas itself.
         ed.undo = []; ed.undoBytes = 0; ed.stroke = null;
-        ed.base = null; ed.mask = null;
+        ed.base = null; ed.mask = null; ed.blur = null; ed.img = null;
         canvas.width = 0; canvas.height = 0;
         root.remove();
         document.body.style.overflow = previousBodyOverflow;
@@ -390,7 +459,7 @@
     // Only for the tests: how much the open editor is holding.
     _state() {
       if (!current) return null;
-      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size };
+      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, blurBuilt: !!current.blur };
     },
     UNDO_CAP_BYTES, UNDO_MIN_STEPS,
   };
