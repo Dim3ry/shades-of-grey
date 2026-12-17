@@ -92,6 +92,15 @@ def wait_ring_done(page, timeout=10000):
     """v108 (Mo4a): a fresh load of the start page first plays the loading ring (about 1.2 s; the segments are hidden and untappable until it
     ends). Older tests of the start page mean the finished circle, so they wait for the ring to go. Does nothing with reduced motion (no ring)."""
     page.wait_for_function("() => typeof settings === 'object' && !document.querySelector('.mo-load') && !document.body.classList.contains('ring-loading')", timeout=timeout)
+    skip_tour_offer(page)
+
+
+# TR1 (v207): a brand-new start (no saved units or recipes) shows "Show me around?" over the start circle once the loading ring is done.
+# Older tests mean the plain circle, so the helpers that wait for it answer Skip (the same as a person tapping Skip; it is not offered again).
+# leave_launch needs nothing: leaving the circle closes the offer, and a circle left before the ring ends never shows it.
+# Tests of the offer itself (test_v207_tr1) do not use these helpers.
+def skip_tour_offer(page):
+    page.evaluate("() => { const b = document.querySelector('#tour-offer .plain-button'); if (b) b.click(); }")
 
 
 def wait_settled(page, timeout=15000):

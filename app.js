@@ -437,7 +437,12 @@
 
     // Saves just the settings. (Units, recipes AND settings are saved together by
     // saveAll(), further down.) If it fails because storage is full, the red banner shows.
+    // TR1: while the Show me around tour runs, its own screen changes are not saved (it changes no settings); see "TR1:" further down.
+    let tourState = null;   // null, or { step, keep, inerted, raf, last } while the tour runs
+    let tourOffer = null;   // null, or the offer's backdrop while "Show me around?" shows
+    let tourOfferDue = true;   // false once the start circle has been left (or the offer shown): see showTourOffer
     function saveSettings() {
+      if (tourState) return;
       if (!writeTogether([[SETTINGS_KEY, JSON.stringify(settings)]])) showSaveProblem();
     }
 
@@ -5627,7 +5632,7 @@
     }
     function startLoadingRing() {
       const svg = arcEl.querySelector(".mo-load");
-      if (!svg || !launching || ringState) { dropBootRing(); return; }
+      if (!svg || !launching || ringState) { dropBootRing(); showTourOffer(); return; }
       const moving = canMove();
       if (window.minifolioRing) window.minifolioRing.app = true;   // early.js stops lighting it; from here this does
       const p0 = window.minifolioRing ? window.minifolioRing.progress : 0;
@@ -5683,6 +5688,7 @@
       r.svg.remove();   // the ring is gone, along with its progress bar role
       r.wedges.forEach(w => { w.classList.remove("ring-hold"); w.getAnimations().forEach(a => a.finish()); });
       document.body.classList.remove("ring-loading");
+      showTourOffer();   // TR1: a brand-new start offers the tour once the ring has gone (not when the circle was left: showTourOffer checks)
     }
 
 
@@ -5733,6 +5739,8 @@
     let versionFrom = null;   // FB1: the screen the version button was tapped on, so Back can return there
     function showTab(name, how) {
       const toCredits = name === "credits";   // FB3
+      if (tourOffer) closeTourOffer();   // TR1: leaving the start circle answers the offer with Skip
+      if (launchMotionReady) tourOfferDue = false;   // (and left before it showed, it is not offered later; start-up's own first showTab does not count)
       name = tabAlias(name);
       if (name === "guides") { name = "recipes"; settings.recipeView = "guides"; openRecipeId = null; }   // NAV1: Guides is the fifth Painting tab
       if (name !== "updates") versionFrom = null;
@@ -24890,12 +24898,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=206".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=207".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v206";
+    const APP_VERSION = "v207";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25471,6 +25479,245 @@
       }
     }
 
+    // ================= TR1: SHOW ME AROUND (a six-stop tour of the app) =================
+    // The screen dims, one area gets a soft pulsing ring, and a small card says what it is. Next switches screens by itself.
+    // Offered once, on a brand-new start only (the same freshStart test that adds the examples), as a card over the start circle.
+    // Replayed from the "Show me around" button at the top of Settings > How it works.
+    // The tour changes no units, recipes, paints or settings: while it runs, saveSettings() does nothing, and at the end the section the
+    // app remembers (settings.tab and the Painting tab) is put back. Skip, Done, Escape and the phone's Back button end it on the start circle.
+    // While it runs everything else on the page is inert (nothing can be tapped or focused) and Tab stays in the card.
+    // The CSS is in index.html under "TR1:".
+    const TOUR_STOPS = [
+      { title: "Models", line: "Add your units here and move them up a stage as you paint.", go: () => showTab("units"),
+        target: () => {
+          const view = views.units;
+          const bar = [...view.querySelectorAll(".units-toolbar")].find(el => el.getClientRects().length);
+          return [document.getElementById("models-seg"), bar];
+        } },
+      { title: "Painting", line: "Recipes, colour schemes, your paints and the painting Guides.", go: () => showTab("recipes"),
+        target: () => [document.getElementById("recipe-seg"), document.querySelector('.tabs button[data-tab="recipes"]')] , first: true },
+      { title: "Nexus", line: "See how much of your army is done.", go: () => showTab("dashboard"), target: () => [document.getElementById("headline-card")] },
+      { title: "Settings", line: "Backups, themes and How it works.", go: () => showTab("settings"), target: () => [document.getElementById("more-seg")] },
+      { title: "Mentor", line: "Ask a painting question from any screen.", go: () => showTab("dashboard"), target: () => [document.getElementById("mentor-button")] },
+      { title: "Shopping", line: "Paints and gear you want to buy.", go: () => openShopping(), target: () => [document.getElementById("basket-button")] },
+    ];
+    const TOUR_PAD = 6, TOUR_GAP = 12, TOUR_EDGE = 8;
+    const tourShown = (el) => !!el && el.getClientRects().length > 0 && !el.closest(".hidden");
+
+    function tourButton(text, cls, onClick) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.textContent = text;
+      b.addEventListener("click", onClick);
+      return b;
+    }
+    function tourInert() {
+      const list = [];
+      for (const el of document.body.children) {
+        if (el === tourEl || el === tourOffer || el.inert || el.tagName === "SCRIPT") continue;
+        el.inert = true;
+        list.push(el);
+      }
+      return list;
+    }
+
+    // ---- the offer (brand-new start only, asked once whatever the answer) ----
+    function showTourOffer() {
+      if (!tourOfferDue || !freshStart || settings.tourAsked || !launching || tourOffer || tourState || dialogState || mentorState) return;
+      tourOfferDue = false;
+      settings.tourAsked = true;   // asked once: a later start never offers it again
+      saveSettings();
+      const back = document.createElement("div");
+      back.className = "tour-offer";
+      back.id = "tour-offer";
+      const card = document.createElement("div");
+      card.className = "tour-card tour-offer-card";
+      card.setAttribute("role", "dialog");
+      card.setAttribute("aria-modal", "true");
+      card.setAttribute("aria-labelledby", "tour-offer-title");
+      card.setAttribute("aria-describedby", "tour-offer-line");
+      const h = document.createElement("h2");
+      h.id = "tour-offer-title";
+      h.textContent = "Show me around?";
+      const p = document.createElement("p");
+      p.id = "tour-offer-line";
+      p.textContent = "About a minute.";
+      const foot = document.createElement("div");
+      foot.className = "tour-foot";
+      const skip = tourButton("Skip", "plain-button", () => closeTourOffer());
+      const start = tourButton("Start", "primary-button", () => { closeTourOffer(); startTour(); });
+      foot.append(skip, start);
+      card.append(h, p, foot);
+      back.appendChild(card);
+      document.body.appendChild(back);
+      tourOffer = back;
+      tourOffer.inerted = tourInert();
+      start.focus({ preventScroll: true });
+    }
+    function closeTourOffer() {
+      const back = tourOffer;
+      if (!back) return;
+      tourOffer = null;
+      for (const el of back.inerted || []) el.inert = false;
+      back.remove();
+      queueBackCheck();
+    }
+
+    // ---- the tour ----
+    const tourEl = document.createElement("div");
+    tourEl.className = "tour hidden";
+    tourEl.id = "tour";
+    const tourRing = document.createElement("div");
+    tourRing.className = "tour-ring";
+    tourRing.setAttribute("aria-hidden", "true");
+    const tourCard = document.createElement("div");
+    tourCard.className = "tour-card";
+    tourCard.setAttribute("role", "dialog");
+    tourCard.setAttribute("aria-modal", "true");
+    tourCard.setAttribute("aria-labelledby", "tour-title");
+    tourCard.setAttribute("aria-describedby", "tour-line");
+    const tourWords = document.createElement("div");
+    tourWords.className = "tour-words";
+    tourWords.setAttribute("aria-live", "polite");
+    const tourTitle = document.createElement("h2");
+    tourTitle.id = "tour-title";
+    const tourLine = document.createElement("p");
+    tourLine.id = "tour-line";
+    tourWords.append(tourTitle, tourLine);
+    const tourFoot = document.createElement("div");
+    tourFoot.className = "tour-foot";
+    const tourCount = document.createElement("span");
+    tourCount.className = "tour-count";
+    tourCount.id = "tour-count";
+    const tourSkip = tourButton("Skip", "plain-button", () => endTour());
+    tourSkip.id = "tour-skip";
+    const tourNext = tourButton("Next", "primary-button", () => tourStep(tourState ? tourState.step + 1 : 0));
+    tourNext.id = "tour-next";
+    tourFoot.append(tourCount, tourSkip, tourNext);
+    tourCard.append(tourWords, tourFoot);
+    tourEl.append(tourRing, tourCard);
+    document.body.appendChild(tourEl);
+    // Nothing under the tour scrolls while it runs (a swipe or the wheel on the dim layer).
+    tourEl.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
+    tourEl.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
+
+    function startTour() {
+      if (tourState) return;
+      closeTourOffer();
+      if (dialogState) cancelDialog();
+      if (mentorState) closeMentor();
+      tourState = { step: -1, keep: { tab: settings.tab, recipeView: settings.recipeView }, inerted: [], raf: 0, last: "" };
+      tourEl.classList.remove("hidden");
+      tourState.inerted = tourInert();
+      tourStep(0);
+      tourFollow();
+      queueBackCheck();   // so the phone's Back button ends it
+    }
+    function tourStep(n) {
+      if (!tourState) return;
+      if (n >= TOUR_STOPS.length) { endTour(); return; }
+      const stop = TOUR_STOPS[n];
+      tourState.step = n;
+      tourState.last = "";
+      stop.go();
+      window.scrollTo(0, 0);
+      tourTitle.textContent = stop.title;
+      tourLine.textContent = stop.line;
+      tourCount.textContent = `${n + 1} of ${TOUR_STOPS.length}`;
+      const last = n === TOUR_STOPS.length - 1;
+      tourSkip.classList.toggle("hidden", last);
+      tourNext.textContent = last ? "Done" : "Next";
+      tourEl.dataset.stop = stop.title.toLowerCase();
+      tourPlace();
+      tourNext.focus({ preventScroll: true });
+    }
+    // The highlighted area: the stop's elements as they are on screen now (one box round all of them). A stop with "first" uses the
+    // first one that is showing (Painting's tab row, or the Painting piece of the bar when a recipe is open and the row is hidden).
+    function tourBox() {
+      const stop = TOUR_STOPS[tourState.step];
+      let els = stop.target().filter(tourShown);
+      if (stop.first) els = els.slice(0, 1);
+      if (!els.length) return null;
+      const boxes = els.map(el => el.getBoundingClientRect());
+      const left = Math.min(...boxes.map(b => b.left)), top = Math.min(...boxes.map(b => b.top));
+      const right = Math.max(...boxes.map(b => b.right)), bottom = Math.max(...boxes.map(b => b.bottom));
+      const round = els.length === 1 && els[0].id === "mentor-button";
+      return { left: left - TOUR_PAD, top: top - TOUR_PAD, width: right - left + 2 * TOUR_PAD, height: bottom - top + 2 * TOUR_PAD, round };
+    }
+    // Puts the ring on the area and the card above or below it, never over it. Run every frame while the tour is open, so the ring follows
+    // a screen that is still moving in, a turned phone or a resized window; it only moves anything when the area has moved.
+    function tourPlace() {
+      if (!tourState) return;
+      const box = tourBox();
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const key = box ? [box.left, box.top, box.width, box.height, vw, vh].map(Math.round).join() : "none:" + vw + "," + vh;
+      if (key === tourState.last) return;
+      tourState.last = key;
+      tourRing.classList.toggle("hidden", !box);
+      tourRing.classList.toggle("tour-round", !!(box && box.round));
+      const cardW = Math.min(360, vw - 2 * 16);
+      tourCard.style.width = cardW + "px";
+      const cardH = tourCard.offsetHeight;
+      if (!box) {
+        tourCard.style.left = Math.round((vw - cardW) / 2) + "px";
+        tourCard.style.top = Math.round((vh - cardH) / 2) + "px";
+        return;
+      }
+      // A very tall area on a short screen (the Nexus card at 320 x 568) leaves no room for the card above or below it: the ring then
+      // takes in only the top of it (the part on screen above the card), so the card still never covers what is ringed.
+      const roomBelow = vh - (box.top + box.height) - TOUR_GAP - TOUR_EDGE, roomAbove = box.top - TOUR_GAP - TOUR_EDGE;
+      if (roomBelow < cardH && roomAbove < cardH) box.height = Math.max(44, vh - TOUR_EDGE - cardH - TOUR_GAP - box.top);
+      const jump = !tourState.placed;   // the first place is taken at once; later stops glide from the one before
+      if (jump) tourRing.style.transition = "none";
+      Object.assign(tourRing.style, { left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px" });
+      if (jump) { void tourRing.offsetWidth; tourRing.style.transition = ""; tourState.placed = true; }
+      const below = vh - (box.top + box.height) - TOUR_GAP - TOUR_EDGE, above = box.top - TOUR_GAP - TOUR_EDGE;
+      let top;
+      if (below >= cardH || below >= above) top = box.top + box.height + TOUR_GAP;
+      else top = box.top - TOUR_GAP - cardH;
+      top = Math.max(TOUR_EDGE, Math.min(top, vh - cardH - TOUR_EDGE));
+      const mid = box.left + box.width / 2;
+      const left = Math.max(16, Math.min(mid - cardW / 2, vw - cardW - 16));
+      tourCard.style.left = Math.round(left) + "px";
+      tourCard.style.top = Math.round(top) + "px";
+    }
+    function tourFollow() {
+      if (!tourState) return;
+      tourPlace();
+      tourState.raf = requestAnimationFrame(tourFollow);
+    }
+    function endTour() {
+      const state = tourState;
+      if (!state) return;
+      tourState = null;
+      cancelAnimationFrame(state.raf);
+      tourEl.classList.add("hidden");
+      delete tourEl.dataset.stop;
+      for (const el of state.inerted) el.inert = false;
+      shoppingFrom = null;
+      if (!launching) enterLaunch();
+      // Put back the section the app remembers (the tour's own moves were never saved: see saveSettings)
+      settings.tab = state.keep.tab;
+      if (state.keep.recipeView === undefined) delete settings.recipeView; else settings.recipeView = state.keep.recipeView;
+      const home = document.querySelector('.tabs button[data-tab="dashboard"]');
+      if (home) home.focus({ preventScroll: true });
+      queueBackCheck();
+    }
+    document.getElementById("tour-replay").addEventListener("click", startTour);
+    // Escape ends the tour (or answers Skip to the offer); Tab goes round the card's own buttons. Runs first, and no other key reaches the app.
+    window.addEventListener("keydown", (event) => {
+      if (!tourState && !tourOffer) return;
+      const card = tourState ? tourCard : tourOffer;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (tourState) endTour(); else closeTourOffer();
+      } else if (event.key === "Tab") {
+        wrapTab(event, [...card.querySelectorAll("button")].filter(b => !b.classList.contains("hidden")));
+      }
+      event.stopPropagation();
+    }, true);
+
     // ================= START UP =================
     applyPalette(settings.palette);
     seedExampleRecipes();   // v24: only on a brand-new start
@@ -25619,6 +25866,8 @@
 
     // What Back would close right now, as a function that closes it, or null if nothing.
     function backTarget() {
+      if (tourState) return endTour;          // TR1: Back ends the tour, on the start circle
+      if (tourOffer) return closeTourOffer;   // TR1: Back answers the offer with Skip
       if (dialogState) return cancelDialog;   // v21.7: a question box sits over everything; Back = No / Cancel
       if (mentorState) return closeMentor;    // X5: the Mentor window; Back closes it
       if (similarState) return closeSimilar;  // v65: the Similar paints pop-up; Back closes it

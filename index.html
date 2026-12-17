@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=206"></script>
-  <script src="early.js?v=206"></script>
+  <script src="mentor-looks.js?v=207"></script>
+  <script src="early.js?v=207"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -3224,6 +3224,29 @@
     .seg > button.lq-fill::after { content: attr(data-lq-label); content: attr(data-lq-label) / ""; position: absolute; inset: 0; box-sizing: border-box; padding: inherit;
       display: flex; align-items: center; justify-content: center; text-align: center; border-radius: inherit; pointer-events: none;
       background: var(--accent-fill, var(--accent)); color: var(--on-accent); }
+    /* ===== TR1: Show me around. The dim layer is the ring's own huge shadow, so the highlighted area stays bright; the see-through layer over
+       everything (.tour) takes every tap. The ring is 2px in the theme's accent with a glow that pulses every 1.8 s (still with reduce motion).
+       The card follows the theme. app.js places the ring and the card from the real element on screen. ===== */
+    .tour { position: fixed; inset: 0; z-index: 250; touch-action: none; overscroll-behavior: contain; }
+    .tour-ring { position: fixed; box-sizing: border-box; border: 2px solid var(--accent); border-radius: var(--radius-card); pointer-events: none;
+      box-shadow: 0 0 0 200vmax var(--scrim); transition: left var(--motion-med) var(--motion-ease-out), top var(--motion-med) var(--motion-ease-out),
+      width var(--motion-med) var(--motion-ease-out), height var(--motion-med) var(--motion-ease-out); }
+    .tour-ring.tour-round { border-radius: 50%; }
+    .tour-ring::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 0 14px 3px var(--accent);
+      animation: tour-pulse 1.8s ease-in-out infinite; }
+    @keyframes tour-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+    .tour-card { position: fixed; box-sizing: border-box; max-width: calc(100vw - 32px); background: var(--card); color: var(--text);
+      border: var(--border-width) var(--border-style) var(--border); border-radius: var(--radius-card); box-shadow: 0 8px 28px var(--shadow);
+      padding: 14px 14px 12px; display: grid; gap: 10px; }
+    .tour-card h2 { margin: 0; font-size: 1.05rem; }
+    .tour-card p { margin: 4px 0 0; line-height: 1.4; }
+    .tour-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .tour-foot button { min-height: 44px; min-width: 64px; padding: 10px 14px; font-size: 1rem; }
+    .tour-count { margin-right: auto; color: var(--muted); font-size: 0.9rem; }
+    .tour-offer { position: fixed; inset: 0; z-index: 250; background: var(--scrim); }
+    .tour-offer-card { left: 50%; top: var(--ring-cy, 50%); width: min(320px, calc(100vw - 32px)); transform: translate(-50%, -50%); }
+    .tour-replay { width: 100%; min-height: 44px; margin-bottom: 12px; }
+    @media (prefers-reduced-motion: reduce) { .tour-ring::after { animation: none; opacity: 0.6; } .tour-ring { transition: none; } }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -3862,6 +3885,8 @@
 
     <!-- ===== TAB: Help (how to use the app) ===== -->
     <section id="view-help" class="hidden">
+      <!-- TR1: replays the six-stop tour (app.js, "TR1:"). -->
+      <button type="button" class="plain-button tour-replay" id="tour-replay">Show me around</button>
       <div class="card" id="help-five">
         <h2>The basics</h2>
         <p class="hint" id="help-safety">Common hobby tips, not safety advice. Always follow the maker's instructions and safety sheet, and work somewhere well ventilated and safe.</p>
@@ -3877,6 +3902,7 @@
         <details>
           <summary>Getting started</summary>
           <ol>
+            <li><strong>Show me around</strong>, at the top of this page, points out the main parts of the app in six quick stops. Skip or Back ends it.</li>
             <li id="help-example-recipes">A new start comes with example units, recipes, schemes and paints. Each example says <strong>Example recipe</strong> or <strong>Example scheme</strong> above its name, and the example recipes sit inside the example schemes. <strong>Clear examples</strong>, on Models, removes them (one Undo brings them back); anything you've changed stays yours. <strong>Keep them</strong> makes them yours. To make a recipe real, open an example paint on Palette and choose <strong>More options → Swap for a real paint</strong>. <strong>Settings → Your data → Restore example recipes</strong> brings the examples back.</li>
             <li>Add your units: one at a time with <strong>Models → + Add unit</strong>, or a whole army at once with <strong>Paste army list</strong> or <strong>Import CSV</strong>, which are on the same panel (see <strong>Importing</strong>). <strong>Category</strong> is optional: type any words you like, such as Characters, to group units your way.</li>
             <li>As you build and paint, press the right arrow on a unit to move it up a stage (or open <strong>Details</strong> and pick any stage from <strong>Jump to stage</strong>).</li>
@@ -4397,7 +4423,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=206" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=207" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4410,18 +4436,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=206"></script>
-  <script src="schemes.js?v=206"></script>
-  <script src="detail-recipes.js?v=206"></script>
-  <script src="basing-tips.js?v=206"></script>
-  <script src="mentor-tips.js?v=206"></script>
-  <script src="guides-data.js?v=206"></script>
-  <script src="guides-groups.js?v=206"></script>
-  <script src="mentor-data.js?v=206"></script>
-  <script src="mentor-engine.js?v=206"></script>
-  <script src="where-to-buy.js?v=206"></script>
-  <script src="photo-editor.js?v=206"></script>
-  <script src="changelog.js?v=206"></script>
-  <script src="app.js?v=206"></script>
+  <script src="colour.js?v=207"></script>
+  <script src="schemes.js?v=207"></script>
+  <script src="detail-recipes.js?v=207"></script>
+  <script src="basing-tips.js?v=207"></script>
+  <script src="mentor-tips.js?v=207"></script>
+  <script src="guides-data.js?v=207"></script>
+  <script src="guides-groups.js?v=207"></script>
+  <script src="mentor-data.js?v=207"></script>
+  <script src="mentor-engine.js?v=207"></script>
+  <script src="where-to-buy.js?v=207"></script>
+  <script src="photo-editor.js?v=207"></script>
+  <script src="changelog.js?v=207"></script>
+  <script src="app.js?v=207"></script>
 </body>
 </html>

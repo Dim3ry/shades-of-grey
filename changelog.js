@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v207", date: "17 Dec 2026", changes: [
+        "A new person is offered Show me around, a one-minute tour of the main parts of the app.",
+        "Replay it any time from the top of How it works."
+      ] },
       { version: "v206", date: "17 Dec 2026", changes: [
         "Photo editor: fill the background with a plain colour, from a row of swatches or your own pick.",
         "You can now give each model in a unit a nickname, such as Sergeant, with the pencil next to its name.",
