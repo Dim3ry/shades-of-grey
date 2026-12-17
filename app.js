@@ -10175,15 +10175,35 @@
       const edit = window.PhotoEditor ? await new Promise((resolve) => {
         askYesNo(files.length === 1 ? "Edit this image?" : "Edit these images?", () => resolve(true), { yes: "Edit", no: "Not now", onNo: () => resolve(false) });
       }) : false;
+      let rest = null;   // PE1d: "keep" or "delete" once "Do this for the rest" was ticked
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         let prepared = { facts };
         if (edit) {
           const edited = await editPickedPhoto(file, i, files.length);
-          if (edited) prepared = { facts, edited };
+          if (edited) {
+            // Something was painted: keep the original too? (Nothing painted never asks.)
+            const keep = rest ? rest === "keep" : await askKeepOriginal(files.length - i - 1, (choice) => { rest = choice; });
+            prepared = { facts, edited: keep ? edited : { full: edited.full } };
+          }
         }
         await addUnitPhoto(model, file, modelIndex, prepared);
       }
+    }
+    // PE1d: "Keep the original too?" Resolves true (keep) or false (delete). Only the Delete button deletes: Escape, the Back arrow
+    // and anything that closes the question count as Keep, so a photo is never lost by closing it. later = photos still to come in
+    // this pick; when there are some, a tick box "Do this for the rest" is shown and onRest("keep" | "delete") is called if it was ticked.
+    function askKeepOriginal(later, onRest) {
+      return new Promise((resolve) => {
+        let ticked = false;
+        const finish = (keep) => { if (ticked) onRest(keep ? "keep" : "delete"); resolve(keep); };
+        askYesNo("Keep the original too?", () => finish(true), {
+          yes: "Keep", no: "Delete",
+          onNoButton: () => finish(false),
+          onNo: () => finish(true),
+          tick: later > 0 ? { label: "Do this for the rest", onTick: (checked) => { ticked = checked; } } : null,
+        });
+      });
     }
     // Opens the editor for one picked file. Returns { full, orig } if something was painted, else null (Skip, Done with
     // nothing painted, or a picture that could not be opened: the caller then saves the file as normal).
@@ -10210,8 +10230,9 @@
     // modelIndex: for units tracked model-by-model, which model it shows (or undefined).
     // PE1b: prepared (optional) is what was worked out when the photos were picked, before the editor question:
     //   facts:  { date, stage, model? }  the photo's date, stage and model number as they were at that moment
-    //   edited: { full, orig }           the photo was painted on in the editor: full is the new picture (JPEG), orig the unedited
-    //                                    picture (JPEG, at most 1200 px), which is kept inside the same record (PE1a) with the "kept" flag
+    //   edited: { full, orig? }          the photo was painted on in the editor: full is the new picture (JPEG). orig, the unedited
+    //                                    picture (JPEG, at most 1200 px), is there only if the "Keep the original too?" answer was Keep (PE1d):
+    //                                    it is kept inside the same record (PE1a) with the "kept" flag. Without orig nothing is kept and no flag is set.
     // Without it (older callers) everything is worked out here, as before.
     async function addUnitPhoto(model, file, modelIndex, prepared) {
       let record;
@@ -11119,8 +11140,9 @@
       const notice = cfg.mode === "notice";   // UX1b: a message with one OK button, up until it's dismissed
       dialogMessage.textContent = cfg.message;
       dialogPick.replaceChildren();
-      dialogPick.classList.toggle("hidden", !pick);
+      dialogPick.classList.toggle("hidden", !(pick || cfg.tick));   // PE1d: a plain question can carry one tick box
       if (pick) dialogPick.appendChild(cfg.content);
+      else if (cfg.tick) dialogPick.appendChild(cfg.tick);
       dialogExtra.classList.toggle("hidden", !pick || !cfg.extra);   // RS3b: the Owned sheet has no extra button
       dialogExtra.textContent = cfg.extra || "";
       dialogBox.classList.toggle("dialog-pick-mode", pick);
@@ -11209,11 +11231,21 @@
       }
     });
 
+    //   options.tick (PE1d): { label, onTick(checked) } adds a tick box under the question; onTick is told how it was left whenever the question ends.
     function askYesNo(message, onYes, options) {
       const opts = options || {};
+      let tick = null, tickBox = null;
+      if (opts.tick) {
+        tick = document.createElement("label");
+        tick.className = "check-label dialog-tick";
+        tickBox = document.createElement("input");
+        tickBox.type = "checkbox";
+        tick.append(tickBox, " " + opts.tick.label);
+      }
       showDialog({
-        mode: "yesno", message, yes: opts.yes, no: opts.no, danger: !!opts.danger,
+        mode: "yesno", message, yes: opts.yes, no: opts.no, danger: !!opts.danger, tick,
         onDone: (ok, noButton) => {
+          if (tickBox && opts.tick.onTick) opts.tick.onTick(tickBox.checked);
           if (ok) onYes();
           else if (noButton && opts.onNoButton) opts.onNoButton();   // UX1
           else if (opts.onNo) opts.onNo();
@@ -24659,12 +24691,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=201".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=202".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v201";
+    const APP_VERSION = "v202";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

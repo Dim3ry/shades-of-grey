@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v202", date: "17 Dec 2026", changes: [
+        "After you paint on a photo you are asked whether to keep the original too. Keep stores it with the photo and in full backups; Delete does not.",
+        "Fixes and tidying."
+      ] },
       { version: "v201", date: "16 Dec 2026", changes: [
         "When you add photos to a unit you can now edit them first: paint over the background to black out other models and clutter.",
         "Fixes and tidying."
