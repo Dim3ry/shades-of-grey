@@ -1,5 +1,7 @@
 """PE1b (v201): the photo editor, part 1b. Adding photos to a unit asks "Edit this image?"; Edit steps through the photos in a full-screen
-editor where painting blacks out the background; Done keeps the unedited picture silently inside the photo's record.
+editor where painting blacks out the background; Done keeps the unedited picture inside the photo's record.
+(PE1d, v202: Done after painting now asks "Keep the original too?" first. This test answers Keep, so every check below about what is
+stored still holds. The question itself is tested in test_v202.py.)
 
 Uses a made-up picture with known colours (left half red, right half blue), so every pixel check has a known answer.
 Set SOG_SHOTS to a folder to also save screenshots there (nothing is written otherwise)."""
@@ -104,6 +106,11 @@ def choose(page, label):
 def editors(page):
     return page.evaluate("() => document.querySelectorAll('.pe').length")
 
+def answer_keep(page):
+    """PE1d: after painting, Done asks 'Keep the original too?'. These PE1b checks are about the kept original, so answer Keep."""
+    question(page)
+    page.click("#dialog-yes")
+
 def shot(page, name):
     if SHOTS:
         os.makedirs(SHOTS, exist_ok=True)
@@ -161,6 +168,7 @@ def main():
               dark(canvas_px(page, .25, .5)) and canvas_px(page, .25, .1) == before_top and near(canvas_px(page, .25, .1), RED) and near(canvas_px(page, .75, .5), BLUE), (canvas_px(page, .25, .5), canvas_px(page, .25, .1)))
         page.evaluate("() => { models.find(m => m.id === 1).stage = 6; }")   # the unit moves on while the editor is open
         page.click(".pe button:has-text('Done')")
+        answer_keep(page)
         wait_photos(page, 1, 4)
         ph = photos(page, 1)
         new = ph[3]
@@ -171,7 +179,7 @@ def main():
         check("the stored original is the unedited picture", near(pixel(page, new["id"], "orig", .25, .5), RED) and near(pixel(page, new["id"], "orig", .75, .5), BLUE))
         check("the thumbnail is made from the edited picture", page.evaluate("""async (id) => { const r = await getPhoto(id); const img = await loadImage(r.thumb); const c = document.createElement('canvas');
             c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(Math.floor(img.width * .25), Math.floor(img.height * .5), 1, 1).data; return d[0] < 40 && d[1] < 40 && d[2] < 40; }""", new["id"]))
-        check("nothing was asked after Done", not page.evaluate("!document.getElementById('dialog-backdrop').classList.contains('hidden')"))
+        check("the question has been answered and closed", not page.evaluate("!document.getElementById('dialog-backdrop').classList.contains('hidden')"))   # PE1d: was "nothing was asked after Done" (PE1b kept silently)
         check("date and stage are the ones from when the photos were picked (stage 3, not the 6 it moved to meanwhile)", new["stage"] == 3 and new["date"] == page.evaluate("todayISO()"), new)
         check("cover choice and timeline order are unchanged (new photo last)", page.evaluate("models.find(m => m.id === 1).coverPhoto") == cover and page.evaluate("timeline(models.find(m => m.id === 1)).map(p => p.id)")[-1] == new["id"])
         page.evaluate("() => { models.find(m => m.id === 1).stage = 3; }")
@@ -203,6 +211,7 @@ def main():
         check("after Skip the first is saved and the second shows '2 of 3', with one editor only", len(photos(page, 1)) == total + 1 and editors(page) == 1 and page.evaluate("document.querySelectorAll('canvas.pe-canvas').length") == 1)
         drag(page, (.2, .5), (.8, .5))
         page.click(".pe button:has-text('Done')")
+        answer_keep(page)
         page.wait_for_function("() => document.querySelector('.pe-title') && document.querySelector('.pe-title').textContent === '3 of 3'", timeout=8000)
         page.wait_for_timeout(250)
         check("after Done the second is saved (edited) and the third shows '3 of 3'", len(photos(page, 1)) == total + 2 and photos(page, 1)[-1].get("kept") is True)
@@ -259,6 +268,7 @@ def main():
         question(page); page.click("#dialog-yes"); editor_open(page)
         drag(page, (.1, .5), (.4, .5))
         page.click(".pe button:has-text('Done')")
+        answer_keep(page)
         wait_photos(page, 2, 1)
         n2 = photos(page, 2)[0]
         check("model number and that model's own stage are kept on an edited photo", n2.get("model") == 1 and n2["stage"] == 2 and n2.get("kept") is True, n2)
