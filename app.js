@@ -4743,6 +4743,8 @@
             if (Number.isInteger(p.model) && p.model >= 0 && p.model < model.count) note.model = p.model;
             // "kept": a kept original picture exists in the photo's record. Only an exact true counts.
             if (p.kept === true) note.kept = true;
+            // PE3: "rev" counts how often the picture was replaced, so another open window knows to read it again.
+            if (Number.isInteger(p.rev) && p.rev > 0 && p.rev < 1e9) note.rev = p.rev;
             return note;
           }) : [];
         if (photos.length) model.photos = photos; else delete model.photos;
@@ -10023,6 +10025,7 @@
     // We keep them here so each photo is only read from the database once.
     const thumbUrls = new Map();   // photo id -> address of its thumbnail
     const fullUrls = new Map();    // photo id -> address of its full-size picture
+    const pendingOrigDrops = new Map();   // PE3: photo id -> the drop of its original that is waiting for Undo time to pass
 
     function newPhotoId() { return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
     function photoIds(model) { return (model.photos || []).map(p => p.id); }
@@ -10136,6 +10139,8 @@
           const record = await getPhoto(p.id);
           if (record && record.thumb) {
             thumbUrls.set(p.id, URL.createObjectURL(record.thumb));
+            // PE3: an original nothing points at any more (the page was closed during the Undo time) is let go here.
+            if (record.orig && !p.kept && !pendingOrigDrops.has(p.id)) putPhotoWithOrig(p.id, record.full, record.thumb).catch(() => {});
           } else {
             m.photos = m.photos.filter(x => x.id !== p.id);
             if (!m.photos.length) delete m.photos;
@@ -10301,6 +10306,100 @@
         forgetUrls(id);
         deletePhotoFile(id);
       }, seconds * 1000 + 500);
+    }
+
+    // PE3: edit a saved photo from the viewer. The editor opens on the kept original (empty mask) when there is one, else on the
+    // picture as it is now. Done replaces the picture and its thumbnail; id, date, stage, model and cover are not touched. With a kept
+    // original nothing is asked and the original stays. Without one, a painted edit asks "Keep the original too?": Keep stores the
+    // picture as it was before this edit. Nothing painted, Skip, Escape and Back change nothing.
+    function liveNote(modelId, id) {
+      const m = models.find(x => x.id === modelId);
+      return m ? (m.photos || []).find(p => p.id === id) || null : null;
+    }
+    // Give a photo's pictures new web addresses, so every place that shows it (card, strip, cover, viewer) shows the new one at once.
+    function refreshPhotoUrls(id, full, thumb) {
+      forgetUrls(id);
+      thumbUrls.set(id, URL.createObjectURL(thumb));
+      fullUrls.set(id, URL.createObjectURL(full));
+    }
+    let editingSaved = false;
+    async function editSavedPhoto(model, id) {
+      if (editingSaved || !window.PhotoEditor || window.PhotoEditor.isOpen()) return;
+      editingSaved = true;
+      try {
+        const note = liveNote(model.id, id);
+        if (!note) return;
+        let rec = null;
+        try { rec = await getPhoto(id); } catch (error) { /* handled below */ }
+        if (!rec || !rec.full) { notify("That photo couldn't be opened."); return; }
+        const hasOrig = !!(note.kept && rec.orig);
+        let result;
+        try { result = await window.PhotoEditor.open({ blob: hasOrig ? rec.orig : rec.full, index: 0, count: 1, onState: queueBackCheck }); }
+        catch (error) { notify("The photo editor couldn't open."); return; }
+        if (!result || result.status !== "edited") return;
+        const keepCopy = hasOrig ? true : await askKeepOriginal(0, () => {});
+        const orig = hasOrig ? rec.orig : (keepCopy ? rec.full : undefined);
+        let thumb;
+        try { thumb = await resizeToBlob(await loadImage(result.blob), 240, 0.75); }
+        catch (error) { notify("That image couldn't be read. Try a different photo."); return; }
+        const now = liveNote(model.id, id);   // the photo may have been deleted while the editor was open
+        if (!now) return;
+        try { await putPhotoWithOrig(id, result.blob, thumb, orig); }
+        catch (error) { notify("The photo couldn't be saved. The device may be out of space, or this browser may block storage (e.g. a private window)."); return; }
+        if (orig) now.kept = true; else delete now.kept;
+        now.rev = (now.rev || 0) + 1;
+        refreshPhotoUrls(id, result.blob, thumb);
+        commit("Photo edited");
+      } finally {
+        editingSaved = false;
+        if (viewer) drawViewer();
+      }
+    }
+    // PE3: "Revert to original" and "Delete original", both with Undo. The note changes straight away. The original's file is only
+    // removed once the Undo message has gone (the same way as Delete photo: a timer, and Undo cancels it). The pictures the person
+    // might still want back are held here until then. pendingOrigDrops: photo id -> the token of the drop that is waiting.
+    async function dropOriginal(model, id, revert) {
+      const note = liveNote(model.id, id);
+      if (!note || !note.kept || pendingOrigDrops.has(id)) return;
+      let rec = null;
+      try { rec = await getPhoto(id); } catch (error) { /* handled below */ }
+      if (!rec || !rec.orig) { delete note.kept; render(); if (viewer) drawViewer(); return; }   // nothing there after all: forget the flag
+      const before = { full: rec.full, thumb: rec.thumb, orig: rec.orig };
+      let thumb = null;
+      if (revert) {
+        try {
+          thumb = await resizeToBlob(await loadImage(rec.orig), 240, 0.75);
+          await putPhotoWithOrig(id, rec.orig, thumb, rec.orig);   // the original is the picture now; its own copy goes after Undo time
+        } catch (error) { notify("The photo couldn't be saved. The device may be out of space, or this browser may block storage (e.g. a private window)."); return; }
+        refreshPhotoUrls(id, rec.orig, thumb);
+        note.rev = (note.rev || 0) + 1;
+      }
+      delete note.kept;
+      const token = {};
+      pendingOrigDrops.set(id, token);
+      const ok = commit(revert ? "Reverted to the original" : "Original deleted", async () => {
+        if (pendingOrigDrops.get(id) !== token) return;
+        pendingOrigDrops.delete(id);
+        const back = liveNote(model.id, id);
+        if (!back) return;
+        try { await putPhotoWithOrig(id, before.full, before.thumb, before.orig); } catch (error) { /* the picture is still the original */ return; }
+        back.kept = true;
+        if (revert) { back.rev = (back.rev || 0) + 1; refreshPhotoUrls(id, before.full, before.thumb); }
+        render();
+        if (viewer) drawViewer();
+      }, "Undo", UNDO_SECONDS);
+      if (viewer) drawViewer();
+      if (!ok) { pendingOrigDrops.delete(id); return; }   // not saved: the original's file stays
+      setTimeout(async () => {
+        if (pendingOrigDrops.get(id) !== token) return;   // Undo was pressed
+        pendingOrigDrops.delete(id);
+        const now = liveNote(model.id, id);
+        if (now && now.kept) return;
+        try {
+          const cur = await getPhoto(id);
+          if (cur && cur.orig) await putPhotoWithOrig(id, cur.full, cur.thumb);
+        } catch (error) { /* left for the next start to tidy */ }
+      }, UNDO_SECONDS * 1000 + 500);
     }
 
     // Make a photo the unit's cover (the picture on its card).
@@ -10577,7 +10676,24 @@
         deleteUnitPhoto(model, p.id);
         if (next) { viewer.photoId = next.id; drawViewer(); } else closeViewer();
       });
-      buttons.append(cover, compare, del);
+      const edit = document.createElement("button");
+      edit.className = "plain-button";
+      edit.textContent = "Edit photo";
+      edit.disabled = !window.PhotoEditor;
+      edit.addEventListener("click", () => editSavedPhoto(model, p.id));
+      buttons.append(cover, compare, edit);
+      if (p.kept) {
+        const revert = document.createElement("button");
+        revert.className = "plain-button";
+        revert.textContent = "Revert to original";
+        revert.addEventListener("click", () => dropOriginal(model, p.id, true));
+        const dropOrig = document.createElement("button");
+        dropOrig.className = "plain-button";
+        dropOrig.textContent = "Delete original";
+        dropOrig.addEventListener("click", () => dropOriginal(model, p.id, false));
+        buttons.append(revert, dropOrig);
+      }
+      buttons.append(del);
 
       viewerBody.append(stageBox, caption, form, buttons);
     }
@@ -24691,12 +24807,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=204".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=205".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v204";
+    const APP_VERSION = "v205";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25366,7 +25482,10 @@
         applyMentorLook();   // U6b: a look chosen in the other window
       }
       if (wasPaused) unreadableParts = [];
+      const revsBefore = new Map();   // PE3: a photo whose picture was replaced in the other window is read again here
+      for (const m of models) for (const p of m.photos || []) revsBefore.set(p.id, p.rev || 0);
       if (unitsText) models = load();
+      for (const m of models) for (const p of m.photos || []) if (revsBefore.has(p.id) && revsBefore.get(p.id) !== (p.rev || 0)) forgetUrls(p.id);
       book = loadRecipes();
       // Drop anything open that no longer exists.
       for (const id of [...openIds]) if (!models.some(m => m.id === id)) openIds.delete(id);
@@ -25380,7 +25499,7 @@
       } finally {
         holdSaves = false;
       }
-      loadThumbs().catch(() => {});   // new photos added in the other window
+      loadThumbs().then(() => { if (viewer) drawViewer(); }).catch(() => {});   // new photos added in the other window
       if (unreadableParts.length) { showSaveProblem(); return; }   // DS1
       if (wasPaused) { usualSaveBanner(); hideSaveProblem(); }      // DS1: readable again, so saving carries on
       showToast("Updated with changes from another window", null, null, 4);
