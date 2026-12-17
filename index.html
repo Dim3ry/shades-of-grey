@@ -837,10 +837,17 @@
        Theme variables only: the stage colour, --accent, --background, --border, --muted. */
     .each-row { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 8px;
                 border: var(--border-width) var(--border-style) var(--border); border-left: 4px solid var(--stage-colour); border-radius: var(--radius-control); }
-    .each-name { flex: 1 1 0; min-width: 0; display: block; font-size: 0.875rem; color: var(--text); }
+    .each-name { flex: 1 1 0; width: 0; min-width: 0; display: block;   /* NN1: width 0 so a long nickname shortens with ... instead of widening the row */ font-size: 0.875rem; color: var(--text); }
     .each-label { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* v21.8: "Today", "Yesterday" or "Since 7 Oct" under the model's name. */
     .each-since { display: block; font-size: 0.75rem; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* NN1: the rename pencil sits after the model's name. It is drawn small, with a 44 px tap area (the ::after). */
+    .which-model { width: 9rem; flex: 1 1 auto; min-width: 0; max-width: 15rem; text-overflow: ellipsis; }
+    .each-top { display: flex; align-items: center; gap: 2px; min-width: 0; }
+    .each-top .each-label { min-width: 0; }
+    .each-rename { position: relative; flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+                   background: transparent; color: var(--muted); border: 0; border-radius: var(--radius-control); }
+    .each-rename::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
     .each-step { display: flex; align-items: center; gap: 4px; flex: none; }
     .each-mid { width: 88px; flex: none; display: grid; gap: 4px; justify-items: center; text-align: center; }
     .each-stage-name { font-size: 0.8125rem; font-weight: 700; color: var(--stage-colour); overflow-wrap: anywhere; line-height: 1.15; }
@@ -3890,6 +3897,7 @@
             <li id="help-track-each">Open a unit with more than one model, press <strong>Details</strong>, then <strong>Track models separately</strong> under its stage, to paint one model at a time. Each model gets its own row with a back button, its stage name and an up button. Each row has the date line and a thin progress bar. A unit of more than 8 models groups its rows by stage. <strong>Track as one batch</strong> goes back: if the models are at different stages, the app asks first, then puts them all at the stage of the furthest-behind model. Both have an <strong>Undo</strong>. It works for units of up to 100 models.</li>
             <li id="help-jump-stage">Open a unit, press <strong>Details</strong> and pick a stage from <strong>Jump to stage</strong>, to go straight to any stage, forwards or back. If you track each model separately, <strong>Move all models to stage</strong> moves them all at once. Every jump has an <strong>Undo</strong>.</li>
             <li id="help-model-dates">If you track each model separately, each model says under its name when it reached its stage: <strong>Today</strong>, <strong>Yesterday</strong>, or <strong>Since 7 Oct</strong>. Hold or long-press the date to see it in full.</li>
+            <li id="help-model-nicknames">If you track each model separately, press the pencil next to a model's name to give it a nickname, such as Sergeant. Clear it to go back to Model 1, Model 2 and so on.</li>
             <li id="help-unfinished-work">Unfinished work is kept: if the page reloads or the app closes while you are part-way through adding a unit, writing a recipe, or pasting notes into Paste recipes, the app keeps what you had. Next time you open the Models or Painting tab, a card says <strong>We kept your unfinished…</strong>. <strong>Keep going</strong> puts it all back. <strong>Discard</strong> asks first, then throws it away for good (there is no Undo). A kept draft is never replaced by accident: for a recipe, <strong>Not now</strong> starts the new one and keeps the unfinished one for later. Only one unfinished recipe is kept at a time. It stays on this device and is not in your backups.</li>
             <li id="help-typing">Typing: while the cursor is in a text box, the menu bar at the bottom hides so it can't sit on your keyboard. Tap somewhere else and it comes back.</li>
             <li id="help-sort-models"><strong>Sort</strong> on the Models tab picks the order of your units: by game, then army, then name (the usual one), by name only, by stage, or by the last time a unit moved. <strong>Build my own order</strong> lets you pick up to three things to sort by, each from first to last or last to first. Your choice is kept.</li>
