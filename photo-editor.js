@@ -6,6 +6,9 @@
 //     (0 = not painted, 255 = fully painted), no canvas inside it. The screen shows the picture with the effect applied
 //     through the mask. The rubber simply takes paint off the mask, which puts the original picture back.
 //     (Tap-select, reopening the editor later and more effects add to this same mask.)
+//   - PE2: the Select tool. A tap adds the connected area of similar colour to that same mask. It works on a smaller copy of the
+//     picture (500 px across at most) kept as CIELAB colours, fills outwards from the tap with its own stack (no recursion), and
+//     scales the result back up with a 1 to 2 px soft edge. The Range slider redoes the last tap live.
 //   - Only ONE editor can be open at a time, and everything it holds (picture, mask, undo steps, the canvas) is let go when it closes.
 //   - Undo keeps, for each stroke, only the rectangle of the mask that stroke touched, as it was just before the stroke.
 //
@@ -23,6 +26,63 @@
   const JPEG_QUALITY = 0.82;              // the same as the app's own full-size pictures
   // Brush sizes are how wide the brush looks ON THE SCREEN (in CSS pixels), so small feels the same on any picture.
   const BRUSH_SCREEN_PX = { small: 12, medium: 28, large: 56 };
+  // Select (PE2). The fill runs on a copy at most this many pixels across, so a tap is quick on a slow phone.
+  const SELECT_MAX_SIDE = 500;
+  const RANGE_DEFAULT = 50;                // the Range slider runs 0 (narrow) to 100 (wide); the middle is the default
+  const EDGE_SOFT_PX = 1.5;                // the selected edge fades over about this many picture pixels
+  // How far a colour may be from the tapped colour (CIELAB distance, about 1 = barely visible, 20 = clearly another colour).
+  // A bigger Range is always a bigger number, so a wider Range never selects less.
+  const rangeToTolerance = (range) => 4 + 0.3 * range;   // 4 (narrow) to 34 (wide), 19 in the middle
+  const SEED_RADIUS = 2;                   // the tapped colour is the average of a 5 x 5 patch (on the small copy)
+
+  // sRGB to CIELAB (D65), for a whole picture. Returns a Float32Array with L, a, b for every pixel.
+  const LINEAR = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const c = i / 255; LINEAR[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  // f(t) of the Lab formula from a table of 4096 steps (a cube root per channel per pixel is the slow part on a phone); the error is under 0.05.
+  const F_STEPS = 4096, F_TABLE = new Float32Array(F_STEPS + 1);
+  for (let i = 0; i <= F_STEPS; i++) { const t = i / F_STEPS; F_TABLE[i] = t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+  function toLab(px, count) {
+    const lab = new Float32Array(count * 3);
+    const f = (t) => F_TABLE[(t * F_STEPS + 0.5) | 0];
+    for (let i = 0, p = 0, o = 0; i < count; i++, p += 4, o += 3) {
+      const r = LINEAR[px[p]], g = LINEAR[px[p + 1]], b = LINEAR[px[p + 2]];
+      const fx = f((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047);
+      const fy = f(0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
+      const fz = f((0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883);
+      lab[o] = 116 * fy - 16; lab[o + 1] = 500 * (fx - fy); lab[o + 2] = 200 * (fy - fz);
+    }
+    return lab;
+  }
+
+  // The connected area around (sx, sy) whose colour is within tol of ref. Own stack, four-way neighbours, nothing recursive.
+  // Returns { sel, x0, y0, x1, y1 }: sel has 1 for selected pixels (0 elsewhere); the box (far edge not included) holds all of them.
+  function fillSimilar(lab, sw, sh, sx, sy, ref, tol) {
+    const n = sw * sh, tol2 = tol * tol;
+    const sel = new Uint8Array(n);                // 0 not looked at yet, 1 selected, 2 looked at and too different
+    const stack = new Int32Array(n);              // every pixel is pushed at most once, so n places are always enough
+    let sp = 0;
+    const seed = sy * sw + sx;
+    sel[seed] = 1; stack[sp++] = seed;            // the tapped pixel is always in
+    const rl = ref[0], ra = ref[1], rb = ref[2];
+    let x0 = sx, x1 = sx, y0 = sy, y1 = sy;
+    while (sp > 0) {
+      const i = stack[--sp];
+      const x = i % sw, y = (i - x) / sw;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let k = 0; k < 4; k++) {
+        let j;
+        if (k === 0) { if (x === 0) continue; j = i - 1; }
+        else if (k === 1) { if (x === sw - 1) continue; j = i + 1; }
+        else if (k === 2) { if (y === 0) continue; j = i - sw; }
+        else { if (y === sh - 1) continue; j = i + sw; }
+        if (sel[j] !== 0) continue;
+        const o = j * 3, dl = lab[o] - rl, da = lab[o + 1] - ra, db = lab[o + 2] - rb;
+        if (dl * dl + da * da + db * db <= tol2) { sel[j] = 1; stack[sp++] = j; } else sel[j] = 2;
+      }
+    }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (sel[y * sw + x] === 2) sel[y * sw + x] = 0;   // only 0 and 1 from here on
+    return { sel, x0, y0, x1: x1 + 1, y1: y1 + 1 };
+  }
 
   // The effects. Each says how one pixel looks when m (0 to 255) of it is painted.
   // pixel(base, p, m, out, q, extra): base[p..p+3] is the original pixel, out[q..q+3] is where the result goes.
@@ -93,6 +153,7 @@
   }
 
   let current = null;   // the one open editor, or null
+  function countPainted(mask) { let n = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > 127) n++; return n; }   // only for the tests
 
   function loadBlob(blob) {
     return new Promise((resolve, reject) => {
@@ -132,7 +193,11 @@
         w, h, canvas, ctx, base, mask, img,
         blur: null,             // the blurred copy of the whole picture, made the first time Blur is used
         effect: "blackout",
-        tool: "brush",          // "brush" or "rubber"
+        tool: "brush",          // "brush", "select" or "rubber"
+        range: RANGE_DEFAULT,   // Select: 0 narrow to 100 wide
+        small: null,            // Select: the small copy { sw, sh, lab }, made the first time it is needed
+        lastTap: null,          // Select: the last tap { sx, sy, before, rect, stepped }, while the Range slider may still redo it
+        tapMs: 0, labMs: 0, selectRuns: 0,   // only for the tests: how long the last tap and the small copy took
         size: "medium",
         undo: [],               // saved rectangles of the mask, oldest first
         undoBytes: 0,
@@ -182,8 +247,16 @@
       const toolRow = el("div", "pe-row");
       toolRow.setAttribute("role", "group");
       toolRow.setAttribute("aria-label", "Tool");
-      const toolChips = [["Brush", "brush"], ["Rubber", "rubber"]].map(([t, v]) => makeChip(t, "tool", v));
+      const toolChips = [["Brush", "brush"], ["Select", "select"], ["Rubber", "rubber"]].map(([t, v]) => makeChip(t, "tool", v));
       toolRow.append(...toolChips);
+      // The Range slider takes the place of the brush sizes while Select is the tool.
+      const rangeRow = el("div", "pe-row pe-range-row");
+      rangeRow.hidden = true;
+      const rangeLabel = el("span", "pe-label", "Range");
+      const rangeInput = el("input", "pe-range");
+      rangeInput.type = "range"; rangeInput.min = "0"; rangeInput.max = "100"; rangeInput.step = "1"; rangeInput.value = String(RANGE_DEFAULT);
+      rangeInput.setAttribute("aria-label", "Range, narrow to wide");
+      rangeRow.append(rangeLabel, rangeInput);
 
       const buttonRow = el("div", "pe-row pe-buttons");
       const makeButton = (label, cls) => { const b = el("button", cls, label); b.type = "button"; return b; };
@@ -193,7 +266,7 @@
       const doneBtn = makeButton("Done", "primary-button");
       buttonRow.append(undoBtn, resetBtn, skipBtn, doneBtn);
 
-      controls.append(effectRow, sizeRow, toolRow, buttonRow);
+      controls.append(effectRow, sizeRow, rangeRow, toolRow, buttonRow);
       root.append(top, stage, controls);
       document.body.appendChild(root);
       const previousBodyOverflow = document.body.style.overflow;
@@ -242,6 +315,15 @@
         for (let y = 0; y < rh; y++) {
           const from = (r.y0 + y) * w + r.x0;
           data.set(mask.subarray(from, from + rw), y * rw);
+        }
+        return { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, data };
+      }
+      function saveRectFrom(src, r) {   // the same, from any list the size of the mask (Select keeps one from before its tap)
+        const rw = r.x1 - r.x0, rh = r.y1 - r.y0;
+        const data = new Uint8Array(rw * rh);
+        for (let y = 0; y < rh; y++) {
+          const from = (r.y0 + y) * w + r.x0;
+          data.set(src.subarray(from, from + rw), y * rw);
         }
         return { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, data };
       }
@@ -328,8 +410,10 @@
       function onDown(event) {
         if (ed.busy || ed.stroke || (event.pointerType === "mouse" && event.button !== 0)) return;
         event.preventDefault();
-        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* not essential */ }
         const pt = pointOnPicture(event);
+        if (ed.tool === "select") { selectAt(pt.x, pt.y); return; }   // a tap, not a stroke
+        ed.lastTap = null;   // the mask is about to change in another way, so the Range slider no longer redoes a tap
+        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* not essential */ }
         ed.stroke = { pointerId: event.pointerId, snap: null, last: pt };
         paintTo(pt.x, pt.y, null);
       }
@@ -358,6 +442,118 @@
       canvas.addEventListener("pointercancel", onUp);
       canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
+      // ----- Select (PE2) -----
+      // The small copy of the picture as CIELAB colours, made once, the first time it is needed.
+      function ensureSmall() {
+        if (ed.small) return ed.small;
+        const t0 = performance.now();
+        const f = Math.min(1, SELECT_MAX_SIDE / Math.max(w, h));
+        const sw = Math.max(1, Math.round(w * f)), sh = Math.max(1, Math.round(h * f));
+        const c = document.createElement("canvas");
+        c.width = sw; c.height = sh;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.imageSmoothingEnabled = true;
+        x.imageSmoothingQuality = "high";
+        x.drawImage(ed.img, 0, 0, sw, sh);   // shrinking averages the pixels, so a speck of noise does not decide
+        const px = x.getImageData(0, 0, sw, sh).data;
+        c.width = 0; c.height = 0;
+        ed.small = { sw, sh, lab: toLab(px, sw * sh) };
+        ed.labMs = performance.now() - t0;
+        return ed.small;
+      }
+      // Fill from the tap, then add the result to the mask (never taking anything off it). Returns the rectangle of the mask that
+      // really changed, or null. tap.before is the whole mask as it was before this tap.
+      function selectInto(tap) {
+        const { sw, sh, lab } = ed.small;
+        const sx = tap.sx, sy = tap.sy;
+        const ref = [0, 0, 0];
+        let count = 0;
+        for (let y = Math.max(0, sy - SEED_RADIUS); y <= Math.min(sh - 1, sy + SEED_RADIUS); y++) {
+          for (let x = Math.max(0, sx - SEED_RADIUS); x <= Math.min(sw - 1, sx + SEED_RADIUS); x++) {
+            const o = (y * sw + x) * 3;
+            ref[0] += lab[o]; ref[1] += lab[o + 1]; ref[2] += lab[o + 2]; count++;
+          }
+        }
+        ref[0] /= count; ref[1] /= count; ref[2] /= count;
+        const area = fillSimilar(lab, sw, sh, sx, sy, ref, rangeToTolerance(ed.range));
+        const sel = area.sel;
+        // Scale up to the full picture. Each picture pixel looks at the four nearest small pixels (bilinear), and the edge is
+        // sharpened so it fades over about EDGE_SOFT_PX picture pixels.
+        const stepX = w / sw, stepY = h / sh;
+        const gain = Math.max(1, Math.max(stepX, stepY) / EDGE_SOFT_PX);
+        const fx0 = Math.max(0, Math.floor((area.x0 - 1) * stepX) - 1), fx1 = Math.min(w, Math.ceil((area.x1 + 1) * stepX) + 1);
+        const fy0 = Math.max(0, Math.floor((area.y0 - 1) * stepY) - 1), fy1 = Math.min(h, Math.ceil((area.y1 + 1) * stepY) + 1);
+        const cols = fx1 - fx0;
+        const xa = new Int32Array(cols), xb = new Int32Array(cols), xt = new Float32Array(cols);
+        for (let i = 0; i < cols; i++) {
+          const u = (fx0 + i + 0.5) / stepX - 0.5;
+          const a = Math.floor(u);
+          xt[i] = u - a;
+          xa[i] = Math.min(sw - 1, Math.max(0, a)); xb[i] = Math.min(sw - 1, Math.max(0, a + 1));
+        }
+        let cx0 = w, cy0 = h, cx1 = 0, cy1 = 0;
+        for (let y = fy0; y < fy1; y++) {
+          const v = (y + 0.5) / stepY - 0.5;
+          const ya = Math.floor(v), ty = v - ya;
+          const r0 = Math.min(sh - 1, Math.max(0, ya)) * sw, r1 = Math.min(sh - 1, Math.max(0, ya + 1)) * sw;
+          const row = y * w;
+          for (let i = 0; i < cols; i++) {
+            const a = sel[r0 + xa[i]], b = sel[r0 + xb[i]], c = sel[r1 + xa[i]], d = sel[r1 + xb[i]];
+            let m;
+            if (a === b && b === c && c === d) m = a ? 255 : 0;
+            else {
+              const tx = xt[i];
+              const t = ((a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty - 0.5) * gain + 0.5;
+              m = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
+            }
+            const q = row + fx0 + i;
+            if (m > mask[q]) {
+              mask[q] = m;
+              const x = fx0 + i;
+              if (x < cx0) cx0 = x; if (x >= cx1) cx1 = x + 1; if (y < cy0) cy0 = y; if (y >= cy1) cy1 = y + 1;
+            }
+          }
+        }
+        return cx1 > cx0 ? { x0: cx0, y0: cy0, x1: cx1, y1: cy1 } : null;
+      }
+      // Run (or redo) a tap. A redo first puts the mask back to how it was before the tap, so Range never adds to its own earlier result.
+      function runSelect(tap, redo) {
+        const t0 = performance.now();
+        const old = tap.rect;
+        if (redo && old) {
+          for (let y = old.y0; y < old.y1; y++) mask.set(tap.before.subarray(y * w + old.x0, y * w + old.x1), y * w + old.x0);
+        }
+        if (tap.stepped) { const s = ed.undo.pop(); ed.undoBytes -= s.data.length; tap.stepped = false; }   // this tap is still ONE undo step
+        const changed = selectInto(tap);
+        if (changed) { pushUndo(saveRectFrom(tap.before, changed)); tap.stepped = true; }
+        tap.rect = changed;
+        const all = old && changed ? { x0: Math.min(old.x0, changed.x0), y0: Math.min(old.y0, changed.y0), x1: Math.max(old.x1, changed.x1), y1: Math.max(old.y1, changed.y1) } : (changed || old);
+        if (all) render(all.x0, all.y0, all.x1, all.y1);
+        ed.selectRuns++;
+        ed.tapMs = performance.now() - t0;
+        refreshButtons();
+      }
+      function selectAt(x, y) {
+        if (!(x >= 0 && y >= 0 && x < w && y < h)) return;   // never outside the picture (this also drops a missing or odd number)
+        const t0 = performance.now();
+        const sm = ensureSmall();
+        const tap = { sx: Math.min(sm.sw - 1, Math.floor(x * sm.sw / w)), sy: Math.min(sm.sh - 1, Math.floor(y * sm.sh / h)), before: mask.slice(), rect: null, stepped: false };
+        ed.lastTap = tap;
+        runSelect(tap, false);
+        ed.tapMs = performance.now() - t0;   // the whole tap, the small copy included the first time
+      }
+      let redoWanted = false;
+      rangeInput.addEventListener("input", () => {
+        ed.range = Math.max(0, Math.min(100, Number(rangeInput.value) || 0));
+        if (redoWanted) return;
+        redoWanted = true;
+        requestAnimationFrame(() => {   // several slider moves between two screen updates count as one
+          redoWanted = false;
+          if (ed.closed || ed.busy || ed.stroke || !ed.lastTap) return;
+          runSelect(ed.lastTap, true);
+        });
+      });
+
       // ----- the buttons -----
       function anyPainted() {
         for (let i = 0; i < mask.length; i++) if (mask[i]) return true;
@@ -369,6 +565,8 @@
         for (const b of effectChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.effect));
         for (const b of sizeChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.size));
         for (const b of toolChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.tool));
+        sizeRow.hidden = ed.tool === "select";
+        rangeRow.hidden = ed.tool !== "select";
       }
       // One effect per photo: switching redraws the whole painted area at once (the mask itself does not change).
       for (const b of effectChips) b.addEventListener("click", () => {
@@ -378,11 +576,17 @@
         refreshButtons();
       });
       for (const b of sizeChips) b.addEventListener("click", () => { ed.size = b.dataset.value; refreshButtons(); });
-      for (const b of toolChips) b.addEventListener("click", () => { ed.tool = b.dataset.value; refreshButtons(); });
+      for (const b of toolChips) b.addEventListener("click", () => {
+        ed.tool = b.dataset.value;
+        refreshButtons();
+        // Make the small copy for Select just after the chip has been drawn, so the first tap does not have to wait for it.
+        if (ed.tool === "select" && !ed.small) requestAnimationFrame(() => setTimeout(() => { if (!ed.closed && !ed.small) ensureSmall(); }, 0));
+      });
       undoBtn.addEventListener("click", () => {
         if (ed.busy || ed.stroke) return;
         const s = ed.undo.pop();
         if (!s) return;
+        ed.lastTap = null;
         ed.undoBytes -= s.data.length;
         putRect(s);
         render(s.x0, s.y0, s.x1, s.y1);
@@ -390,6 +594,7 @@
       });
       resetBtn.addEventListener("click", () => {
         if (ed.busy || ed.stroke || !anyPainted()) return;
+        ed.lastTap = null;
         pushUndo(saveRect({ x0: 0, y0: 0, x1: w, y1: h }));   // Reset can be undone too
         mask.fill(0);
         render(0, 0, w, h);
@@ -406,7 +611,7 @@
         document.removeEventListener("keydown", onKey, true);
         // Let everything go: the picture, the mask, the undo steps and the canvas itself.
         ed.undo = []; ed.undoBytes = 0; ed.stroke = null;
-        ed.base = null; ed.mask = null; ed.blur = null; ed.img = null;
+        ed.base = null; ed.mask = null; ed.blur = null; ed.img = null; ed.small = null; ed.lastTap = null;
         canvas.width = 0; canvas.height = 0;
         root.remove();
         document.body.style.overflow = previousBodyOverflow;
@@ -459,7 +664,7 @@
     // Only for the tests: how much the open editor is holding.
     _state() {
       if (!current) return null;
-      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, blurBuilt: !!current.blur };
+      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, blurBuilt: !!current.blur, range: current.range, tapMs: current.tapMs, labMs: current.labMs, selectRuns: current.selectRuns, painted: countPainted(current.mask) };
     },
     UNDO_CAP_BYTES, UNDO_MIN_STEPS,
   };
