@@ -474,9 +474,10 @@ def main():
         check("the model's name is still there", page.evaluate("""() => [...document.querySelectorAll('#view-units li.unit[data-id="1"] .each-name')].map(l => l.firstChild.textContent)""")
               == ["Model 1", "Model 2", "Model 3", "Model 4"])
         # M2: the per-row stage menu became a written stage name between two chevron buttons.
-        check("each row's stage name and back / up buttons are there and 44 px",
+        # NN1: a row now has three buttons (back, up and the rename pencil, a real 44 px button), all measured directly.
+        check("each row's stage name and back / up / rename buttons are there and 44 px",
               page.evaluate("""() => [...document.querySelectorAll('#view-units li.unit[data-id="1"] .each-list li')].every(li =>
-                  li.querySelector('.each-stage-name') && li.querySelectorAll('button').length === 2 &&
+                  li.querySelector('.each-stage-name') && li.querySelectorAll('button').length === 3 &&
                   [...li.querySelectorAll('button')].every(b => b.getBoundingClientRect().width >= 43.5 && b.getBoundingClientRect().height >= 43.5))"""))
         shot(page, "v21-8-model-dates-dark-390.png")
 

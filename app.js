@@ -523,6 +523,7 @@
     // 80 for a unit's name, game, faction and nickname; 200 (the rename box) for recipe and scheme names.
     // Text saved on this device before is left as it is.
     const UNIT_TEXT_MAX = 80;
+    const MAX_NICKNAME = 30;   // NN1: the longest nickname for one model (defined here, before saved data is read)
     const BOOK_NAME_MAX = 200;
     const SHOWN_NAME_MAX = 300;   // see shownText
 
@@ -4675,6 +4676,22 @@
       if (s.length <= max) return s;
       return s.slice(0, max).replace(/[\uD800-\uDBFF]$/, "").trim();   // never leave half an emoji
     }
+    // NN1: a model's nickname is plain text: control characters out, trimmed, at most 30 characters.
+    function cleanNickname(text) {
+      return cutText(String(text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim(), MAX_NICKNAME);
+    }
+    // A list with one entry per model ("" = no nickname), cut to the unit's size, with empty ends dropped.
+    function cleanNicknames(list, count) {
+      if (!Array.isArray(list)) return [];
+      const out = list.slice(0, count || 1).map(x => typeof x === "string" ? cleanNickname(x) : "");
+      while (out.length && !out[out.length - 1]) out.pop();
+      return out;
+    }
+    // What to call model number `index` (0 = Model 1): its nickname, else "Model N". `lower` gives "model N" for mid-sentence use.
+    function nameOfModel(model, index, lower) {
+      const n = model.each && Array.isArray(model.modelNicknames) ? model.modelNicknames[index] : "";
+      return (typeof n === "string" && n) || `${lower ? "model" : "Model"} ${index + 1}`;
+    }
     function capUnitText(m) {
       const out = { ...m };
       for (const key of ["name", "hobby", "faction", "nickname", "category"]) if (typeof m[key] === "string") out[key] = cutText(m[key], UNIT_TEXT_MAX);
@@ -4718,6 +4735,9 @@
           delete model.each;
           delete model.stages;
         }
+        // NN1: nicknames for individually tracked models. Only meaningful while each model is tracked.
+        const nicknames = model.each ? cleanNicknames(m.modelNicknames, model.count) : [];
+        if (nicknames.length) model.modelNicknames = nicknames; else delete model.modelNicknames;
         // Dates: keep only ones that look like "2026-10-07".
         const isDate = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
         if (!isDate(model.added)) delete model.added;
@@ -4907,12 +4927,13 @@
         return;
       }
       const id = model.id;
-      const before = JSON.stringify({ each: model.each, stage: model.stage, stages: model.stages, log: model.log });
+      const before = JSON.stringify({ each: model.each, stage: model.stage, stages: model.stages, log: model.log, names: model.modelNicknames });
       const undo = () => {
         const unit = models.find(m => m.id === id);
         if (!unit) return;
         const was = JSON.parse(before);
         if (was.each) { unit.each = true; unit.stages = was.stages; } else { delete unit.each; delete unit.stages; }
+        if (was.names) unit.modelNicknames = was.names; else delete unit.modelNicknames;   // NN1
         unit.stage = was.stage;
         unit.log = was.log;
         render();
@@ -4927,6 +4948,7 @@
       const goBack = () => {
         delete model.each;
         delete model.stages;
+        delete model.modelNicknames;   // NN1: nicknames belong to individually tracked models
         if (spread) logStage(model, model.stage);
         commit(`${displayName(model)}: tracked as one batch`, undo);
       };
@@ -4944,10 +4966,14 @@
     function resizeEach(model) {
       if (!model.each) return;
       // Too many models to track one by one (v14): go back to painting it as a batch.
-      if (model.count > MAX_EACH) { delete model.each; delete model.stages; return; }
+      if (model.count > MAX_EACH) { delete model.each; delete model.stages; delete model.modelNicknames; return; }
       const n = model.count || 1;
       while (model.stages.length < n) model.stages.push(0);
       model.stages.length = n;
+      if (model.modelNicknames) {   // NN1: nicknames follow the model number; the last ones go when models are dropped
+        const kept = cleanNicknames(model.modelNicknames, n);
+        if (kept.length) model.modelNicknames = kept; else delete model.modelNicknames;
+      }
       model.stage = lowest(model.stages);
     }
 
@@ -8395,6 +8421,24 @@
       if (!chevronCache[dir]) chevronCache[dir] = makeChevron(dir);
       return chevronCache[dir].cloneNode(true);
     }
+    // NN1: a small pencil in the text colour, drawn like the chevrons.
+    function pencilIcon() {
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("width", "16");
+      svg.setAttribute("height", "16");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+      svg.appendChild(path);
+      return svg;
+    }
     function makeChevron(dir) {
       const NS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(NS, "svg");
@@ -8905,10 +8949,35 @@
       focusRowButton(model.id, index, dir);
     }
 
+    // NN1: give one model a nickname (max 30 characters). Empty goes back to "Model N". Only the name changes:
+    // photos and stages stay on the model number. Cancel or Escape changes nothing.
+    function renameEachModel(model, index) {
+      const id = model.id;
+      askText(`Name for ${nameOfModel(model, index, true)}:`, (model.modelNicknames && model.modelNicknames[index]) || "", (answer) => {
+        if (answer === null) return;
+        const unit = models.find(m => m.id === id);
+        if (!unit || !unit.each || index >= unit.stages.length) return;
+        const nick = cleanNickname(answer);
+        const before = unit.modelNicknames ? unit.modelNicknames.slice() : null;
+        if ((before && before[index] || "") === nick) { render(); return; }
+        const list = cleanNicknames(before || [], unit.stages.length);
+        while (list.length <= index) list.push("");
+        list[index] = nick;
+        while (list.length && !list[list.length - 1]) list.pop();
+        if (list.length) unit.modelNicknames = list; else delete unit.modelNicknames;
+        commit(nick ? `Named ${nick}` : `Back to Model ${index + 1}`, () => {
+          const u = models.find(m => m.id === id);
+          if (!u) return;
+          if (before && before.length) u.modelNicknames = before; else delete u.modelNicknames;
+          render();
+        });
+      }, { yes: "Save", maxLength: MAX_NICKNAME });
+    }
+
     function buildEachRow(model, index) {
       const st = model.stages[index];
       const top = STAGES.length - 1;
-      const who = `Model ${index + 1}`;
+      const who = nameOfModel(model, index);   // NN1: the nickname, else "Model N"
       const row = document.createElement("li");
       row.className = "each-row";
       row.style.setProperty("--stage-colour", `var(--stage-${st})`);
@@ -8924,7 +8993,19 @@
       const label = document.createElement("span");
       label.className = "each-label";
       label.textContent = who;
-      name.appendChild(label);
+      label.title = who;   // NN1: a long nickname is cut with ... on a narrow screen; holding it shows it in full
+      // NN1: a small pencil next to the name. The tap area is 44 px (a larger hit area on the button).
+      const rename = document.createElement("button");
+      rename.type = "button";
+      rename.className = "each-rename";
+      rename.setAttribute("aria-label", "Rename model");
+      rename.title = `Rename ${who}`;
+      rename.appendChild(pencilIcon());
+      rename.addEventListener("click", () => renameEachModel(model, index));
+      const nameTop = document.createElement("span");
+      nameTop.className = "each-top";
+      nameTop.append(label, rename);
+      name.appendChild(nameTop);
       // v21.8: when this model reached its stage ("Today", "Yesterday", "Since 7 Oct"), from the unit's diary.
       // Left out when the diary can't say.
       const since = modelSince(model, index);
@@ -9256,7 +9337,7 @@
           stageName.className = "photo-stage";
           stageName.textContent = stage === null ? "Stage not set" : STAGES[stage];
           const when = document.createElement("small");
-          when.textContent = shortDate(p.date) + (photoModel(model, p) !== null ? ` · Model ${p.model + 1}` : "");
+          when.textContent = shortDate(p.date) + (photoModel(model, p) !== null ? ` · ${nameOfModel(model, p.model)}` : "");
           caption.append(dot, stageName, when);
           item.append(open, caption);
           strip.appendChild(item);
@@ -9286,8 +9367,9 @@
       if (model.each) {
         which = document.createElement("select");
         which.setAttribute("aria-label", "Which model is in the photo?");
+        which.className = "which-model";   // NN1: a long nickname must not widen the screen
         which.add(new Option("Which model? Whole unit", ""));
-        model.stages.forEach((st, i) => which.add(new Option(`Model ${i + 1} (${STAGES[st]})`, String(i))));
+        model.stages.forEach((st, i) => which.add(new Option(`${nameOfModel(model, i)} (${STAGES[st]})`, String(i))));
         actions.appendChild(which);
       }
       picker.addEventListener("change", async () => {
@@ -9315,7 +9397,7 @@
     // "Basecoated · 7 Oct 2026 · Model 2", for screen readers and the photo viewer.
     function photoCaption(model, p) {
       const parts = [validStageIndex(p.stage) ? STAGES[p.stage] : "Stage not set", shortDate(p.date)];
-      if (photoModel(model, p) !== null) parts.push(`Model ${p.model + 1}`);
+      if (photoModel(model, p) !== null) parts.push(nameOfModel(model, p.model));
       return parts.join(" · ");
     }
     // Which model a photo shows: only meaningful while the unit is tracked model-by-model
@@ -9423,7 +9505,7 @@
       setStage(model, after, model.each ? index : undefined);
       if (!redrawWithStageMotion(moving, direction, render)) { showNotSaved(); return; }   // DS1
       if (flourish) doneFxPlay([flourish], model.each ? "row" : "unit", model.each ? index : undefined);   // DN1
-      const who = model.each ? `${displayName(model)}, model ${index + 1}` : displayName(model);
+      const who = model.each ? `${displayName(model)}, ${nameOfModel(model, index, true)}` : displayName(model);
       showToast(prideLine(model, wasDone) || `${who} → ${STAGES[after]}`, () => {
         const unit = models.find(m => m.id === id);
         if (!unit) return;
@@ -9826,7 +9908,7 @@
       const wasDone = isDone(model.stage);
       const flourish = doneFxSnap(model);   // DN1
       setStage(model, stage, index);
-      const who = index !== undefined ? `${displayName(model)}, model ${index + 1}`
+      const who = index !== undefined ? `${displayName(model)}, ${nameOfModel(model, index, true)}`
         : model.each ? `All of ${displayName(model)}` : displayName(model);
       const saved = redrawWithStageMotion(moving, stage > moving.fromStage ? 1 : -1, () => commit(prideLine(model, wasDone) || `${who} → ${STAGES[stage]}`, () => {
         const unit = models.find(m => m.id === id);
@@ -10645,7 +10727,7 @@
         modelLabel.textContent = "Which model?";
         const modelSelect = document.createElement("select");
         modelSelect.add(new Option("Whole unit", ""));
-        model.stages.forEach((st, i) => modelSelect.add(new Option(`Model ${i + 1}`, String(i))));
+        model.stages.forEach((st, i) => modelSelect.add(new Option(nameOfModel(model, i), String(i))));
         modelSelect.value = photoModel(model, p) !== null ? String(p.model) : "";
         modelSelect.addEventListener("change", () => {
           editPhotoNote(model, p.id, "model", modelSelect.value === "" ? null : Number(modelSelect.value));
@@ -11264,6 +11346,7 @@
       dialogBox.classList.toggle("dialog-pick-mode", pick);
       dialogInput.classList.toggle("hidden", !text);
       dialogArea.classList.toggle("hidden", !show);
+      if (text && cfg.maxLength) dialogInput.maxLength = cfg.maxLength; else dialogInput.removeAttribute("maxlength");   // NN1
       dialogInput.value = text ? (cfg.initial || "") : "";
       dialogArea.value = show ? (cfg.initial || "") : "";
       dialogYes.textContent = cfg.yes || (text || notice ? "OK" : show ? "Close" : "Yes");
@@ -11370,7 +11453,7 @@
     }
     function askText(message, initial, onDone, options) {
       const opts = options || {};
-      showDialog({ mode: "text", message, initial, yes: opts.yes, no: opts.no, onDone });
+      showDialog({ mode: "text", message, initial, yes: opts.yes, no: opts.no, maxLength: opts.maxLength, onDone });
     }
     function showTextToCopy(message, text) {
       showDialog({ mode: "show", message, initial: text, onDone: () => {} });
@@ -24807,12 +24890,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=205".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=206".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v205";
+    const APP_VERSION = "v206";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

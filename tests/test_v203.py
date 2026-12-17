@@ -104,8 +104,8 @@ def main():
         print("\n--- 1. The effect chips ---")
         open_editor(page, "noise")
         chips = page.evaluate("""() => { const g = document.querySelector('.pe [aria-label="Effect"]'); return g ? [...g.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent, on: b.getAttribute('aria-pressed'), w: r.width, h: r.height }; }) : null; }""")
-        check("the Effect group has two chips, Black out and Blur, with Black out on", chips and [c["t"] for c in chips] == ["Black out", "Blur"] and [c["on"] for c in chips] == ["true", "false"], chips)
-        check("both chips are at least 44 px", chips and all(c["w"] >= 44 and c["h"] >= 44 for c in chips), chips)
+        check("the Effect group has three chips, Black out, Blur and Colour (PE4 added Colour), with Black out on", chips and [c["t"] for c in chips] == ["Black out", "Blur", "Colour"] and [c["on"] for c in chips] == ["true", "false", "false"], chips)
+        check("all three chips are at least 44 px", chips and all(c["w"] >= 44 and c["h"] >= 44 for c in chips), chips)
         check("nothing is built for Blur until it is used", state(page)["effect"] == "blackout" and state(page)["blurBuilt"] is False)
 
         print("\n--- 2. Blur changes only the painted area; switching redraws all of it ---")

@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=205"></script>
-  <script src="early.js?v=205"></script>
+  <script src="mentor-looks.js?v=206"></script>
+  <script src="early.js?v=206"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -837,10 +837,17 @@
        Theme variables only: the stage colour, --accent, --background, --border, --muted. */
     .each-row { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 8px;
                 border: var(--border-width) var(--border-style) var(--border); border-left: 4px solid var(--stage-colour); border-radius: var(--radius-control); }
-    .each-name { flex: 1 1 0; min-width: 0; display: block; font-size: 0.875rem; color: var(--text); }
+    .each-name { flex: 1 1 0; width: 0; min-width: 0; display: block;   /* NN1: width 0 so a long nickname shortens with ... instead of widening the row */ font-size: 0.875rem; color: var(--text); }
     .each-label { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* v21.8: "Today", "Yesterday" or "Since 7 Oct" under the model's name. */
     .each-since { display: block; font-size: 0.75rem; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* NN1: the rename pencil sits after the model's name. The button itself is 44 px; negative side margins keep the row from widening. */
+    .which-model { width: 9rem; flex: 1 1 auto; min-width: 0; max-width: 15rem; text-overflow: ellipsis; }
+    .each-top { display: flex; align-items: center; gap: 2px; min-width: 0; }
+    .each-top .each-label { min-width: 0; }
+    .each-rename { position: relative; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0 -10px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+                   background: transparent; color: var(--muted); border: 0; border-radius: var(--radius-control); }
+    .each-rename::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }   /* same 44 px as the button; the NN1 test measures it */
     .each-step { display: flex; align-items: center; gap: 4px; flex: none; }
     .each-mid { width: 88px; flex: none; display: grid; gap: 4px; justify-items: center; text-align: center; }
     .each-stage-name { font-size: 0.8125rem; font-weight: 700; color: var(--stage-colour); overflow-wrap: anywhere; line-height: 1.15; }
@@ -1057,6 +1064,17 @@
     .pe-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pe-label { color: var(--muted); font-size: 0.8125rem; margin-right: 2px; }
     .pe-row .chip { min-width: 44px; min-height: 44px; }
+    /* PE4: block colour swatches. Each is a 44 px round tap area; the selected one gets a thick ring and a tick, not colour alone. */
+    .pe-swatches { gap: 10px; }
+    /* While Colour is off the row takes no room and cannot be tapped or focused, but keeps its real 44 px size (visibility, not display: none). */
+    .pe-row.pe-swatches[hidden] { display: flex; visibility: hidden; position: absolute; left: 0; width: 100%; pointer-events: none; }
+    .pe-controls { position: relative; }
+    .pe-swatch { position: relative; width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid #5b6670; cursor: pointer; display: inline-block; }
+    .pe-swatch[aria-pressed="true"], .pe-swatch.is-selected { box-shadow: 0 0 0 3px var(--photo-bg, #0c1418), 0 0 0 5px #e6edf3; }
+    .pe-swatch[aria-pressed="true"]::after, .pe-swatch.is-selected::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.25rem; font-weight: 700; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+    .pe-swatch-custom { background: conic-gradient(#e5484d, #f5d90a, #30a46c, #3b9eff, #8e4ec6, #e5484d); overflow: hidden; }
+    .pe-swatch-custom .pe-custom-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+    .pe-swatch-custom:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
     .pe-buttons { display: grid; grid-template-columns: repeat(4, 1fr); }
     .pe-buttons button { min-height: 44px; min-width: 44px; padding: 8px 6px; }
     .pe-buttons button:disabled { opacity: 0.45;  cursor: default; }
@@ -3882,6 +3900,7 @@
             <li id="help-track-each">Open a unit with more than one model, press <strong>Details</strong>, then <strong>Track models separately</strong> under its stage, to paint one model at a time. Each model gets its own row with a back button, its stage name and an up button. Each row has the date line and a thin progress bar. A unit of more than 8 models groups its rows by stage. <strong>Track as one batch</strong> goes back: if the models are at different stages, the app asks first, then puts them all at the stage of the furthest-behind model. Both have an <strong>Undo</strong>. It works for units of up to 100 models.</li>
             <li id="help-jump-stage">Open a unit, press <strong>Details</strong> and pick a stage from <strong>Jump to stage</strong>, to go straight to any stage, forwards or back. If you track each model separately, <strong>Move all models to stage</strong> moves them all at once. Every jump has an <strong>Undo</strong>.</li>
             <li id="help-model-dates">If you track each model separately, each model says under its name when it reached its stage: <strong>Today</strong>, <strong>Yesterday</strong>, or <strong>Since 7 Oct</strong>. Hold or long-press the date to see it in full.</li>
+            <li id="help-model-nicknames">If you track each model separately, press the pencil next to a model's name to give it a nickname, such as Sergeant. Clear it to go back to Model 1, Model 2 and so on.</li>
             <li id="help-unfinished-work">Unfinished work is kept: if the page reloads or the app closes while you are part-way through adding a unit, writing a recipe, or pasting notes into Paste recipes, the app keeps what you had. Next time you open the Models or Painting tab, a card says <strong>We kept your unfinished…</strong>. <strong>Keep going</strong> puts it all back. <strong>Discard</strong> asks first, then throws it away for good (there is no Undo). A kept draft is never replaced by accident: for a recipe, <strong>Not now</strong> starts the new one and keeps the unfinished one for later. Only one unfinished recipe is kept at a time. It stays on this device and is not in your backups.</li>
             <li id="help-typing">Typing: while the cursor is in a text box, the menu bar at the bottom hides so it can't sit on your keyboard. Tap somewhere else and it comes back.</li>
             <li id="help-sort-models"><strong>Sort</strong> on the Models tab picks the order of your units: by game, then army, then name (the usual one), by name only, by stage, or by the last time a unit moved. <strong>Build my own order</strong> lets you pick up to three things to sort by, each from first to last or last to first. Your choice is kept.</li>
@@ -4378,7 +4397,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=205" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=206" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4391,18 +4410,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=205"></script>
-  <script src="schemes.js?v=205"></script>
-  <script src="detail-recipes.js?v=205"></script>
-  <script src="basing-tips.js?v=205"></script>
-  <script src="mentor-tips.js?v=205"></script>
-  <script src="guides-data.js?v=205"></script>
-  <script src="guides-groups.js?v=205"></script>
-  <script src="mentor-data.js?v=205"></script>
-  <script src="mentor-engine.js?v=205"></script>
-  <script src="where-to-buy.js?v=205"></script>
-  <script src="photo-editor.js?v=205"></script>
-  <script src="changelog.js?v=205"></script>
-  <script src="app.js?v=205"></script>
+  <script src="colour.js?v=206"></script>
+  <script src="schemes.js?v=206"></script>
+  <script src="detail-recipes.js?v=206"></script>
+  <script src="basing-tips.js?v=206"></script>
+  <script src="mentor-tips.js?v=206"></script>
+  <script src="guides-data.js?v=206"></script>
+  <script src="guides-groups.js?v=206"></script>
+  <script src="mentor-data.js?v=206"></script>
+  <script src="mentor-engine.js?v=206"></script>
+  <script src="where-to-buy.js?v=206"></script>
+  <script src="photo-editor.js?v=206"></script>
+  <script src="changelog.js?v=206"></script>
+  <script src="app.js?v=206"></script>
 </body>
 </html>

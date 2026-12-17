@@ -110,7 +110,31 @@
         out[q + 3] = base[p + 3];
       },
     },
+    colour: {
+      label: "Colour",
+      prepare(ed) { return ed.colour; },   // [r, g, b] of the chosen block colour
+      pixel(base, p, m, out, q, c) {
+        const keep = 255 - m;   // painted pixels slide from the original to the plain colour, so the edge of the brush stays soft
+        out[q] = (base[p] * keep + c[0] * m) / 255 | 0;
+        out[q + 1] = (base[p + 1] * keep + c[1] * m) / 255 | 0;
+        out[q + 2] = (base[p + 2] * keep + c[2] * m) / 255 | 0;
+        out[q + 3] = base[p + 3];
+      },
+    },
   };
+
+  // PE4: the swatches. Fixed ones first, then the theme's own colours (read when the editor opens), then Custom.
+  const FIXED_SWATCHES = [["White", "#ffffff"], ["Light grey", "#cfd4da"], ["Mid grey", "#808790"], ["Dark slate", "#2a3540"], ["Cold blue", "#3b6ea5"]];
+  let lastLook = null;   // the effect and colour of the photo before, so photos in one pick share a look. Never saved.
+  function hexToRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function cssColourToHex(value) {   // any CSS colour the theme gives, as #rrggbb (through a 1 px canvas)
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 1;
+      const x = c.getContext("2d"); x.fillStyle = "#000"; x.fillStyle = value; x.fillRect(0, 0, 1, 1);
+      const d = x.getImageData(0, 0, 1, 1).data;
+      return "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join("");
+    } catch (e) { return "#000000"; }
+  }
 
   // The blurred copy of a whole picture, as plain pixel data (w x h x 4), made with drawImage only. It does NOT use the canvas "filter"
   // setting, which older iPhone Safari lacks. The picture is shrunk by halves (each half-size copy averages 2 x 2 pixels, so fine detail
@@ -193,6 +217,8 @@
         w, h, canvas, ctx, base, mask, img,
         blur: null,             // the blurred copy of the whole picture, made the first time Blur is used
         effect: "blackout",
+        colour: null,           // PE4: [r, g, b] for the Colour effect, null until a swatch is picked
+        swatch: null,           // PE4: which swatch is selected (its key)
         tool: "brush",          // "brush", "select" or "rubber"
         range: RANGE_DEFAULT,   // Select: 0 narrow to 100 wide
         small: null,            // Select: the small copy { sw, sh, lab }, made the first time it is needed
@@ -206,6 +232,8 @@
         closed: false,
       };
       current = ed;
+      // Photos after the first in one pick start with the look of the one before. A single photo (index 0) starts fresh.
+      if (opts.index > 0 && lastLook) { ed.effect = lastLook.effect; ed.colour = lastLook.colour; ed.swatch = lastLook.swatch; }
 
       // ----- the screen -----
       const root = el("div", "pe");
@@ -238,6 +266,34 @@
       effectRow.setAttribute("aria-label", "Effect");
       const effectChips = Object.keys(EFFECTS).map((v) => makeChip(EFFECTS[v].label, "effect", v));
       effectRow.append(...effectChips);
+      // PE4: one row of swatches, shown only while Colour is the effect.
+      const rootStyle = getComputedStyle(document.documentElement);
+      const swatchList = FIXED_SWATCHES.map(([name, hex]) => ({ key: name, name, hex })).concat([
+        { key: "theme-bg", name: "Theme background", hex: cssColourToHex(rootStyle.getPropertyValue("--background").trim() || "#0c1418") },
+        { key: "theme-accent", name: "Theme accent", hex: cssColourToHex(rootStyle.getPropertyValue("--accent").trim() || "#7dd3fc") },
+      ]);
+      const swatchRow = el("div", "pe-row pe-swatches");
+      swatchRow.setAttribute("role", "group");
+      swatchRow.setAttribute("aria-label", "Colour");
+      swatchRow.hidden = true;
+      const swatchBtns = swatchList.map((sw) => {
+        const b = el("button", "pe-swatch");
+        b.type = "button";
+        b.dataset.key = sw.key; b.dataset.hex = sw.hex;
+        b.style.setProperty("--sw", sw.hex);
+        b.setAttribute("aria-label", sw.name);
+        b.title = sw.name;
+        return b;
+      });
+      // Custom: a label holding the phone's own colour picker. The input sits on top and takes the tap.
+      const customWrap = el("label", "pe-swatch pe-swatch-custom");
+      customWrap.title = "Custom colour";
+      const customInput = el("input", "pe-custom-input");
+      customInput.type = "color";
+      customInput.value = "#7a5cff";
+      customInput.setAttribute("aria-label", "Custom colour");
+      customWrap.appendChild(customInput);
+      swatchRow.append(...swatchBtns, customWrap);
       const sizeRow = el("div", "pe-row");
       sizeRow.setAttribute("role", "group");
       sizeRow.setAttribute("aria-label", "Brush size");
@@ -266,7 +322,7 @@
       const doneBtn = makeButton("Done", "primary-button");
       buttonRow.append(undoBtn, resetBtn, skipBtn, doneBtn);
 
-      controls.append(effectRow, sizeRow, rangeRow, toolRow, buttonRow);
+      controls.append(effectRow, swatchRow, sizeRow, rangeRow, toolRow, buttonRow);
       root.append(top, stage, controls);
       document.body.appendChild(root);
       const previousBodyOverflow = document.body.style.overflow;
@@ -565,6 +621,9 @@
         for (const b of effectChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.effect));
         for (const b of sizeChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.size));
         for (const b of toolChips) b.setAttribute("aria-pressed", String(b.dataset.value === ed.tool));
+        swatchRow.hidden = ed.effect !== "colour";
+        for (const b of swatchBtns) b.setAttribute("aria-pressed", String(b.dataset.key === ed.swatch));
+        customWrap.classList.toggle("is-selected", ed.swatch === "custom");
         sizeRow.hidden = ed.tool === "select";
         rangeRow.hidden = ed.tool !== "select";
       }
@@ -572,9 +631,26 @@
       for (const b of effectChips) b.addEventListener("click", () => {
         if (ed.busy || ed.stroke || ed.effect === b.dataset.value) return;
         ed.effect = b.dataset.value;
+        if (ed.effect === "colour" && !ed.colour) pickSwatch(swatchBtns[0].dataset.key, swatchBtns[0].dataset.hex, true);   // the first swatch is chosen at once
+        lastLook = { effect: ed.effect, colour: ed.colour, swatch: ed.swatch };
         render(0, 0, w, h);
         refreshButtons();
       });
+      function pickSwatch(key, hex, quiet) {
+        ed.swatch = key;
+        ed.colour = hexToRgb(hex);
+        lastLook = { effect: ed.effect, colour: ed.colour, swatch: ed.swatch };
+        if (!quiet) { render(0, 0, w, h); refreshButtons(); }
+      }
+      for (const b of swatchBtns) b.addEventListener("click", () => {
+        if (ed.busy || ed.stroke) return;
+        pickSwatch(b.dataset.key, b.dataset.hex);
+      });
+      customInput.addEventListener("input", () => {
+        if (ed.busy || ed.stroke) return;
+        pickSwatch("custom", customInput.value);
+      });
+      customInput.addEventListener("click", () => { if (ed.swatch !== "custom") pickSwatch("custom", customInput.value); });
       for (const b of sizeChips) b.addEventListener("click", () => { ed.size = b.dataset.value; refreshButtons(); });
       for (const b of toolChips) b.addEventListener("click", () => {
         ed.tool = b.dataset.value;
@@ -640,7 +716,7 @@
       function onKey(event) {
         if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); skip(); return; }
         if (event.key === "Tab") {
-          const stops = [...root.querySelectorAll("button")].filter(b => !b.disabled);
+          const stops = [...root.querySelectorAll("button, input[type=color]")].filter(b => !b.disabled);
           if (!stops.length) return;
           const at = stops.indexOf(document.activeElement);
           const next = event.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
@@ -650,6 +726,8 @@
       }
       document.addEventListener("keydown", onKey, true);
 
+      if (ed.swatch === "custom" && ed.colour) customInput.value = "#" + ed.colour.map(v => v.toString(16).padStart(2, "0")).join("");
+      if (ed.effect !== "blackout") render(0, 0, w, h);   // nothing painted yet, but keeps the state honest
       refreshButtons();
       closeBtn.focus();
       if (typeof opts.onState === "function") opts.onState(true);
@@ -664,7 +742,7 @@
     // Only for the tests: how much the open editor is holding.
     _state() {
       if (!current) return null;
-      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, blurBuilt: !!current.blur, range: current.range, tapMs: current.tapMs, labMs: current.labMs, selectRuns: current.selectRuns, painted: countPainted(current.mask) };
+      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, colour: current.colour, swatch: current.swatch, blurBuilt: !!current.blur, range: current.range, tapMs: current.tapMs, labMs: current.labMs, selectRuns: current.selectRuns, painted: countPainted(current.mask) };
     },
     UNDO_CAP_BYTES, UNDO_MIN_STEPS,
   };

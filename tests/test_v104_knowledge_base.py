@@ -19,9 +19,9 @@ DATA = os.path.join(HERE, "..", "knowledge-base", "data")
 # so the real counts went up: Colour basics 81 to 85, Techniques 316 to 318, Tools and prep 155 to 160, Problems 50 to 51,
 # Detail recipes 137 to 143. The check is unchanged: the home list must show each category's real count.
 # KR5: the second gap-fill pack (k10-kr5-guides.json, k11-kr5-detail-recipes.json, k12-kr5-basing-tips.json) added 46 guides,
-# 41 detail recipes and 12 basing tips: Colour basics 85 to 88, Techniques 318 to 338, Tools and prep 160 to 170, Problems 51 to 64,
+# 41 detail recipes and 12 basing tips: Colour basics 85 to 88, Techniques 318 to 338, Tools and prep 160 to 170 (171 after PH1 added one photo guide), Problems 51 to 64,
 # Detail recipes 143 to 184, Basing 60 to 72. Same check, new real counts.
-COUNTS = {"Colour basics": 88, "Techniques": 338, "Detail recipes": 184, "Basing": 72, "Tools and prep": 170, "Problems": 64}
+COUNTS = {"Colour basics": 88, "Techniques": 338, "Detail recipes": 184, "Basing": 72, "Tools and prep": 171, "Problems": 64}
 results = []
 
 def check(name, ok, detail=""):

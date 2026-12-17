@@ -323,7 +323,7 @@ def main():
             tab(page, "units")
             open_unit(page, 2)
             buttons = sizes(page, f"{card(page, 2)} .each-list button")
-            check(f"[{width}px] per-model ◀ ▲ are at least 44 × 44", len(buttons) == 8 and all_big(buttons), buttons)
+            check(f"[{width}px] per-model ◀ ▲ and the rename pencil (NN1 added it, 3 buttons a model) are at least 44 × 44", len(buttons) == 12 and all_big(buttons), buttons)
             menus = sizes(page, f"{card(page, 2)} select.jump-stage")   # M2: the per-row menus are gone
             check(f"[{width}px] the stage menu is at least 44 tall", len(menus) == 1 and all_big(menus, need_width=False), menus)
             check(f"[{width}px] no sideways scroll with a unit open", no_sideways(page))
