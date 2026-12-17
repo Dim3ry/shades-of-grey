@@ -6,6 +6,12 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v206", date: "17 Dec 2026", changes: [
+        "Photo editor: fill the background with a plain colour, from a row of swatches or your own pick.",
+        "You can now give each model in a unit a nickname, such as Sergeant, with the pencil next to its name.",
+        "New guide on taking photos that are easy to edit.",
+        "Fixes and tidying."
+      ] },
       { version: "v205", date: "17 Dec 2026", changes: [
         "You can now edit a photo you already saved: open it and tap Edit photo. Revert to original and Delete original appear when an original was kept.",
         "Fixes and tidying."
