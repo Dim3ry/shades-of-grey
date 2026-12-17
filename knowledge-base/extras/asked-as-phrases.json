@@ -6816,7 +6816,8 @@
   "should i shoot raw",
   "photos look oversaturated",
   "add a black backdrop afterwards",
-  "highlights blown out in photo"
+  "highlights blown out in photo",
+  "how do i edit model photos on my phone"
  ],
  "face-highlight-placement": [
   "where do i highlight a face",
@@ -7377,8 +7378,7 @@
   "good lighting for photographing minis",
   "photos to share online",
   "what camera settings should i use for model photos",
-  "phone or camera for model photos",
-  "how do i photograph my whole army"
+  "phone or camera for model photos"
  ],
  "planning-a-kitbash": [
   "how do i plan a conversion",
@@ -9868,7 +9868,10 @@
   "how do i light my model for a photo with one lamp",
   "why are my mini photos blurry",
   "what background should i use for photos of my models",
-  "photo setup with no camera"
+  "photo setup with no camera",
+  "should i use portrait mode for minis",
+  "which phone lens should i use for models",
+  "my phone keeps switching lens close up"
  ],
  "storing-terrain": [
   "how do i store my terrain",
@@ -10709,5 +10712,20 @@
   "rotting forest base",
   "dark fantasy forest base",
   "base with sticky strands"
+ ],
+ "photographing-an-army": [
+  "how do i photograph my whole army",
+  "how do i fit my whole army in one photo",
+  "the back row of my army photo is blurry",
+  "how should i line up models for a group photo",
+  "my army photo is darker at the edges",
+  "how do i photograph a unit"
+ ],
+ "photographing-tricky-finishes": [
+  "why does metal look grey in my photos",
+  "white glare spots on my model in photos",
+  "how do i photograph a glow effect",
+  "my black model looks grey in photos",
+  "my white model looks dull in pictures"
  ]
 }

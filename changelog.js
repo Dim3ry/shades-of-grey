@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v208", date: "17 Dec 2026", changes: [
+        "Two new photo guides: one for a unit or whole army, and one for shiny, dark, pale and glowing models.",
+        "The phone photo guide now covers lenses and portrait mode, and the editing guide starts with editing on a phone."
+      ] },
       { version: "v207", date: "17 Dec 2026", changes: [
         "A new person is offered Show me around, a one-minute tour of the main parts of the app.",
         "Replay it any time from the top of How it works."

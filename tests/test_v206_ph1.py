@@ -1,4 +1,4 @@
-"""PH1 (v206): a new Guides entry, "Photographing your models for the editor", sits in Tools and prep, group "Varnish, display and photos".
+"""PH1 (v206; PH3 v208 added one step to the editing guide, so its count is 9 now): a new Guides entry, "Photographing your models for the editor", sits in Tools and prep, group "Varnish, display and photos".
 It opens, has six short steps, no em dashes, and the existing photo guides are untouched.
 Set SOG_SHOTS to a folder to also save 390 and 360 px screenshots there (nothing is written otherwise)."""
 import os, sys
@@ -47,7 +47,7 @@ def main():
         got = page.evaluate("() => { const e = document.querySelector('.guides-entry'); return { key: e.dataset.key, title: e.querySelector('h3').textContent, text: e.innerText }; }")
         check("it opens with its title and every step", got["key"] == KEY and got["title"] == info["title"] and all(b in got["text"] for b in info["body"]), got["title"])
         old = page.evaluate("""() => ['photographing-models', 'photos-with-a-phone', 'editing-model-photos'].map(k => { const e = knowledgeIndex().get(k); return [k, e.title, e.body.length]; })""")
-        check("the three older photo guides are still there", old == [["photographing-models", "Photographing your models", 8], ["photos-with-a-phone", "Photographing models with just a phone", old[1][2]], ["editing-model-photos", "Editing model photos", 8]], old)
+        check("the three older photo guides are still there", old == [["photographing-models", "Photographing your models", 8], ["photos-with-a-phone", "Photographing models with just a phone", old[1][2]], ["editing-model-photos", "Editing model photos", 9]], old)
         for w, h in ((390, 844), (360, 740)):
             page.set_viewport_size({"width": w, "height": h})
             page.wait_for_timeout(150)
