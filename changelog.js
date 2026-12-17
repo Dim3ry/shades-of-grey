@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v209", date: "17 Dec 2026", changes: [
+        "You can now pinch to zoom in the photo editor and move the picture with two fingers, to paint right up to thin edges.",
+        "Zoom in, Zoom out and Fit buttons are there too, and on a computer the mouse wheel zooms and the arrow keys move the picture."
+      ] },
       { version: "v208", date: "17 Dec 2026", changes: [
         "Two new photo guides: one for a unit or whole army, and one for shiny, dark, pale and glowing models.",
         "The phone photo guide now covers lenses and portrait mode, and the editing guide starts with editing on a phone."

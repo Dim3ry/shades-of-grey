@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=208"></script>
-  <script src="early.js?v=208"></script>
+  <script src="mentor-looks.js?v=209"></script>
+  <script src="early.js?v=209"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -1058,8 +1058,14 @@
     .pe-top { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.9375rem; }
     .pe-title { color: var(--muted); }
     .pe-close { margin-left: auto; width: 44px; height: 44px; font-size: 1.25rem; background: var(--card); color: var(--text); border: var(--border-width) var(--border-style) var(--border); }
-    .pe-stage { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .pe-stage { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
     .pe-canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; border-radius: var(--radius-control); }
+    /* PE5: zoom. The picture is moved and scaled with a CSS transform (set from photo-editor.js), so nothing is redrawn while it moves.
+       Zoomed in past one picture pixel per screen pixel, pixels show as crisp squares. */
+    .pe-canvas.is-zoomed { image-rendering: pixelated; will-change: transform; }
+    .pe-zoom { margin-left: auto; display: flex; gap: 6px; }
+    .pe-zoom + .pe-close { margin-left: 0; }
+    .pe-zoom button { min-width: 44px; width: 44px; height: 44px; padding: 0; font-size: 1.25rem; background: var(--card); color: var(--text); border: var(--border-width) var(--border-style) var(--border); }
     .pe-controls { display: grid; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto; }
     .pe-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pe-label { color: var(--muted); font-size: 0.8125rem; margin-right: 2px; }
@@ -3943,7 +3949,7 @@
           <summary>Photos and progress timeline</summary>
           <ul>
             <li>Open a unit's details and press <strong>＋ Add photo</strong>. You can add as many as you like, and pick several at once. Each one remembers the unit's stage and today's date.</li>
-            <li>After you pick photos you are asked <strong>Edit this image?</strong> Choose <strong>Edit</strong> to paint over the background and black it out or blur it. <strong>Select</strong> picks the background for you: tap it, and slide <strong>Range</strong> until the edge looks right. If it leaks into the model, lower Range or use the Rubber. <strong>Not now</strong> and <strong>Skip</strong> keep the photo as it is. After painting, <strong>Keep</strong> or <strong>Delete</strong> the original.</li>
+            <li>After you pick photos you are asked <strong>Edit this image?</strong> Choose <strong>Edit</strong> to paint over the background and black it out or blur it. <strong>Select</strong> picks the background for you: tap it, and slide <strong>Range</strong> until the edge looks right. If it leaks into the model, lower Range or use the Rubber. Pinch to zoom in and drag with two fingers to move the picture, or use Zoom in, Zoom out and Fit. <strong>Not now</strong> and <strong>Skip</strong> keep the photo as it is. After painting, <strong>Keep</strong> or <strong>Delete</strong> the original.</li>
             <li>To change a photo later, open it and tap <strong>Edit photo</strong>. If the original was kept, you start from it and it stays. <strong>Revert to original</strong> puts the original back as the picture, and <strong>Delete original</strong> keeps the edited picture and frees the space. Both can be undone for a few seconds.</li>
             <li>The photos sit in a strip, <strong>oldest on the left, newest on the right</strong> (swipe along it; on a phone two photos fit at a time), each with a coloured dot and the stage it was at. Add one at each stage and you get a timeline of the unit going from grey plastic to painted.</li>
             <li>Tap a photo to see it <strong>full size</strong>. Use ‹ › (or swipe, or the arrow keys) to move between photos, and ✕ to close.</li>
@@ -4423,7 +4429,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=208" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=209" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4436,18 +4442,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=208"></script>
-  <script src="schemes.js?v=208"></script>
-  <script src="detail-recipes.js?v=208"></script>
-  <script src="basing-tips.js?v=208"></script>
-  <script src="mentor-tips.js?v=208"></script>
-  <script src="guides-data.js?v=208"></script>
-  <script src="guides-groups.js?v=208"></script>
-  <script src="mentor-data.js?v=208"></script>
-  <script src="mentor-engine.js?v=208"></script>
-  <script src="where-to-buy.js?v=208"></script>
-  <script src="photo-editor.js?v=208"></script>
-  <script src="changelog.js?v=208"></script>
-  <script src="app.js?v=208"></script>
+  <script src="colour.js?v=209"></script>
+  <script src="schemes.js?v=209"></script>
+  <script src="detail-recipes.js?v=209"></script>
+  <script src="basing-tips.js?v=209"></script>
+  <script src="mentor-tips.js?v=209"></script>
+  <script src="guides-data.js?v=209"></script>
+  <script src="guides-groups.js?v=209"></script>
+  <script src="mentor-data.js?v=209"></script>
+  <script src="mentor-engine.js?v=209"></script>
+  <script src="where-to-buy.js?v=209"></script>
+  <script src="photo-editor.js?v=209"></script>
+  <script src="changelog.js?v=209"></script>
+  <script src="app.js?v=209"></script>
 </body>
 </html>
