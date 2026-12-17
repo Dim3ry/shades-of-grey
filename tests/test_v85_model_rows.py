@@ -214,9 +214,7 @@ def main():
                 start(units=[unit(1, "Squad", [0, TOP, 1, 3], log=[[jan2, 0]]), BIG], settings={"appearance": scheme})
                 # MC1: one card is open at a time, so unit 1's rows are measured, then unit 3's (before MC1 both were open together)
                 measure = lambda: page.evaluate("""() => {
-                    // NN1: the rename pencil is drawn small; its real tap area is its ::after (44 x 44), and a button is measured by its real tap area.
-                    const R = e => { if (e.classList.contains('each-rename')) { const a = getComputedStyle(e, '::after'); return [Math.round(parseFloat(a.width)), Math.round(parseFloat(a.height))]; }
-                                     const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+                    const R = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
                     const rows = [...document.querySelectorAll('li.unit .each-list li')], ends = [STAGES[0], STAGES[STAGES.length - 1]];
                     return { btn: rows.flatMap(r => [...r.querySelectorAll('button')].map(R)),
                              fit: rows.every(r => { const n = r.querySelector('.each-stage-name'), s = r.querySelector('.each-step');

@@ -7076,9 +7076,9 @@ const GUIDE_ENTRIES = [
   { key: "photos-for-the-editor", category: "tools-prep", title: "Photographing your models for the editor",
     summary: "A plain, different coloured background and even light make photos look good and easy to edit.",
     body: [
-      "Use a plain background that is as different in colour from the model as you can: a sheet of card or cloth. Pick a colour the model does not use, such as pale grey or mid blue for a warm model, or warm sand for a cold one. Avoid a background the same colour as the grey primer or the base.",
+      "Use a plain background that is as different in colour from the model as you can: a sheet of card or cloth. Pick a colour the model doesn't use, such as pale grey or mid blue for a warm model, or warm sand for a cold one. Avoid a background the same colour as the grey primer or the base.",
       "Keep the background evenly lit, with no strong shadows on it and no fade from light to dark. A window to one side and a sheet of white card on the other side works well.",
-      "Put the model a little way in front of the background, so its shadow does not fall on it.",
+      "Put the model a little way in front of the background, so its shadow doesn't fall on it.",
       "Hold the phone steady, at the model's height, and tap to focus on the face or the main detail.",
       "Take one extra photo from straight on and one from above, for the record.",
       "The editor's Select tool works best on a plain, different coloured background. Thin gaps, such as between legs or weapons, need the Brush or Rubber.",
