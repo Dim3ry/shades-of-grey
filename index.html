@@ -1057,6 +1057,14 @@
     .pe-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pe-label { color: var(--muted); font-size: 0.8125rem; margin-right: 2px; }
     .pe-row .chip { min-width: 44px; min-height: 44px; }
+    /* PE4: block colour swatches. Each is a 44 px round tap area; the selected one gets a thick ring and a tick, not colour alone. */
+    .pe-swatches { gap: 10px; }
+    .pe-swatch { position: relative; width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid #5b6670; cursor: pointer; display: inline-block; }
+    .pe-swatch[aria-pressed="true"], .pe-swatch.is-selected { box-shadow: 0 0 0 3px var(--photo-bg, #0c1418), 0 0 0 5px #e6edf3; }
+    .pe-swatch[aria-pressed="true"]::after, .pe-swatch.is-selected::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.25rem; font-weight: 700; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+    .pe-swatch-custom { background: conic-gradient(#e5484d, #f5d90a, #30a46c, #3b9eff, #8e4ec6, #e5484d); overflow: hidden; }
+    .pe-swatch-custom .pe-custom-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+    .pe-swatch-custom:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
     .pe-buttons { display: grid; grid-template-columns: repeat(4, 1fr); }
     .pe-buttons button { min-height: 44px; min-width: 44px; padding: 8px 6px; }
     .pe-buttons button:disabled { opacity: 0.45;  cursor: default; }
