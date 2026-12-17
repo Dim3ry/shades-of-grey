@@ -474,10 +474,11 @@ def main():
         check("the model's name is still there", page.evaluate("""() => [...document.querySelectorAll('#view-units li.unit[data-id="1"] .each-name')].map(l => l.firstChild.textContent)""")
               == ["Model 1", "Model 2", "Model 3", "Model 4"])
         # M2: the per-row stage menu became a written stage name between two chevron buttons.
+        # NN1: a row also has a small rename pencil (its 44 px tap area is a larger hit area, checked in test_v206_nn1), so only the back and up buttons are counted here.
         check("each row's stage name and back / up buttons are there and 44 px",
               page.evaluate("""() => [...document.querySelectorAll('#view-units li.unit[data-id="1"] .each-list li')].every(li =>
-                  li.querySelector('.each-stage-name') && li.querySelectorAll('button').length === 2 &&
-                  [...li.querySelectorAll('button')].every(b => b.getBoundingClientRect().width >= 43.5 && b.getBoundingClientRect().height >= 43.5))"""))
+                  li.querySelector('.each-stage-name') && li.querySelectorAll('button:not(.each-rename)').length === 2 &&
+                  [...li.querySelectorAll('button:not(.each-rename)')].every(b => b.getBoundingClientRect().width >= 43.5 && b.getBoundingClientRect().height >= 43.5))"""))
         shot(page, "v21-8-model-dates-dark-390.png")
 
         open_unit(page, 2)
