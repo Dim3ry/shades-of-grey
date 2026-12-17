@@ -133,6 +133,9 @@ def add_photos(page, uid, count, wait=20000):
     picker = page.locator(f'#view-units :is(li.unit, .unit-side-card)[data-id="{uid}"] input[type="file"][accept="image/*"]').first
     picker.set_input_files(files=[{"name": f"p{i}.png", "mimeType": "image/png",
                                    "buffer": png(300, 200, (40 + i * 30, 90, 160))} for i in range(count)])
+    # PE1b: picking photos now asks "Edit this image?" first; "Not now" saves them exactly as before.
+    page.wait_for_selector("#dialog-no", state="visible", timeout=4000)
+    page.click("#dialog-no")
     page.wait_for_function(f"""() => {{ const im = [...document.querySelectorAll('#view-units :is(li.unit, .unit-side-card)[data-id="{uid}"] .photo-tile img')];
         return im.length === {count} && im.every(i => i.complete && i.naturalWidth > 0); }}""", timeout=wait)
     page.wait_for_timeout(500)

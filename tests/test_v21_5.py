@@ -173,8 +173,13 @@ def main():
         tab(page, "units")
         open_unit(page, 2)
         picker = page.locator('#view-units li.unit[data-id="2"] input[type="file"][accept="image/*"]').first
+        # PE1b: picking photos now asks "Edit these images?" first. This test's helper answers every question Yes (which would open the
+        # editor), so for this one question it says "Not now": the photos are then saved exactly as before.
+        answers.yes = False
         picker.set_input_files(files=[{"name": "a.png", "mimeType": "image/png", "buffer": png(300, 200, (40, 90, 160))},
                                       {"name": "b.png", "mimeType": "image/png", "buffer": png(300, 200, (160, 60, 60))}])
+        page.wait_for_function("() => document.querySelectorAll('#view-units li.unit[data-id=\"2\"] .photo-tile img').length >= 1", timeout=15000)
+        answers.yes = True
         page.wait_for_function("""() => document.querySelectorAll('#view-units li.unit[data-id="2"] .photo-tile img').length === 2
             && [...document.querySelectorAll('#view-units li.unit[data-id="2"] .photo-tile img')].every(i => i.complete && i.naturalWidth > 0)""",
             timeout=15000)

@@ -136,7 +136,8 @@ def main():
                 # TH3: a theme may set a token once for both modes in its shared block (Parchment Codex draws one --texture from per-mode ink colours)
                 missing = [k for k in COLOUR_TOKENS if k not in table.get((th, mode), {}) and k not in table.get((th, None), {})]
                 check(f"{NAMES[th]} {mode}: every colour token is defined", not missing, missing)
-        classic_struct = re.search(r':root, \[data-t="classic"\], \.viewer, #scan-camera \{(.*?)\n    \}', style, re.S)
+        # PE1b: the photo editor (.pe) keeps the Classic dark look like the viewer, so ".pe" is in this selector list now; the check itself is unchanged.
+        classic_struct = re.search(r':root, \[data-t="classic"\], \.viewer, (?:\.pe, )?#scan-camera \{(.*?)\n    \}', style, re.S)
         missing = [k for k in STRUCTURE_TOKENS if not classic_struct or k + ":" not in classic_struct.group(1)]
         check("Classic defines every structure token (with the v46 values)", not missing, missing)
         pages = json.loads(re.sub(r"(\w+):", r'"\1":', re.search(r"const PAGE_COLOURS = (\{.*?\n  \});", early, re.S).group(1)).replace(",\n  }", "\n  }"))

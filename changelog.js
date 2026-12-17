@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v201", date: "16 Dec 2026", changes: [
+        "When you add photos to a unit you can now edit them first: paint over the background to black out other models and clutter.",
+        "Fixes and tidying."
+      ] },
       { version: "v200", date: "16 Dec 2026", changes: [
         "Full backups with photos can now carry an unedited original of a photo, ready for the photo editor coming next.",
         "Fixes and tidying."

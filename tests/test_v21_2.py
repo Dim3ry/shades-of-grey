@@ -193,7 +193,12 @@ def main():
         open_unit_details(page, '#view-units li.unit[data-id="1"]')   # MC1: open the card, then its Details (a tap on the name did both before MC1)
         page.wait_for_timeout(200)
         picker = page.locator('#view-units input[type="file"][accept="image/*"]').first
+        # PE1b: picking a photo now asks "Edit this image?" first. This test's helper answers every question Yes (which would open the
+        # editor), so for this one question it says "Not now": the photo is then saved exactly as before.
+        page.evaluate("() => { window.__dlgConfig = { yes: false, text: '' }; }")
         picker.set_input_files(files=[{"name": "army.png", "mimeType": "image/png", "buffer": png(300, 200)}])
+        page.wait_for_function("() => document.querySelector('#view-units .photo-tile img')", timeout=10000)
+        page.evaluate("() => { window.__dlgConfig = { yes: true, text: '' }; }")
         page.wait_for_function("""() => { const i = document.querySelector('#view-units .photo-tile img');
                                           return i && i.complete && i.naturalWidth > 0; }""", timeout=10000)
         check("a new photo shows in the unit's photo strip (blob: address)", loaded(page, "#view-units .photo-tile img"))
