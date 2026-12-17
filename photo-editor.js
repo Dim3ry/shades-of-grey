@@ -23,6 +23,11 @@
   const UNDO_CAP_BYTES = 20 * 1024 * 1024; // about 20 MB of undo steps; the oldest go first
   const UNDO_MIN_STEPS = 10;              // but at least this many steps are always kept (10 full-picture steps are at most 14.4 MB)
   const GROW_MARGIN = 48;                 // a stroke's saved rectangle grows in jumps of about this much, so it is rarely copied again
+  // PE5: zoom. 1 is the whole picture ("Fit"). The picture can be pulled so its edge sits this far inside the screen, never further.
+  const ZOOM_MAX = 8;
+  const ZOOM_STEP = 2;                    // what Zoom in and Zoom out multiply by
+  const PAN_KEEP_PX = 48;
+  const PAN_KEY_PX = 48;                  // one arrow key press moves the picture this far
   const JPEG_QUALITY = 0.82;              // the same as the app's own full-size pictures
   // Brush sizes are how wide the brush looks ON THE SCREEN (in CSS pixels), so small feels the same on any picture.
   const BRUSH_SCREEN_PX = { small: 12, medium: 28, large: 56 };
@@ -225,9 +230,11 @@
         lastTap: null,          // Select: the last tap { sx, sy, before, rect, stepped }, while the Range slider may still redo it
         tapMs: 0, labMs: 0, selectRuns: 0,   // only for the tests: how long the last tap and the small copy took
         size: "medium",
+        view: { z: 1, px: 0, py: 0 },   // PE5: zoom and the picture's shift on the screen (CSS pixels). Not saved, not part of Undo.
         undo: [],               // saved rectangles of the mask, oldest first
         undoBytes: 0,
         stroke: null,           // the stroke being drawn: { pointerId, snap, last }
+        pendingTap: null,       // PE5: the Select tap made by a finger that is still down { tap, pointerId }
         busy: false,
         closed: false,
       };
@@ -247,7 +254,17 @@
       closeBtn.type = "button";
       closeBtn.setAttribute("aria-label", "Close and keep the photo as it is");
       closeBtn.title = "Close and keep the photo as it is";
-      top.append(title, closeBtn);
+      // PE5: zoom buttons sit in the top bar, beside the close button (the bottom controls are already full on a phone).
+      const zoomGroup = el("div", "pe-zoom");
+      zoomGroup.setAttribute("role", "group");
+      zoomGroup.setAttribute("aria-label", "Zoom");
+      const makeZoomBtn = (text, name, tip) => { const b = el("button", "pe-zoom-btn", text); b.type = "button"; b.setAttribute("aria-label", name); b.title = tip || name; return b; };
+      const zoomOutBtn = makeZoomBtn("\u2212", "Zoom out");
+      const zoomInBtn = makeZoomBtn("+", "Zoom in");
+      const fitBtn = makeZoomBtn("Fit", "Fit", "Fit the whole picture");
+      fitBtn.style.fontSize = "0.9375rem";
+      zoomGroup.append(zoomOutBtn, zoomInBtn, fitBtn);
+      top.append(title, zoomGroup, closeBtn);
 
       const stage = el("div", "pe-stage");
       canvas.className = "pe-canvas";
@@ -351,14 +368,123 @@
         ctx.putImageData(patch, x0, y0);
       }
 
-      // Make the picture as big as the screen allows, keeping its shape.
+      // Make the picture as big as the screen allows, keeping its shape. (This is the size at Fit; zoom scales it with a transform.)
+      let fitW = 0, fitH = 0;
       function fit() {
         const box = stage.getBoundingClientRect();
         const fitScale = Math.min(box.width / w, box.height / h);
         if (!(fitScale > 0)) return;
-        canvas.style.width = Math.max(1, Math.floor(w * fitScale)) + "px";
-        canvas.style.height = Math.max(1, Math.floor(h * fitScale)) + "px";
+        fitW = Math.max(1, Math.floor(w * fitScale)); fitH = Math.max(1, Math.floor(h * fitScale));
+        canvas.style.width = fitW + "px";
+        canvas.style.height = fitH + "px";
+        applyView();
       }
+
+      // ----- zoom and move (PE5) -----
+      // The picture is the canvas at its Fit size, centred in the stage, then moved by (px, py) and scaled by z around its own centre
+      // (a CSS transform, so nothing is redrawn). A point u pixels from the picture's centre (at Fit size) is on the screen at
+      // stageCentre + (px, py) + z * u. Pointer positions are turned back into picture pixels from the canvas's real on-screen box,
+      // which already includes the transform, so painting and taps stay exact at any zoom.
+      function stageCentre() { const b = stage.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; }
+      function clampView(v) {
+        v.z = Math.max(1, Math.min(ZOOM_MAX, v.z || 1));
+        if (v.z < 1.001) { v.z = 1; v.px = 0; v.py = 0; return v; }
+        const c = stageCentre();
+        // Some of the picture always stays on screen: its edge can come in from the screen edge by PAN_KEEP_PX at most.
+        const limX = Math.max(0, (fitW * v.z - c.w) / 2 + PAN_KEEP_PX), limY = Math.max(0, (fitH * v.z - c.h) / 2 + PAN_KEEP_PX);
+        v.px = Math.max(-limX, Math.min(limX, v.px || 0));
+        v.py = Math.max(-limY, Math.min(limY, v.py || 0));
+        return v;
+      }
+      function applyView() {
+        const v = clampView(ed.view);
+        canvas.style.transform = v.z === 1 ? "" : `translate(${v.px}px, ${v.py}px) scale(${v.z})`;
+        canvas.classList.toggle("is-zoomed", v.z > 1 && fitW * v.z > w);
+      }
+      function setView(z, px, py) { ed.view.z = z; ed.view.px = px; ed.view.py = py; applyView(); }
+      // Change the zoom and keep the picture point under the screen position (fx, fy) where it is.
+      function zoomAbout(newZ, fx, fy) {
+        const c = stageCentre(), v = ed.view;
+        newZ = Math.max(1, Math.min(ZOOM_MAX, newZ));
+        const k = newZ / v.z;
+        setView(newZ, (fx - c.x) - k * ((fx - c.x) - v.px), (fy - c.y) - k * ((fy - c.y) - v.py));
+      }
+      function zoomButton(factor) { const c = stageCentre(); zoomAbout(ed.view.z * factor, c.x, c.y); }
+      zoomInBtn.addEventListener("click", () => zoomButton(ZOOM_STEP));
+      zoomOutBtn.addEventListener("click", () => zoomButton(1 / ZOOM_STEP));
+      fitBtn.addEventListener("click", () => setView(1, 0, 0));
+      // Mouse wheel (and a laptop's two-finger pinch, which arrives as a wheel with Ctrl held) zooms around the pointer.
+      stage.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        if (ed.busy) return;
+        const lines = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+        zoomAbout(ed.view.z * Math.exp(-event.deltaY * lines * (event.ctrlKey ? 0.01 : 0.002)), event.clientX, event.clientY);
+      }, { passive: false });
+
+      // Two fingers: pinch to zoom and drag to move, together. The picture point that was under the middle of the two fingers when
+      // the gesture began stays under the middle of them. A second finger always cancels a stroke or a Select tap in progress.
+      const fingers = new Map();   // touch and pen pointers that are down: id -> { x, y }
+      let gesture = null;          // { ids, z0, px0, py0, ux, uy, d0 } while two or more fingers are down
+      function twoFingers() {
+        const [a, b] = [...fingers.values()];
+        return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+      }
+      function beginGesture() {
+        const t = twoFingers(), c = stageCentre(), v = ed.view;
+        gesture = { z0: v.z, px0: v.px, py0: v.py, ux: (t.mx - c.x - v.px) / v.z, uy: (t.my - c.y - v.py) / v.z, d0: t.d };
+      }
+      function updateGesture() {
+        if (!gesture) return;
+        const t = twoFingers(), c = stageCentre();
+        const z = Math.max(1, Math.min(ZOOM_MAX, gesture.z0 * t.d / gesture.d0));
+        setView(z, t.mx - c.x - z * gesture.ux, t.my - c.y - z * gesture.uy);
+      }
+      // Take back the stroke being drawn as if it never happened: the mask goes back to what it was, and there is no Undo step.
+      function cancelStroke() {
+        const s = ed.stroke;
+        if (!s) return;
+        ed.stroke = null;
+        if (s.snap) { putRect(s.snap); render(s.snap.x0, s.snap.y0, s.snap.x1, s.snap.y1); }
+        try { canvas.releasePointerCapture(s.pointerId); } catch (e) { /* already let go */ }
+        refreshButtons();
+      }
+      // Select acts on the first finger going down. If a second finger follows while it is still down, that was the start of a pinch.
+      function takeBackPendingTap() {
+        const p = ed.pendingTap;
+        ed.pendingTap = null;
+        if (!p || ed.lastTap !== p.tap) return;
+        const tap = p.tap, old = tap.rect;
+        ed.lastTap = null;
+        if (!old) return;
+        for (let y = old.y0; y < old.y1; y++) mask.set(tap.before.subarray(y * w + old.x0, y * w + old.x1), y * w + old.x0);
+        if (tap.stepped) { const st = ed.undo.pop(); ed.undoBytes -= st.data.length; tap.stepped = false; }
+        render(old.x0, old.y0, old.x1, old.y1);
+        refreshButtons();
+      }
+      stage.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" || ed.busy) return;
+        const at = { x: event.clientX, y: event.clientY };
+        if (event.isPrimary) { fingers.clear(); gesture = null; fingers.set(event.pointerId, at); return; }   // a fresh touch: the normal one-finger flow
+        event.preventDefault(); event.stopPropagation();   // another finger never paints or taps
+        fingers.set(event.pointerId, at);
+        if (fingers.size < 2) return;
+        cancelStroke(); takeBackPendingTap();
+        beginGesture();
+      }, true);
+      const onFingerMove = (event) => {
+        const f = fingers.get(event.pointerId);
+        if (!f) return;
+        f.x = event.clientX; f.y = event.clientY;
+        if (gesture && fingers.size >= 2) { event.preventDefault(); updateGesture(); }
+      };
+      const onFingerUp = (event) => {
+        if (!fingers.delete(event.pointerId)) return;
+        if (ed.pendingTap && ed.pendingTap.pointerId === event.pointerId) ed.pendingTap = null;
+        if (fingers.size >= 2) beginGesture(); else gesture = null;   // the finger left over does nothing until it lifts
+      };
+      document.addEventListener("pointermove", onFingerMove, true);
+      document.addEventListener("pointerup", onFingerUp, true);
+      document.addEventListener("pointercancel", onFingerUp, true);
       const onResize = () => fit();
       window.addEventListener("resize", onResize);
       fit();
@@ -414,11 +540,13 @@
       // ----- painting -----
       function brushRadius() {
         const shown = canvas.getBoundingClientRect().width || w;
-        return Math.max(2, (BRUSH_SCREEN_PX[ed.size] / 2) * (w / shown));   // in picture pixels
+        // In picture pixels. canvas.getBoundingClientRect() includes the zoom, so zooming in makes this smaller: the brush keeps its size
+        // on the screen and paints a finer line on the picture. (Never under 1 picture pixel, so a dab always covers something.)
+        return Math.max(1, (BRUSH_SCREEN_PX[ed.size] / 2) * (w / shown));
       }
       // One round dab of the brush (or rubber), slightly soft at its edge.
       function stamp(cx, cy, r) {
-        const feather = Math.max(1.5, r * 0.25);
+        const feather = Math.min(Math.max(1.5, r * 0.25), r * 0.6);
         const rect = { x0: Math.max(0, Math.floor(cx - r - 1)), y0: Math.max(0, Math.floor(cy - r - 1)), x1: Math.min(w, Math.ceil(cx + r + 1)), y1: Math.min(h, Math.ceil(cy + r + 1)) };
         if (rect.x1 <= rect.x0 || rect.y1 <= rect.y0) return null;
         ensureSnap(rect);
@@ -467,7 +595,12 @@
         if (ed.busy || ed.stroke || (event.pointerType === "mouse" && event.button !== 0)) return;
         event.preventDefault();
         const pt = pointOnPicture(event);
-        if (ed.tool === "select") { selectAt(pt.x, pt.y); return; }   // a tap, not a stroke
+        if (ed.tool === "select") {   // a tap, not a stroke
+          const earlier = ed.lastTap;
+          selectAt(pt.x, pt.y);
+          ed.pendingTap = ed.lastTap && ed.lastTap !== earlier && event.pointerType !== "mouse" ? { tap: ed.lastTap, pointerId: event.pointerId } : null;
+          return;
+        }
         ed.lastTap = null;   // the mask is about to change in another way, so the Range slider no longer redoes a tap
         try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* not essential */ }
         ed.stroke = { pointerId: event.pointerId, snap: null, last: pt };
@@ -685,6 +818,10 @@
         ed.closed = true;
         window.removeEventListener("resize", onResize);
         document.removeEventListener("keydown", onKey, true);
+        document.removeEventListener("pointermove", onFingerMove, true);
+        document.removeEventListener("pointerup", onFingerUp, true);
+        document.removeEventListener("pointercancel", onFingerUp, true);
+        fingers.clear(); gesture = null;
         // Let everything go: the picture, the mask, the undo steps and the canvas itself.
         ed.undo = []; ed.undoBytes = 0; ed.stroke = null;
         ed.base = null; ed.mask = null; ed.blur = null; ed.img = null; ed.small = null; ed.lastTap = null;
@@ -715,6 +852,14 @@
       // Escape = Skip. Tab goes round the editor's own buttons only. Runs first, so nothing behind sees these keys.
       function onKey(event) {
         if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); skip(); return; }
+        // Arrow keys move the view while zoomed in (like scrolling: Right shows more of what is to the right). Sliders keep their own arrows.
+        if (ed.view.z > 1 && event.key.startsWith("Arrow") && !event.ctrlKey && !event.metaKey && !event.altKey && !(event.target && event.target.tagName === "INPUT")) {
+          event.preventDefault();
+          const dx = event.key === "ArrowRight" ? -PAN_KEY_PX : event.key === "ArrowLeft" ? PAN_KEY_PX : 0;
+          const dy = event.key === "ArrowDown" ? -PAN_KEY_PX : event.key === "ArrowUp" ? PAN_KEY_PX : 0;
+          setView(ed.view.z, ed.view.px + dx, ed.view.py + dy);
+          return;
+        }
         if (event.key === "Tab") {
           const stops = [...root.querySelectorAll("button, input[type=color]")].filter(b => !b.disabled);
           if (!stops.length) return;
@@ -742,7 +887,7 @@
     // Only for the tests: how much the open editor is holding.
     _state() {
       if (!current) return null;
-      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, colour: current.colour, swatch: current.swatch, blurBuilt: !!current.blur, range: current.range, tapMs: current.tapMs, labMs: current.labMs, selectRuns: current.selectRuns, painted: countPainted(current.mask) };
+      return { w: current.w, h: current.h, undoSteps: current.undo.length, undoBytes: current.undoBytes, tool: current.tool, size: current.size, effect: current.effect, colour: current.colour, swatch: current.swatch, blurBuilt: !!current.blur, range: current.range, tapMs: current.tapMs, labMs: current.labMs, selectRuns: current.selectRuns, painted: countPainted(current.mask), zoom: current.view.z, panX: current.view.px, panY: current.view.py };
     },
     UNDO_CAP_BYTES, UNDO_MIN_STEPS,
   };
