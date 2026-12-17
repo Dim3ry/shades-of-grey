@@ -65,9 +65,14 @@ def main():
 
         print("\n--- 2. Five related links on 21 guides ---")
         check("all 21 guides are there", all(k in guides for k in ADDED), [k for k in ADDED if k not in guides])
-        check("each has five related links, the added one last",
-              all(len(guides[k]["related"]) == 5 and guides[k]["related"][-1] == v for k, v in ADDED.items()),
-              {k: guides[k]["related"] for k, v in ADDED.items() if guides[k]["related"][-1:] != [v]})
+        # PH3 (v208) added two photo links to photographing-models on purpose (the army and tricky finishes guides), so it has seven now:
+        # its first five are unchanged and the KR7 link is still the fifth. Every other guide here still has five, the added one last.
+        def kr7_ok(k, v):
+            r = guides[k]["related"]
+            return (len(r) == 7 and r[4] == v and r[5:] == ["photographing-an-army", "photographing-tricky-finishes"]) if k == "photographing-models" else (len(r) == 5 and r[-1] == v)
+        check("each has five related links, the added one last (photographing-models: seven, the added one still fifth)",
+              all(kr7_ok(k, v) for k, v in ADDED.items()),
+              {k: guides[k]["related"] for k, v in ADDED.items() if not kr7_ok(k, v)})
         check("every added link is a real entry", all(v in guides for v in ADDED.values()), [v for v in ADDED.values() if v not in guides])
 
         print("\n--- 3. New wording ---")
