@@ -51,7 +51,7 @@ def main():
         wait_settled(page)
         heads = page.evaluate("() => [...document.querySelectorAll('#view-about .about-card h2')].map(h => h.textContent.trim())")
         paras = page.evaluate("() => [...document.querySelectorAll('#view-about .about-card p')].map(p => p.textContent.trim())")
-        check("two headings: About and Mission", heads == ["About", "Mission"], heads)
+        check("three headings: About, Mission and Statement (FS1 added Statement above the rights line)", heads == ["About", "Mission", "Statement"], heads)
         check("the About text is exact", paras[:1] == [ABOUT], paras[:1])
         check("the Mission text is exact", paras[1:2] == [MISSION], paras[1:2])
         # CR1: About now has one plain Credits button (#about-credits-link); nothing else is allowed in the card
