@@ -193,8 +193,8 @@ def main():
         check("after a reload every Settings More info is closed again",
               page.evaluate("(ks) => ks.every(k => document.querySelector('[aria-controls=\"more-' + k + '\"]').getAttribute('aria-expanded') === 'false')", keys))
         more_page(page, "updates")
-        check("Updates: the feedback card keeps its heading and Give feedback in view; its explanation is behind More info",
-              page.locator("#feedback-link").is_visible() and not page.locator("#feedback-explain").is_visible() and page.locator('[aria-controls="more-feedback"]').count() == 1)
+        check("Updates: the feedback card keeps its heading, its short line and Give feedback in view (FS1: the Who reads it fold was removed on purpose)",
+              page.locator("#feedback-link").is_visible() and page.locator("#feedback-explain").is_visible() and page.locator('[aria-controls="more-feedback"]').count() == 0)
         check("Updates: the unofficial note stays visible", page.locator("#unofficial-note").is_visible())
 
         # ---------- 4. Dashboard and Units ----------
