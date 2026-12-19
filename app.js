@@ -25985,7 +25985,12 @@
       up.setAttribute("width", "20");
       up.setAttribute("height", "20");
       const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      for (const [k, v] of [["d", "M12 19V5M5 12l7-7 7 7"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2.5"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) shape.setAttribute(k, v);
+      shape.setAttribute("d", "M12 19V5M5 12l7-7 7 7");
+      shape.setAttribute("fill", "none");
+      shape.setAttribute("stroke", "currentColor");
+      shape.setAttribute("stroke-width", "2.5");
+      shape.setAttribute("stroke-linecap", "round");
+      shape.setAttribute("stroke-linejoin", "round");
       up.appendChild(shape);
       send.appendChild(up);
       form.append(box, send);
