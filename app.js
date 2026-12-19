@@ -24613,20 +24613,21 @@
     // so each unit of yours is used once. A unit is Ready when it is at or past "Done starts at" and you own enough models; the rest
     // that you own are "Needs painting", grouped by stage with the furthest along first (closest to finished first); anything you
     // don't own, or own too few of, is Missing. A unit tracked model by model counts at its lowest stage (model.stage).
-    // Points are never read here. Nothing is saved.
+    // Points are never read here. Nothing is saved, except by the one button under Missing (LV2: "Add missing to wish list"), which writes only the Models wish list.
     function compareList(matched) {
       const ready = [], stages = new Map(), missing = [];
       let found = 0, needModels = 0, haveModels = 0;
       matched.forEach((m, i) => {
         const need = choices[i].count;
         needModels += need;
-        if (!m.match) { missing.push({ name: m.row.name, short: need, need }); return; }
+        const where = { game: m.row.hobby || "", faction: m.row.faction || "" };   // LV2: for "Add missing to wish list"
+        if (!m.match) { missing.push({ name: m.row.name, short: need, need, ...where }); return; }
         const have = cleanCount(m.match.count);
         const stage = Number.isInteger(m.match.stage) && m.match.stage >= 0 && m.match.stage < STAGES.length ? m.match.stage : 0;
         found++;
         haveModels += Math.min(have, need);
         const item = { name: m.row.name, have, yours: m.kind === "close" ? m.match.name : "" };
-        if (have < need) missing.push({ name: m.row.name, short: need - have, need });
+        if (have < need) missing.push({ name: m.row.name, short: need - have, need, ...where });
         if (!isDone(stage)) { if (!stages.has(stage)) stages.set(stage, []); stages.get(stage).push(item); }
         else if (have >= need) ready.push(item);
       });
@@ -24635,6 +24636,46 @@
     }
 
     function missingText(list) { return list.map(x => `${x.name}, ${x.short}`).join("\n"); }
+
+    // LV2: "Add missing to wish list". Each missing unit goes on the Models wish list (settings.modelWishes) the way a model added by hand does
+    // (same fields, same commit), with the number missing as its count (5 of 10 owned adds a wish for 5). The same unit twice in the list becomes one wish
+    // with the counts added up. A name already on the wish list is skipped: the same exact or close match as the clash check, your wish being "yours".
+    // The wish list holds WISH_MAX wishes: past that the rest are not added and the message says so. Undo takes out exactly the wishes this press added.
+    function addMissingToWishes(missing) {
+      const list = wishes();
+      const there = list.slice();   // the wish list as it was: only these count as "already there"
+      const merged = new Map();
+      for (const x of missing) {
+        const name = String(x.name).trim().slice(0, 80);
+        const key = looseName(name);
+        const same = merged.get(key);
+        if (same) same.count += x.short;
+        else merged.set(key, { name, count: x.short, game: String(x.game || "").slice(0, 80), faction: String(x.faction || "").slice(0, 80) });
+      }
+      const added = [];
+      let already = 0, noRoom = 0;
+      for (const w of merged.values()) {
+        if (there.some(o => namesMatch(o.name, w.name))) { already++; continue; }
+        if (list.length >= WISH_MAX) { noRoom++; continue; }
+        const wish = { id: list.reduce((n, o) => Math.max(n, o.id), 0) + 1, name: w.name, count: cleanCount(w.count), game: w.game, faction: w.faction,
+          really: false, note: "", added: todayISO() };
+        list.push(wish);
+        added.push(wish);
+      }
+      let message = added.length ? `Added ${added.length}.` : "Nothing added.";
+      if (already) message += ` ${already} ${already === 1 ? "was" : "were"} already on your wish list.`;
+      if (noRoom) message += ` ${noRoom} didn't fit: the wish list holds ${WISH_MAX.toLocaleString("en-GB")}.`;
+      if (!added.length) { showToast(message); return; }   // nothing changed, so nothing to save or undo
+      const undo = () => {
+        const now = wishes();
+        for (const w of added) {
+          const at = now.findIndex(o => o === w || (o.id === w.id && o.name === w.name && o.added === w.added));   // DS3: another window may have swapped the list
+          if (at >= 0) now.splice(at, 1);
+        }
+        render();
+      };
+      commit(message, undo, "Undo", UNDO_SECONDS);
+    }
 
     function renderCompare(matched) {
       const c = compareList(matched);
@@ -24665,12 +24706,30 @@
         g.appendChild(h);
         return g;
       };
+      // LV2: the order is Missing, then Needs painting (furthest along first), then Ready. A heading with nothing under it is left out.
       const parts = [];
-      if (c.ready.length) {
-        const g = group("Ready");
-        g.appendChild(list(c.ready.map(x => row(x.name, plural(x.have, "model"), x.yours && `You have: "${x.yours}"`))));
-        parts.push(g);
+      const g = group("Missing");
+      if (c.missing.length) {
+        g.appendChild(list(c.missing.map(x => row(x.name, x.short === x.need ? String(x.need) : `${x.short} of ${x.need}`))));
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "plain-button cmp-copy";
+        copy.textContent = "Copy missing as text";
+        copy.addEventListener("click", () => copyText(missingText(c.missing), "Missing list", "Paste it anywhere."));
+        const wish = document.createElement("button");
+        wish.type = "button";
+        wish.className = "plain-button cmp-copy cmp-wish";
+        wish.textContent = "Add missing to wish list";
+        wish.addEventListener("click", () => addMissingToWishes(c.missing));
+        g.append(copy, wish);
+      } else {
+        const none = document.createElement("p");
+        none.className = "hint";
+        none.style.margin = "0";
+        none.textContent = "Nothing is missing.";
+        g.appendChild(none);
       }
+      parts.push(g);
       if (c.painting.length) {
         const g = group("Needs painting");
         for (const [stage, items] of c.painting) {
@@ -24683,23 +24742,11 @@
         }
         parts.push(g);
       }
-      const g = group("Missing");
-      if (c.missing.length) {
-        g.appendChild(list(c.missing.map(x => row(x.name, x.short === x.need ? String(x.need) : `${x.short} of ${x.need}`))));
-        const copy = document.createElement("button");
-        copy.type = "button";
-        copy.className = "plain-button cmp-copy";
-        copy.textContent = "Copy missing as text";
-        copy.addEventListener("click", () => copyText(missingText(c.missing), "Missing list", "Paste it anywhere."));
-        g.appendChild(copy);
-      } else {
-        const none = document.createElement("p");
-        none.className = "hint";
-        none.style.margin = "0";
-        none.textContent = "Nothing is missing.";
-        g.appendChild(none);
+      if (c.ready.length) {
+        const g = group("Ready");
+        g.appendChild(list(c.ready.map(x => row(x.name, plural(x.have, "model"), x.yours && `You have: "${x.yours}"`))));
+        parts.push(g);
       }
-      parts.push(g);
       reviewCompare.replaceChildren(...parts);
     }
 
@@ -25097,12 +25144,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=213".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=214".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v213";
+    const APP_VERSION = "v214";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
