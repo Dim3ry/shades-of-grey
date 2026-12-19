@@ -24169,7 +24169,8 @@
       return t.slice(0, open).trim() || null;
     }
 
-    function parseWarhammerList(text) {
+    // The Warhammer app reader (also the fallback for typed lists and other builders).
+    function readWarhammerAppList(text) {
       const lines = plainQuotes(String(text || "").slice(0, LIST_TEXT_MAX)).replace(/\r/g, "").split("\n");
       const bulletPattern = /^(\s*)•\s*(.*)$/;
       const nonEmpty = lines.map((l, i) => i).filter(i => lines[i].trim() !== "");
@@ -24244,6 +24245,93 @@
       }
       if (units.length) return { listName, faction, units, notRead: notRead.sort((x, y) => x - y) };
       return parsePlainList(lines);
+    }
+
+    // NR1: New Recruit (newrecruit.eu) "copy as text" lists. They open with a row of plus signs,
+    // then "+ FACTION KEYWORD: Xenos - Tyranids" and similar lines, then units like the Warhammer
+    // app's ("Name (80 pts)" with "•" bullets under them). Lines starting "+" or "&", the
+    // all-capitals titles and the "Created with" footer are not units. Points are thrown away.
+    function readNewRecruitList(text) {
+      const lines = plainQuotes(String(text || "").slice(0, LIST_TEXT_MAX)).replace(/\r/g, "").split("\n");
+      const bulletPattern = /^(\s*)•\s*(.*)$/;
+      const short = (i) => lines[i].length <= LIST_LINE_MAX;
+      const after = (label) => {
+        for (let i = 0; i < lines.length; i++) {
+          if (!short(i)) continue;
+          const m = lines[i].trim().match(new RegExp("^\\+\\s*" + label + "\\s*:\\s*(.*)$", "i"));
+          if (m) return m[1].trim();
+        }
+        return "";
+      };
+      const factionText = after("FACTION KEYWORD");
+      const faction = factionText.includes(" - ") ? factionText.slice(factionText.lastIndexOf(" - ") + 3).trim() : factionText;
+      const detachment = after("DETACHMENT").replace(/\s*\(.*$/, "").trim();
+      const listName = (faction ? (detachment ? `${faction}, ${detachment}` : faction) : detachment || "Pasted list").slice(0, LIST_LINE_MAX);
+
+      const units = [];
+      const notRead = [];
+      let current = null;
+      let category = "";
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const t = line.trim();
+        if (t === "") continue;
+        if (!short(i)) { notRead.push(i + 1); continue; }
+        if (/^[+&]/.test(t) || /^created with/i.test(t)) continue;
+        const bullet = line.match(bulletPattern);
+        if (bullet) {
+          if (!current) continue;
+          const countMatch = bullet[2].match(/^(\d+)x\s+(.*)$/);
+          if (!countMatch) continue;   // "Warlord", "Perfectly Adapted (+15 pts)": not models
+          let n = i + 1;
+          while (n < lines.length && lines[n].trim() === "") n++;
+          const next = n < lines.length && lines[n].length <= LIST_LINE_MAX ? lines[n].match(bulletPattern) : null;
+          if (next && next[1].length > bullet[1].length) current.models += Number(countMatch[1]);
+          else if (!current.models) current.flat.push({ count: Number(countMatch[1]), name: countMatch[2], indent: bullet[1].length });
+          continue;
+        }
+        if (/^\s/.test(line)) continue;
+        const name = appUnitName(line);
+        if (name) {
+          const stated = countInName(name);
+          current = { name: stated.name, models: 0, stated: stated.count, flat: [], ...(category ? { category } : {}) };
+          units.push(current);
+          continue;
+        }
+        if (/^[A-Z][A-Z\s&'-]+$/.test(t)) { category = listCategory(t); continue; }   // a section title
+        // A line with points that isn't in the bullet style (the compact "Char1: 1x Name (110 pts): ..." exports)
+        // is left to the older reader, which reads those.
+        if (/\b\d+\s*(?:pts?|points?)\b/i.test(t)) return null;
+        notRead.push(i + 1);
+      }
+      for (const u of units) {
+        const top = u.flat.length ? Math.min(...u.flat.map(f => f.indent)) : 0;
+        const flat = u.models ? 0 : flatModels(u.name, u.flat.filter(f => f.indent === top));
+        u.count = Math.min(u.stated || u.models || flat || 1, MAX_MODELS);
+        delete u.stated; delete u.flat; delete u.models;
+      }
+      return { listName, faction, units, notRead };
+    }
+
+    // NR1: one reader per list format. parseWarhammerList looks at the pasted text and picks the
+    // first reader whose "matches" says yes and that can read it; the Warhammer app reader is the last and takes the rest.
+    // To add a format later: write a reader function and add one line here, above the last one.
+    const LIST_READERS = [
+      { name: "New Recruit", read: readNewRecruitList,
+        matches: (lines) => {
+          const first = lines.find(l => l.trim() !== "");
+          return (first !== undefined && /^\+{3,}$/.test(first.trim())) || lines.some(l => /^\s*\+\s*FACTION KEYWORD:/i.test(l));
+        } },
+      { name: "Warhammer app", read: readWarhammerAppList, matches: () => true },
+    ];
+    function parseWarhammerList(text) {
+      const lines = String(text || "").slice(0, LIST_TEXT_MAX).replace(/\r/g, "").split("\n");
+      for (const r of LIST_READERS) {
+        if (!r.matches(lines)) continue;
+        const list = r.read(text);
+        if (list !== null) return list;   // a reader can pass with null; the next one tries
+      }
+      return null;
     }
 
     // Names compared loosely: capitals, hyphens, quotes and spaces don't matter,
@@ -24897,12 +24985,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=211".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=212".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v211";
+    const APP_VERSION = "v212";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
