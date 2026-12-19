@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v220", date: "19 Dec 2026", changes: [
+        "Mentor now reads everyday words like starts, first thing, in order to and next to as plain English, so a question such as why my paint starts to flake finds the right guide."
+      ] },
       { version: "v219", date: "19 Dec 2026", changes: [
         "Show me around now visits Nexus right after Models.",
         "Asking Mentor about paint streaking now finds the painting guides first."
