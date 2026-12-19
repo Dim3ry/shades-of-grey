@@ -91,13 +91,18 @@ def settle(page):
 
 def site_load(page, settings=None, units=None, url=SITE):
     """Open the app as minifolio.app with the given saved settings and units, counting only the real start-up."""
-    page.goto(url)
+    # FL1: the starting data is stored from privacy.html (a page with no script), then the app is opened once. It used to open the app,
+    # clear and fill the storage under it, and reload. A page already running can save its own data again at any moment (for example when
+    # the phone's colour setting is applied after the first load, which draws and saves), and on a slow run that save landed after the
+    # clear and put the old units and settings back. test_v46 then counted no visit, because Counting visits was still off from an
+    # earlier step. With no app running while the storage is filled, nothing can write over it.
+    page.goto(SITE_BASE + "privacy.html")
     page.evaluate("""([u, s]) => { localStorage.clear();
         if (u) localStorage.setItem('mini-tracker-models', JSON.stringify(u));
         if (s) localStorage.setItem('shades-of-grey-settings', JSON.stringify(s)); }""", [units, settings])
     clear_photos(page)
     counter["hits"].clear()
-    page.reload()
+    page.goto(url)
     leave_launch(page)   # U4b: tap through the start page
     settle(page)
 
