@@ -29,9 +29,18 @@ def open_it(page):
     page.wait_for_selector(".mentor-window")
     settle(page)
 
+def gone(page):
+    """The window has closed AND the Back step it added to the browser's history is gone. FL2: opening the window adds a Back step, and
+    closing it (Escape, the X or a tap outside) takes the step away again with history.back() a moment AFTER the window has gone. That is a
+    page change in the browser's own eyes. A reload sent in the meantime is cancelled ("net::ERR_ABORTED", about 1 run in 8 with the
+    machine busy), and a window opened in the meantime has its own new step taken away, which later closes it from under the test. So
+    every close waits for the step to be gone before the test goes on, which is what a person's slower hands do anyway."""
+    page.wait_for_function("() => !document.querySelector('.mentor-backdrop')")
+    page.wait_for_function("() => !(history.state && history.state.minifolio === 'back')")
+
 def close_it(page):
     page.keyboard.press("Escape")
-    page.wait_for_function("() => !document.querySelector('.mentor-backdrop')")
+    gone(page)
 
 def ask(page, text):
     page.fill(".mentor-input", text)
@@ -127,12 +136,12 @@ def main():
         # the phone's own Back, the X, tapping outside and Escape still close the window
         open_it(page); ask(page, "thin paint")
         page.click(".mentor-close")
-        page.wait_for_function("() => !document.querySelector('.mentor-backdrop')")
+        gone(page)
         check("the close X still closes it and keeps the exchange for the next open", True)
         open_it(page)
         check("the exchange was kept", msgs(page) == 2)
         page.mouse.click(5, 5)
-        page.wait_for_function("() => !document.querySelector('.mentor-backdrop')")
+        gone(page)
         check("a tap outside still closes it", page.locator(".mentor-backdrop").count() == 0)
 
         print("\n--- 5. Keyboard and press ---")
