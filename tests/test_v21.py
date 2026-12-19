@@ -16,6 +16,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import press_examples   # AB9: Clear and Keep are on the Models strip only
 from launch_helpers import quiet, open_settings, tap_tab
 from launch_helpers import leave_launch
@@ -159,13 +160,13 @@ def main():
         check("examplesChecked is saved, so old-style recognition only runs once", saved_settings(page).get("examplesChecked") is True)
 
         # Add one of your own, then clear the examples: only the examples go.
-        page.click("#toggle-add")
+        toggle_add(page)
         page.fill("#name-input", "Hormagaunts")
         page.fill("#hobby-input", "40K")
         page.fill("#faction-input", "Tyranids")
         page.click("#add-form button[type=submit]")
         page.wait_for_timeout(150)
-        page.click("#toggle-add")
+        toggle_add(page)
         check("the card stays while examples are still there", page.is_visible("#examples-card"))
         page.click("#examples-card .clear-examples")
         page.wait_for_timeout(150)
@@ -293,7 +294,7 @@ def main():
 
         # Starting stage in the Add form.
         tab(page, "units")
-        page.click("#toggle-add")
+        toggle_add(page)
         start_opts = page.locator("#stage-input option").all_inner_texts()
         check("the Add form has a Starting stage menu with every stage, first stage picked",
               start_opts == STAGES and page.input_value("#stage-input") == "0", start_opts)
@@ -328,7 +329,7 @@ def main():
             check(f"[{width}px] the stage menu is at least 44 tall", len(menus) == 1 and all_big(menus, need_width=False), menus)
             check(f"[{width}px] no sideways scroll with a unit open", no_sideways(page))
             if width == 360: shot(page, "v21-tap-targets-units-360.png")
-            page.click("#toggle-add")
+            toggle_add(page)
             check(f"[{width}px] the Starting stage menu is at least 44 tall", all_big(sizes(page, "#stage-input"), need_width=False))
             # v21.8: the Add form's name box has the cursor, so the tab bar is out of the way; tap away first.
             page.evaluate("() => document.activeElement && document.activeElement.blur()")

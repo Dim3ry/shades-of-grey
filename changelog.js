@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v221", date: "19 Dec 2026", changes: [
+        "The Add button on Models now opens a short menu: add one unit, paste an army list or import a CSV file.",
+        "Fixes and tidying."
+      ] },
       { version: "v220", date: "19 Dec 2026", changes: [
         "Mentor now reads everyday words like starts, first thing, in order to and next to as plain English, so a question such as why my paint starts to flake finds the right guide."
       ] },

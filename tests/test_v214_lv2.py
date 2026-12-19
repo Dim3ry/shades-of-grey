@@ -5,6 +5,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from playwright.sync_api import sync_playwright
+from common import paste_army_list
 from launch_helpers import leave_launch
 import fold_opener
 
@@ -37,7 +38,7 @@ def load(b, text, owned, settings=None, width=390, scheme="dark"):
     page.wait_for_timeout(300)
     leave_launch(page)
     page.click('.tabs button[data-tab="units"]')
-    page.evaluate("() => document.getElementById('add-wh').click()")   # the Models tab's own Paste army list button
+    paste_army_list(page)   # the + Add sheet's Paste army list row
     page.fill("#wh-text", text)
     page.evaluate("() => document.getElementById('wh-read').click()")
     page.wait_for_selector("#review:not(.hidden)")

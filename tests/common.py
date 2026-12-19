@@ -75,3 +75,25 @@ def use_sample_tips(context):
     src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mentor-tips.js"), encoding="utf-8").read()
     body = src.replace("const MENTOR_TIPS = [\n];", SAMPLE_TIPS_JS)
     context.route("**/mentor-tips.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+
+
+# AS1 (v221): + Add opens a sheet with three rows, so tests go through it. toggle_add() does what a tap on the old inline
+# button did (opens the Add form, or closes it when it is open); paste_army_list() and import_csv_button() tap the sheet's rows.
+def toggle_add(page):
+    if page.locator("#add-form.hidden").count():
+        page.click("#toggle-add")
+        page.click("#add-sheet .as-row >> text=Add one unit")
+    else:
+        page.click("#toggle-add")
+
+def _sheet_row(page, label):
+    if not page.locator("#add-form.hidden").count():
+        page.click("#toggle-add")   # the form is open: this button reads Close and shuts it, so the next tap opens the sheet
+    page.click("#toggle-add")
+    page.click("#add-sheet .as-row >> text=" + label)
+
+def paste_army_list(page):
+    _sheet_row(page, "Paste army list")
+
+def import_csv_button(page):
+    _sheet_row(page, "Import CSV")

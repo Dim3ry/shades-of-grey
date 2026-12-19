@@ -14,6 +14,7 @@
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -161,8 +162,7 @@ def main():
 
         page.click('nav button[data-tab="units"]')
         page.wait_for_timeout(200)
-        page.click("#toggle-add")
-        page.click("#add-wh")
+        paste_army_list(page)
         page.fill("#wh-text", ROSTER)
         page.click("#wh-read")
         page.wait_for_selector("#review:not(.hidden)")

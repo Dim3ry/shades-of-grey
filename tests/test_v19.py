@@ -14,6 +14,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import quiet, open_settings, tap_tab
 from launch_helpers import leave_launch, wait_settled
 import fold_opener   # v54: Stages, Import and Your data fold shut; this older test works inside them
@@ -210,8 +211,7 @@ def main():
 
         # The import box on the Units tab.
         tab(page, "units")
-        page.click("#toggle-add")
-        page.click("#add-wh")
+        paste_army_list(page)
         page.wait_for_timeout(100)
         check("the Units import box is open", page.is_visible("#units-import"))
         back(page)
@@ -226,10 +226,12 @@ def main():
         tab(page, "units")
         check("an empty Units list offers Paste army list and Import CSV",
               page.is_visible("#empty-wh") and page.is_visible("#empty-csv"))
-        page.click("#toggle-add")
-        check("+ Add unit shows Paste army list and Import CSV",
-              page.is_visible("#add-wh") and page.is_visible("#add-csv"))
-        page.click("#add-wh")
+        toggle_add(page)
+        page.click("#toggle-add")   # AS1: the + Add sheet (not the form) holds Paste army list and Import CSV now
+        check("+ Add shows Paste army list and Import CSV in its sheet",
+              page.is_visible("#add-sheet .as-row >> text=Paste army list") and page.is_visible("#add-sheet .as-row >> text=Import CSV"))
+        page.click("#add-sheet .as-row >> text=Add one unit"); toggle_add(page)   # form open, then shut again
+        paste_army_list(page)
         page.wait_for_timeout(150)
         check("Paste army list opens the paste box on the Units tab",
               page.is_visible("#wh-text") and page.evaluate("document.getElementById('view-units').contains(document.getElementById('wh-text'))"))
@@ -265,9 +267,8 @@ def main():
         csv_path = os.path.join(SHOTS, "v19-test.csv")
         with open(csv_path, "w", encoding="utf-8") as f:
             f.write("name,game,faction,stage,nickname,count,repaint,notes\nBoyz,40K,Orks,,,10,no,\nWarboss,40K,Orks,,,1,no,\n")
-        page.click("#toggle-add")
         with page.expect_file_chooser() as chooser:
-            page.click("#add-csv")
+            import_csv_button(page)
         chooser.value.set_files(csv_path)
         page.wait_for_timeout(300)
         check("Import CSV from Units shows the check on the Units tab",
@@ -307,7 +308,7 @@ def main():
         help_text = page.inner_text("#view-help")
         check("Getting started points to Paste army list on the Units tab", "Paste army list" in help_text)
         check("Help explains the Back button", page.locator("#help-back").count() == 1 and "Back" in page.text_content("#help-back"))   # v53: Help starts with every topic closed, so read the text, not what shows
-        check("Importing says where to find it (+ Add unit → Paste army list)", "+ Add unit → Paste army list" in help_text)
+        check("Importing says where to find it (+ Add → Paste army list)", "+ Add → Paste army list" in help_text)
         check("Importing says the Models tab opens after an import", "Models tab opens" in help_text)   # U4a: the tab is now called Models
         check("no page errors", not errors, errors)
 

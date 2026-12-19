@@ -22,6 +22,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, struct, sys, zlib
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import quiet, open_settings, tap_tab
 from launch_helpers import app_ready
 from launch_helpers import leave_launch
@@ -345,7 +346,7 @@ def main():
             seed(page, settings=full_settings(appearance=appearance))
             tab(page, "units")
             check(f"{appearance} {width}px: the tab bar shows to start with", not tabs_hidden(page) and not typing(page))
-            page.click("#toggle-add")
+            toggle_add(page)
             page.wait_for_timeout(200)
             page.click("#name-input")
             page.wait_for_timeout(150)
@@ -373,7 +374,7 @@ def main():
         page.set_viewport_size({"width": 390, "height": 844})
         seed(page)
         tab(page, "units")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.wait_for_timeout(200)
         page.click("#name-input")
         check("a second text box (Tab key onwards) keeps the bar out of the way while it has the cursor", typing(page))
@@ -433,7 +434,7 @@ def main():
         page.set_viewport_size({"width": 1000, "height": 800})
         seed(page)
         tab(page, "units")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.wait_for_timeout(200)
         page.click("#name-input")
         page.wait_for_timeout(150)

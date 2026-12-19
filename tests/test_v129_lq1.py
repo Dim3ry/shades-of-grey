@@ -14,6 +14,7 @@
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -96,7 +97,7 @@ def main():
         print("\n--- 2. A fold-out: what is below slides ---")
         page.evaluate("scrollTo(0, 0)")
         # SF3: Filters is a bottom sheet now, not a fold-out, so this fold-out check uses the other fold-out above the list: + Add unit
-        page.click("#toggle-add")
+        toggle_add(page)
         # the list below moves as one piece, or (a long list) its cards near the screen move
         list_anims = page.evaluate(ANIMS, ["#unit-split", True]) or page.evaluate("""() => document.getElementById('unit-split').getAnimations({ subtree: true })
             .map(a => a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(x => x === 'transform')))""")
@@ -112,7 +113,7 @@ def main():
         rest = page.evaluate("""() => [[document.getElementById('unit-split'), ...document.querySelectorAll('#unit-list > li')].filter(e => getComputedStyle(e).transform !== 'none').length,
             document.getElementById('unit-split').getAnimations({ subtree: true }).filter(a => a.effect.getKeyframes().some(k => k.transform)).length]""")
         check("once it ends, nothing is left with a transform", rest == [0, 0], rest)
-        page.click("#toggle-add")
+        toggle_add(page)
         check("closing slides the list back up too", page.evaluate("() => document.getElementById('unit-split').getAnimations({ subtree: true }).some(a => a.effect.getKeyframes().some(k => k.transform))"))
         page.wait_for_timeout(450)
 

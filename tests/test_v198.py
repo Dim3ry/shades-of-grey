@@ -2,6 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 URL = "http://localhost:%s/" % os.environ.get("SOG_PORT", "8765")
 failed = []
@@ -38,7 +39,7 @@ with sync_playwright() as p:
         page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
         page.goto(URL)
         page.evaluate("() => { models = []; save(); }")
-        page.evaluate("() => { showTab('units'); document.getElementById('toggle-add').click(); }")
+        page.evaluate("() => showTab('units')"); toggle_add(page)
         label = page.evaluate("() => document.getElementById('count-input').labels[0].textContent.trim()")
         check(f"{width}: count box is labelled", label.startswith("Number of models"))
         boxes = page.evaluate("() => ['count-input','category-input'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.height, r.right]; })")
@@ -66,8 +67,7 @@ with sync_playwright() as p:
         # Paste -> Read list -> Import: the category must land on the saved units.
         page.evaluate("() => { models = []; save(); }")
         page.evaluate("() => { showTab('units'); }")
-        if not page.is_visible("#add-wh"): page.click("#toggle-add")
-        page.click("#add-wh"); page.wait_for_timeout(150)
+        if not page.is_visible("#add-wh"):        paste_army_list(page); page.wait_for_timeout(150)
         page.fill("#wh-text", LIST); page.click("#wh-read"); page.wait_for_timeout(150)
         page.click("#review-go"); page.wait_for_timeout(300)
         got = page.evaluate("() => models.map(m => [m.name, m.category || null])")

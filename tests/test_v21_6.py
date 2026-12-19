@@ -23,6 +23,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, struct, sys, zlib
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import quiet, open_settings, tap_tab
 from launch_helpers import app_ready
 from launch_helpers import leave_launch
@@ -251,8 +252,7 @@ def main():
         # Warhammer paste
         seed(page, UNITS)
         tab(page, "units")
-        page.click("#toggle-add")
-        page.click("#add-wh")
+        paste_army_list(page)
         page.fill("#wh-text", "this is not an army list")
         page.click("#wh-read")
         ok, t = says("doesn't look like an exported army list")   # H: the message no longer names the Warhammer app or its units

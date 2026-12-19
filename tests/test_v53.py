@@ -30,6 +30,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lab_helpers as labh   # X1: the old all-in-one Compendium page (see lab_helpers.py)
@@ -102,10 +103,10 @@ def run_pages(page, width, mode):
     scan(page, f"{tag}, Dashboard")
     tab(page, "units")
     scan(page, f"{tag}, Units")
-    page.evaluate("() => document.getElementById('toggle-add').click()")
+    toggle_add(page)
     page.wait_for_timeout(150)
     scan(page, f"{tag}, Units with Add unit open")
-    page.evaluate("() => document.getElementById('toggle-add').click()")
+    toggle_add(page)
     page.evaluate("() => { document.querySelector('#view-units li.unit .info').click(); document.querySelector('#view-units li.unit .details-toggle').click(); }")   # MC1: open the card, then its Details (one tap on the name did that before MC1)
     page.wait_for_timeout(250)
     page.evaluate("() => { const d = document.querySelector('#view-units details.edit-details'); if (d) d.open = true; }")
@@ -220,10 +221,11 @@ def main():
         toggle = page.locator("#toggle-add")
         check("Add unit: aria-expanded false and controls the add form at the start",
               toggle.get_attribute("aria-expanded") == "false" and toggle.get_attribute("aria-controls") == "add-form")
-        press(page, toggle)
+        press(page, toggle)   # AS1: + Add opens the sheet; Add one unit opens the form
+        page.click("#add-sheet .as-row >> text=Add one unit")
         check("Add unit turns into Close with aria-expanded true", toggle.inner_text().strip() == "Close" and toggle.get_attribute("aria-expanded") == "true")
         press(page, toggle)
-        check("pressing Close puts it back: Add unit, aria-expanded false", toggle.inner_text().strip() == "+ Add unit" and toggle.get_attribute("aria-expanded") == "false")
+        check("pressing Close puts it back: Add unit, aria-expanded false", toggle.inner_text().strip() == "+ Add" and toggle.get_attribute("aria-expanded") == "false")
 
         page.evaluate("() => { document.querySelector('#view-units li.unit .info').click(); document.querySelector('#view-units li.unit .details-toggle').click(); }")   # MC1: open the card, then its Details (one tap on the name did that before MC1)
         page.wait_for_timeout(250)
