@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v215", date: "19 Dec 2026", changes: [
+        "Fixes and tidying."
+      ] },
       { version: "v214", date: "19 Dec 2026", changes: [
         "Compare only now lists what you're missing first, and has an Add missing to wish list button that skips anything already on your wish list."
       ] },

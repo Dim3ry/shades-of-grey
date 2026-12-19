@@ -113,6 +113,9 @@ def main():
         for theme in THEMES:
             for light in (False, True):
                 pg.evaluate("([th, lt]) => { const r = document.documentElement; r.dataset.t = th; if (lt) r.dataset.appearance = 'light'; else delete r.dataset.appearance; }", [theme, light])
+                # CT1: the row's colour fades when the look changes, and for one frame it still shows the old look (that gave a false 2.9:1).
+                # Wait for the fades to finish; the 4.5:1 rule below is unchanged.
+                pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))).then(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0))))")
                 v = pg.evaluate("""() => { const e = document.querySelector('.guides-cats .guides-row .pro-pill'); let b = e.parentElement, bg = 'rgba(0, 0, 0, 0)';
                     while (b && /rgba\\(0, 0, 0, 0\\)|transparent/.test(bg = getComputedStyle(b).backgroundColor)) b = b.parentElement;
                     return [getComputedStyle(e).color, bg]; }""")
