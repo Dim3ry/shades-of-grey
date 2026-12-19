@@ -542,6 +542,51 @@
     }
     return true;
   }
+  // MN4: the same idea for seven more everyday words that shrink to one word in a keyword ("where to start", "which colour first", "painting
+  // order", "how to improve", "is it finished", "what to get next"). Each check below reads ONE use of the word in the question and says true
+  // when that use is plain English and not the topic: "my paint STARTS to flake", "the FIRST thing I noticed", "IN ORDER to get a smooth coat",
+  // "I want to ORDER some brushes", "paint NEXT TO the palette", "a smooth FINISH", "improve my edge highlighting" (no word about painting
+  // or skill). A question where every use of the word is plain gets the same rule as "stop": a guide whose only link to the question is that
+  // one word is not a match when the question has other words the guide lacks. Every other use is left alone ("how do I start painting",
+  // "what to paint first", "what order to paint in", "what to learn next", "how do I finish a model", "how can I improve my painting").
+  const FIRST_PLAIN = new Set(["time", "thing", "things", "week", "weeks", "day", "days", "use", "go", "try", "attempt", "look", "glance", "few"]);
+  const ORDER_BUY_AFTER = new Set(["a", "an", "some", "more", "it", "them", "paint", "paints", "brush", "brushes", "from", "online"]);
+  const ORDER_BUY_BEFORE = new Set(["to", "i", "we", "you", "can", "could", "should", "would", "will", "do", "shall"]);
+  const FINISH_NOUN_BEFORE = new Set(["a", "the", "this", "that", "smooth", "rough", "matt", "matte", "gloss", "glossy", "satin", "shiny", "even", "uneven", "patchy",
+    "chalky", "grainy", "flat", "final", "good", "nice"]);
+  const IMPROVE_TOPIC = new Set(["painting", "paintjob", "skill", "skills", "mini", "minis", "miniature", "miniatures", "model", "models", "technique", "techniques",
+    "hobby", "level", "critique", "feedback", "progress", "faster", "quicker", "quickly", "fast", "overall", "generally"]);
+  const PLAIN_USE = [
+    [stem("start"), (ws, i) => ws[i] === "starts" || ws[i] === "started" || (ws[i] === "starting" && ws[i + 1] === "to")],
+    [stem("first"), (ws, i) => FIRST_PLAIN.has(ws[i + 1]) || ws[i - 1] === "at"],
+    [stem("order"), (ws, i) => (ws[i - 1] === "in" && ws[i + 1] === "to") || (ORDER_BUY_BEFORE.has(ws[i - 1]) && ORDER_BUY_AFTER.has(ws[i + 1]))],
+    [stem("next"), (ws, i) => ws[i + 1] === "to"],
+    [stem("finish"), (ws, i) => ws[i] === "finishes" || FINISH_NOUN_BEFORE.has(ws[i - 1])],
+    [stem("improve"), (ws) => !ws.some((w) => IMPROVE_TOPIC.has(w))],
+    // "run" shares its stem with "rune" and "runes" (the glowing runes guide): "my paint runs down the model" is not about runes
+    [stem("run"), (ws, i) => ws[i] !== "rune" && ws[i] !== "runes", true],
+  ];
+  // the stems from PLAIN_USE that appear in the question and are used plainly every time they appear (a third item of true: even when the
+  // question is only that word, as "my paint runs" is)
+  function plainWords(words, small) {
+    const out = [];
+    for (const [st, plain, alone] of PLAIN_USE) {
+      if (small && !alone) continue;
+      const at = [];
+      words.forEach((w, i) => { if (stem(w) === st) at.push(i); });
+      if (at.length && at.every((i) => plain(words, i))) out.push(st);
+    }
+    return out;
+  }
+  // true when the entry holds the word but none of the question's other words in its title, summary, keywords, phrases or asked-as phrases
+  function onlyWord(row, q, st) {
+    if (!(row.title.has(st) || row.summary.has(st) || row.keywordWords.has(st) || row.body.has(st) || row.ask.some((a) => a.words.includes(st)))) return false;
+    for (const w of q) {
+      if (w === st) continue;
+      if (row.title.has(w) || row.summary.has(w) || row.keywordWords.has(w) || row.phrases.some((p) => p.includes(w)) || row.ask.some((a) => a.words.includes(w))) return false;
+    }
+    return true;
+  }
   // MF2 (3): a title that names a tool or material (stem) and the words that make a question about it. Without one of them in the question,
   // the problem guide counts for NAMED_TOPIC_OFF of its score.
   const NAMED_TOPICS = [
@@ -615,6 +660,7 @@
     for (const w of asked) { const wt = prep.weightOf(w); all += wt; if (prep.seen.has(w)) known += wt; }
     const unseen = all ? (known / all) ** prep.unseenPower : 1;
     const verbStop = asked.size >= 2 && asked.has(STOP_STEM) && stopIsVerb(words);   // MN2
+    const plainUse = plainWords(words, asked.size < 2).filter((st) => asked.has(st));   // MN4
     rows.forEach((r, i) => {
       if (r.e.kind === "starter") return;
       const [match, at] = ask.get(i) || [0, -1];
@@ -622,6 +668,7 @@
       // MF2 (3): a problem guide about the airbrush or transfers answers only a question that is about the airbrush or transfers ("bubbles in my paint" is not)
       if (score > 0 && r.e.category === "problems" && NAMED_TOPICS.some((t) => r.title.has(t.title) && !t.asked.some((w) => asked.has(w)))) score *= NAMED_TOPIC_OFF;
       if (verbStop && score > 0 && onlyStop(r, asked)) return;   // MN2: linked only through the verb "stop": not a match
+      if (score > 0 && plainUse.some((st) => onlyWord(r, asked, st))) return;   // MN4: linked only through an everyday word used plainly: not a match
       if (score > 0) hits.push({ e: r.e, score, match, at, lone: loneWord(r, asked) });
     });
     // best first; a tie keeps the index order (the sort is stable)
