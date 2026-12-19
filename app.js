@@ -11030,7 +11030,8 @@
     document.addEventListener("click", (event) => {
       lqFold = null;
       lqSettle();
-      const button = event.target instanceof Element ? event.target.closest("[aria-expanded]") : null;
+      let button = event.target instanceof Element ? event.target.closest("[aria-expanded]") : null;
+      if (!button && event.target instanceof Element && event.target.closest("#add-sheet .as-row-form")) button = toggleAdd;   // AS1: the sheet's "Add one unit" row opens the form, so the form unrolls and the list glides as it did for the old button
       if (!button || button.matches(LQ_FOLD_SKIP) || !lqOn()) return;
       const panel = lqPanelOf(button);
       if (!panel) return;
@@ -25065,6 +25066,7 @@
         const row = document.createElement("button");
         row.type = "button";
         row.className = "as-row";
+        if (label === "Add one unit") row.classList.add("as-row-form");
         row.append(icon(d), document.createTextNode(label));
         row.addEventListener("click", () => { closeAddSheet(false); go(); });
         box.appendChild(row);

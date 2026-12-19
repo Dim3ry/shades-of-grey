@@ -227,6 +227,7 @@ def main():
         check("an empty Units list offers Paste army list and Import CSV",
               page.is_visible("#empty-wh") and page.is_visible("#empty-csv"))
         toggle_add(page)
+        if page.locator("#add-form.hidden").count() == 0: page.click("#toggle-add")   # (shut the form first if it is open)
         page.click("#toggle-add")   # AS1: the + Add sheet (not the form) holds Paste army list and Import CSV now
         check("+ Add shows Paste army list and Import CSV in its sheet",
               page.is_visible("#add-sheet .as-row >> text=Paste army list") and page.is_visible("#add-sheet .as-row >> text=Import CSV"))
