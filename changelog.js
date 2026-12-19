@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v216", date: "19 Dec 2026", changes: [
+        "Show me around now goes a section at a time, with Back, Skip section and Skip all buttons."
+      ] },
       { version: "v215", date: "19 Dec 2026", changes: [
         "Fixes and tidying."
       ] },

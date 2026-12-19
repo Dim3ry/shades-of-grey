@@ -2,6 +2,10 @@
 # Checks the new behaviour only: the offer (brand-new start only, once only), the six stops in order with their words, the ring and card
 # placement, nothing underneath tappable, focus kept in the card, Skip / Done / Back ending on the start circle, the replay button,
 # and no change to saved data or the remembered section.
+# TR2a (v216) changed this file: the stops are now one-step sections in the order Models, Painting, Mentor, Shopping, Settings, Nexus;
+# the card no longer shows "N of 6" (a one-step section shows only its title, and the count is empty); each step's buttons are
+# Back (not on the first), Next or Done, Skip section (not in the last section) and Skip all (was Skip; not on the last step);
+# and the offer says "About two minutes." (was "About a minute."). The rest of the checks are as TR1 wrote them.
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -15,10 +19,10 @@ def check(name, ok, extra=""):
 STOPS = [
     ("Models", "Add your units here and move them up a stage as you paint."),
     ("Painting", "Recipes, colour schemes, your paints and the painting Guides."),
-    ("Nexus", "See how much of your army is done."),
-    ("Settings", "Backups, themes and How it works."),
     ("Mentor", "Ask a painting question from any screen."),
     ("Shopping", "Paints and gear you want to buy."),
+    ("Settings", "Backups, themes and How it works."),
+    ("Nexus", "See how much of your army is done."),
 ]
 
 # One look at the open tour: words, buttons, where the ring and card are, what a tap on the ringed area would hit, the section showing.
@@ -58,7 +62,7 @@ with sync_playwright() as p:
         buttons: [...o.querySelectorAll('button')].map(b => b.textContent), focus: o.contains(document.activeElement), asked: settings.tourAsked === true,
         onCircle: document.body.classList.contains('launching') }; }""")
     check("the offer shows over the start circle with its words and buttons, Start focused",
-          offer == {"title": "Show me around?", "line": "About a minute.", "buttons": ["Skip", "Start"], "focus": True, "asked": True, "onCircle": True}, offer)
+          offer == {"title": "Show me around?", "line": "About two minutes.", "buttons": ["Skip", "Start"], "focus": True, "asked": True, "onCircle": True}, offer)
     page.keyboard.press("Tab"); page.keyboard.press("Tab"); page.keyboard.press("Tab")
     check("Tab stays inside the offer", page.evaluate("() => document.getElementById('tour-offer').contains(document.activeElement)"))
     before = page.evaluate(SAVED)
@@ -69,16 +73,16 @@ with sync_playwright() as p:
         page.wait_for_timeout(700 if i == 0 else 350)   # the screen and the ring finish moving in
         s = tour_state(page)
         seen.append((s["title"], s["line"], s["count"]))
-        ok_buttons = s["buttons"] == (["Done"] if i == 5 else ["Skip", "Next"])
+        ok_buttons = s["buttons"] == (["Back", "Done"] if i == 5 else (["Back"] if i else []) + ["Next", "Skip section", "Skip all"])
         check(f"stop {i + 1} ({title}): ring on screen, card clear of it, buttons right, nothing underneath tappable, focus in the card",
               s["ringOn"] and not s["overlap"] and ok_buttons and s["hitTour"] and s["focusIn"] and not s["sideways"] and s["small"] == 0, s)
-        if i == 4: check("the Mentor stop stays on Nexus and does not open Mentor", s["shown"] == "dashboard" and not page.evaluate("() => !!mentorState"), s)
-        if i == 5: check("the Shopping stop opens Shopping", s["shown"] == "shopping", s)
+        if i == 2: check("the Mentor stop stays on Nexus and does not open Mentor", s["shown"] == "dashboard" and not page.evaluate("() => !!mentorState"), s)
+        if i == 3: check("the Shopping stop opens Shopping", s["shown"] == "shopping", s)
         if i < 5:
             page.keyboard.press("Enter")   # Next has the focus
-    check("the six stops come in order with their words and 'N of 6'", seen == [(t, l, f"{n + 1} of 6") for n, (t, l) in enumerate(STOPS)], seen)
+    check("the six one-step sections come in order with their words and no count", seen == [(t, l, "") for t, l in STOPS], seen)
     page.keyboard.press("Tab"); page.keyboard.press("Tab")
-    check("Tab stays on the card's Done button", page.evaluate("() => document.activeElement.id === 'tour-next'"))
+    check("Tab goes round the card's Back and Done buttons and back to Done", page.evaluate("() => document.activeElement.id === 'tour-next'"))
     page.click("#tour-next")
     page.wait_for_timeout(300)
     s = tour_state(page)
@@ -148,7 +152,7 @@ with sync_playwright() as p:
     page.wait_for_function("() => document.getElementById('tour-title').textContent === 'Models'")
     page.click("#tour-skip")
     s = tour_state(page)
-    check("Skip ends the tour on the start circle", not s["open"] and s["launching"], s)
+    check("Skip all ends the tour on the start circle", not s["open"] and s["launching"], s)
     page.close()
 
     check("no page errors", not errors, errors)
