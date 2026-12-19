@@ -92,7 +92,7 @@ with sync_playwright() as p:
     check("Ready: full-count units at or past Done", [n for n, _ in ready] == ["Broodlord", "Gargoyles"] and ready[1][1] == "10 models", ready)
     stages = page.evaluate("() => [...document.querySelectorAll('#review-compare h4')].map(h => h.textContent)")
     check("Needs painting: grouped by stage, furthest along first", stages[:2] == ["Part painted", "Primed"] and len(stages) == 3, stages)
-    paint = page.evaluate("() => [...document.querySelectorAll('#review-compare .cmp-group')][1].querySelectorAll('.cmp-row').length")
+    paint = page.evaluate("() => [...document.querySelectorAll('#review-compare .cmp-group')].find(g => g.querySelector('h3').textContent === 'Needs painting').querySelectorAll('.cmp-row').length")   # LV2: found by its heading, the order changed
     check("Needs painting rows are the three unfinished units", paint == 3, paint)
     miss = group(page, "Missing")
     names = [n for n, _ in miss]

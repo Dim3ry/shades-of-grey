@@ -30,7 +30,7 @@ def main():
         browser = p.chromium.launch()
         page = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block").new_page()
         page.on("pageerror", lambda x: errors.append(str(x)))
-        page.goto("http://localhost:8765/")
+        page.goto("http://localhost:%s/" % os.environ.get("SOG_PORT", "8765"))
         page.wait_for_load_state("load")
         rows = page.evaluate("() => [...document.querySelectorAll('#credits-reader li')].map(li => [li.querySelector('strong').textContent.trim(), li.querySelector('a').getAttribute('href')])")
         hrefs = dict(rows)
