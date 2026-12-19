@@ -15,8 +15,10 @@ SVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9
 HTML = "data:text/html;base64,PGI+aGk8L2I+"
 UNIT = {"id": 1, "name": "Captain", "hobby": "40K", "faction": "Ultramarines", "stage": 2, "count": 1}
 
+# FL1: tourAsked stops the "Show me around?" card. A brand-new start shows it once the loading ring ends, which on a slow run was after the test
+# had opened its first restore question: the card sat on top of the Yes button and the click timed out. This file is not about the tour.
 def seed_script():
-    return "(function () { try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('shades-of-grey-settings', JSON.stringify({tab:'settings', examplesChecked:true, recipeExamplesChecked:true})); sessionStorage.setItem('seeded', '1'); } } catch (e) {} })();"
+    return "(function () { try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); localStorage.setItem('shades-of-grey-settings', JSON.stringify({tab:'settings', examplesChecked:true, recipeExamplesChecked:true, tourAsked:true})); sessionStorage.setItem('seeded', '1'); } } catch (e) {} })();"
 
 def restore(page, path):
     page.set_input_files("#restore-file", path)
