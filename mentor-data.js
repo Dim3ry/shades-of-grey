@@ -609,6 +609,9 @@ const MENTOR_DATA = {
     ["glitter","glittery","sparkles","sparkly"],
     ["chain mail","chainmail","chain-mail","chainmaille","chain maille","hauberk","hauberks"],
     ["tentacle","tentacles","tendril","tendrils"],
+    ["glue together","pieces stick together","pieces wont stick together","pieces will not stick together","pieces dont stick together","pieces do not stick together","pieces not sticking together","pieces arent sticking together","pieces wont stay together","pieces keep coming apart","parts stick together","parts wont stick together","parts will not stick together","parts dont stick together","parts do not stick together","parts not sticking together","parts arent sticking together","parts wont stay together","parts keep coming apart","bits stick together","bits wont stick together","bits will not stick together","bits dont stick together","bits do not stick together","bits not sticking together","bits arent sticking together","bits wont stay together","bits keep coming apart"],
+    ["resume","get back into","getting back into","got back into","gets back into","back into painting","get back to painting","getting back to painting","come back to painting","coming back to painting","return to painting","returning to painting","go back to painting","going back to painting"],
+    ["suitable paint","right paint","right paints","correct paint","correct paints","proper paint","proper paints"],
   ],
   phrases: {
     "accent-colour": ["my model looks boring","spot colour","accent color","what colour should i add","model looks unfinished","add a pop of colour","everything is brown and grey","how do i make a plain model more interesting","contrasting colour for details","complementary colour accent"],
