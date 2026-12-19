@@ -33,7 +33,7 @@ with sync_playwright() as p:
     for scheme in ("dark", "light"):
         for w in (360, 390):
             pg = b.new_context(viewport={"width": w, "height": 800}, color_scheme=scheme).new_page()
-            pg.goto("http://localhost:8765/privacy.html")
+            pg.goto("http://localhost:%s/privacy.html" % os.environ.get("SOG_PORT", "8765"))
             check(f"privacy {w}px {scheme}: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     b.close()
 sys.exit(0 if all(results) else 1)
