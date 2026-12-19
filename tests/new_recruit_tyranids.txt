@@ -1,0 +1,94 @@
++++++++++++++++++++++++++++++++++++++++++++++++
++ FACTION KEYWORD: Xenos - Tyranids
++ DETACHMENT: Invasion Fleet (Hyper Adaptions)
++ TOTAL ARMY POINTS: 1995pts
++
++ WARLORD: Char4: Neurotyrant
++ ENHANCEMENT: Perfectly Adapted (on Char2: Broodlord)
+& Adaptive Biology (on Char3: Hive Tyrant)
++ NUMBER OF UNITS: 17
++ SECONDARY: - Bring It Down: (4x2) + (1x4) - Assassination: 4 Characters
++++++++++++++++++++++++++++++++++++++++++++++++
+
+CHARACTER
+
+Broodlord (80 pts)
+• 1x Broodlord Claws and Talons
+
+Broodlord (95 pts)
+• 1x Broodlord Claws and Talons
+• Perfectly Adapted (+15 pts)
+
+Hive Tyrant (220 pts)
+• 1x Monstrous bonesword and lash whip
+• 1x Heavy venom cannon
+• Adaptive Biology (+25 pts)
+
+Neurotyrant (105 pts)
+• 1x Neurotyrant claws and lashes
+• 1x Psychic scream
+• Warlord
+
+BATTLELINE
+
+Gargoyles (85 pts)
+• 10x Gargoyles
+    • 10x Blinding venom
+    • 10x Fleshborer
+
+Gargoyles (85 pts)
+• 10x Gargoyles
+    • 10x Blinding venom
+    • 10x Fleshborer
+
+Hormagaunts (65 pts)
+• 10x Hormagaunts
+    • 10x Hormagaunt talons
+
+OTHER DATASHEETS
+
+Biovores (50 pts)
+• 1x Biovore
+    • 1x Chitin-barbed limbs
+    • 1x Spore mine launcher
+
+Exocrine (140 pts)
+• 1x Bio-plasmic cannon
+• 1x Powerful limbs
+
+Exocrine (140 pts)
+• 1x Bio-plasmic cannon
+• 1x Powerful limbs
+
+Genestealers (140 pts)
+• 10x Genestealer
+    • 10x Genestealers claws and talons
+
+Genestealers (140 pts)
+• 10x Genestealer
+    • 10x Genestealers claws and talons
+
+Lictor (60 pts)
+• 1x Lictor claws and talons
+
+Lictor (60 pts)
+• 1x Lictor claws and talons
+
+Norn Emissary (260 pts)
+• 1x Monstrous rending claws
+• 1x Monstrous scything talons
+• 1x Psychic tendril
+
+Von Ryan's Leapers (70 pts)
+• 3x Von Ryan's Leaper
+    • 3x Leaper's talons
+
+Zoanthropes (200 pts)
+• 1x Neurothrope
+    • 1x Chitinous claws and teeth
+    • 1x Warp blast
+• 5x Zoanthrope
+    • 5x Chitinous claws and teeth
+    • 5x Warp blast
+
+Created with newrecruit.eu v39.0
