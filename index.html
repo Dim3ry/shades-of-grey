@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=216"></script>
-  <script src="early.js?v=216"></script>
+  <script src="mentor-looks.js?v=217"></script>
+  <script src="early.js?v=217"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -3269,6 +3269,14 @@
       text-decoration: underline; text-underline-offset: 3px; }
     .tour-skips .tour-quiet:hover { color: var(--text); border-color: transparent; }
     #tour-skip-section { margin-right: auto; }
+    /* TR2b: the small drawn picture of the Mentor window (Mentor, step 2). It uses the real window's own classes (so the theme and the chosen Mentor look
+       show), but sits in the tour layer, at the top, and cannot be tapped. */
+    .tour-pic { position: fixed; top: 14px; left: 50%; translate: -50% 0; width: min(380px, calc(100vw - 32px)); pointer-events: none; user-select: none; }
+    .tour-pic .mentor-window { width: 100%; height: auto; max-height: none; box-shadow: none; }
+    .tour-pic .mentor-msg { animation: none; }
+    .tour-pic .mentor-scroll { overflow: visible; }
+    .tour-pic .mentor-input { display: flex; align-items: center; color: var(--muted); }
+    .tour-pic .mentor-close, .tour-pic .mentor-back { pointer-events: none; }
     .tour-offer { position: fixed; inset: 0; z-index: 250; background: var(--scrim); }
     .tour-offer-card { left: 50%; top: var(--ring-cy, 50%); width: min(320px, calc(100vw - 32px)); transform: translate(-50%, -50%); }
     .tour-replay { width: 100%; min-height: 44px; margin-bottom: 12px; }
@@ -3929,7 +3937,7 @@
         <details>
           <summary>Getting started</summary>
           <ol>
-            <li><strong>Show me around</strong>, at the top of this page, points out the main parts of the app, a section at a time. Back goes one step back; Skip all or the phone's Back button ends it.</li>
+            <li><strong>Show me around</strong>, at the top of this page, points out the main parts of the app, a section at a time: Models, Painting, Mentor, Shopping, Settings, Updates and Nexus. Back goes one step back, Skip section moves on to the next section, and Skip all or the phone's Back button ends it.</li>
             <li id="help-example-recipes">A new start comes with example units, recipes, schemes and paints. Each example says <strong>Example recipe</strong> or <strong>Example scheme</strong> above its name, and the example recipes sit inside the example schemes. <strong>Clear examples</strong>, on Models, removes them (one Undo brings them back); anything you've changed stays yours. <strong>Keep them</strong> makes them yours. To make a recipe real, open an example paint on Palette and choose <strong>More options → Swap for a real paint</strong>. <strong>Settings → Your data → Restore example recipes</strong> brings the examples back.</li>
             <li>Add your units: one at a time with <strong>Models → + Add unit</strong>, or a whole army at once with <strong>Paste army list</strong> or <strong>Import CSV</strong>, which are on the same panel (see <strong>Importing</strong>). <strong>Category</strong> is optional: type any words you like, such as Characters, to group units your way.</li>
             <li>As you build and paint, press the right arrow on a unit to move it up a stage (or open <strong>Details</strong> and pick any stage from <strong>Jump to stage</strong>).</li>
@@ -4457,7 +4465,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=216" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=217" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4470,18 +4478,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=216"></script>
-  <script src="schemes.js?v=216"></script>
-  <script src="detail-recipes.js?v=216"></script>
-  <script src="basing-tips.js?v=216"></script>
-  <script src="mentor-tips.js?v=216"></script>
-  <script src="guides-data.js?v=216"></script>
-  <script src="guides-groups.js?v=216"></script>
-  <script src="mentor-data.js?v=216"></script>
-  <script src="mentor-engine.js?v=216"></script>
-  <script src="where-to-buy.js?v=216"></script>
-  <script src="photo-editor.js?v=216"></script>
-  <script src="changelog.js?v=216"></script>
-  <script src="app.js?v=216"></script>
+  <script src="colour.js?v=217"></script>
+  <script src="schemes.js?v=217"></script>
+  <script src="detail-recipes.js?v=217"></script>
+  <script src="basing-tips.js?v=217"></script>
+  <script src="mentor-tips.js?v=217"></script>
+  <script src="guides-data.js?v=217"></script>
+  <script src="guides-groups.js?v=217"></script>
+  <script src="mentor-data.js?v=217"></script>
+  <script src="mentor-engine.js?v=217"></script>
+  <script src="where-to-buy.js?v=217"></script>
+  <script src="photo-editor.js?v=217"></script>
+  <script src="changelog.js?v=217"></script>
+  <script src="app.js?v=217"></script>
 </body>
 </html>

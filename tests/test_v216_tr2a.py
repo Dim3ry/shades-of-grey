@@ -5,6 +5,12 @@
 # than one step (steps are added to the first section in the page for this, as TR2b will); the offer's new line; nothing saved changes;
 # and the card's layout at 320 x 568, 360 x 640, 390 x 844 and 1280 wide, light and dark.
 # The TR1 checks (offer once only, inert page, Tab kept in the card, replay button) stay in tests/test_v207_tr1.py.
+# TR2b (v217) changed this file: the tour now has seven sections (Updates was added between Settings and Nexus) and real steps in them
+# (Models 4, Painting 3, Mentor 2, Shopping 2, Settings 4, Updates 2, Nexus 1). So: SECTIONS lists each section's FIRST step; moving forward
+# between sections uses Skip section (Next now walks every step, which tests/test_v217_tr2b.py checks); Back from a section's first step now lands on
+# the LAST step of the section before (LAST, with its count and ring); the old section 3 no longer adds test steps to Models (it has four of its own);
+# a step that scrolls its area into view (Settings, Updates) is not expected to be at scroll 0; and the layout check (section 4) walks each
+# section's first step at every size (the same checks) instead of Next six times.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -15,9 +21,15 @@ def check(name, ok, extra=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok or extra == "" else "  -> " + str(extra)))
     if not ok: failed.append(name)
 
-# section title, the screen it opens, the element its ring is round
+# section title, the screen it opens, the element its ring is round: the FIRST step of each section
 SECTIONS = [("Models", "units", "#models-seg"), ("Painting", "recipes", "#recipe-seg"), ("Mentor", "dashboard", "#mentor-button"),
-            ("Shopping", "shopping", "#basket-button"), ("Settings", "settings", "#more-seg"), ("Nexus", "dashboard", "#headline-card")]
+            ("Shopping", "shopping", "#basket-button"), ("Settings", "settings", "#theme-card"), ("Updates", "updates", "#changelog"),
+            ("Nexus", "dashboard", "#headline-card")]
+# the LAST step of each section but Nexus: its count, screen and the element its ring is round (and whether it scrolls its area into view)
+LAST = [("4 of 4", "units", '#models-seg button[data-mview="wishes"]', False), ("3 of 3", "recipes", '#recipe-seg button[data-view="guides"]', False),
+        ("2 of 2", "dashboard", ".tour-pic", False), ("2 of 2", "shopping", "#shop-seg", False), ("4 of 4", "settings", "#more-seg", False),
+        ("2 of 2", "updates", "#feedback-link", True)]
+COUNT = ["1 of 4", "1 of 3", "1 of 2", "1 of 2", "1 of 4", "1 of 2", ""]   # the count on each section's first step
 
 # The open tour as a person sees it: title, count, the buttons showing, the screen, scroll, whether the ring is round the step's own
 # element (a point near the top middle of it is inside the ring), the card clear of the ring and inside the screen, targets 44 px or more.
@@ -47,11 +59,12 @@ def new_page(b, w=390, h=844, scheme="dark"):
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
     return page
 
-def at(page, n, count=""):
-    """Waits for section n's step to show and settle, then returns its state."""
+def at(page, n, count=None, sel=None):
+    """Waits for section n's step (its first, unless count and sel say otherwise) to show and settle, then returns its state."""
+    count = COUNT[n] if count is None else count
     page.wait_for_function(TITLE_IS, arg=[SECTIONS[n][0], count])
-    page.wait_for_timeout(200)
-    return page.evaluate(STATE, SECTIONS[n][2])
+    page.wait_for_timeout(250)
+    return page.evaluate(STATE, sel or SECTIONS[n][2])
 
 def replay(page, loaded=False):
     """Starts the tour from the Show me around button on How it works (opened by its address, or from Settings once the app is open)."""
@@ -75,28 +88,32 @@ with sync_playwright() as p:
     before = page.evaluate(SAVED)
     page.click("#tour-offer >> text=Start")
     forward = []
-    for n in range(6):
+    for n in range(7):
         s = at(page, n)
         forward.append((s["title"], s["shown"], s["ringRound"]))
         if n == 0: check("the first step has no Back", s["buttons"] == ["Next", "Skip section", "Skip all"], s)
-        if n < 5: page.click("#tour-next")
-    check("sections in order Models, Painting, Mentor, Shopping, Settings, Nexus, each on its screen with its own ring",
+        if n < 6: page.click("#tour-skip-section")
+    check("sections in order Models, Painting, Mentor, Shopping, Settings, Updates, Nexus, each on its screen with its own ring",
           forward == [(t, v, True) for t, v, _ in SECTIONS], forward)
     check("the last step has Back and Done (no Skip section or Skip all)", s["buttons"] == ["Back", "Done"], s)
     back = []
-    for n in range(4, -1, -1):
+    for n in range(6, 0, -1):   # at the first step of section n: Back lands on the last step of the section before, then Back to its first
         page.evaluate("() => window.scrollTo(0, 400)")   # a scroll left over from the step before must not stay
-        page.click("#tour-back") if n else page.keyboard.press("Enter")   # Back keeps the focus, so Enter presses it again
-        s = at(page, n)
-        back.append((s["title"], s["shown"], s["ringRound"], s["scrollY"], not s["overlap"], s["focusIn"]))
-        if n == 2: check("Back across a section boundary (Shopping to Mentor) closes Shopping and opens Nexus with Mentor's ring",
+        page.click("#tour-back") if n == 6 else page.keyboard.press("Enter")   # Back keeps the focus, so Enter presses it again
+        count, shown, sel, scrolls = LAST[n - 1]
+        s = at(page, n - 1, count, sel)
+        back.append((s["title"], s["shown"], s["ringRound"], s["scrollY"] == 0 or scrolls, not s["overlap"], s["focusIn"]))
+        if n == 3: check("Back across a section boundary (Shopping to Mentor) closes Shopping, opens Nexus and shows Mentor's picture, ringed",
                          s["shown"] == "dashboard" and s["ringRound"] and s["title"] == "Mentor", s)
-    check("Back from every step lands on the step before, its screen and its ring, at the top, card clear, focus in the card",
-          back == [(t, v, True, 0, True, True) for t, v, _ in SECTIONS[4::-1]], back)
+        for _ in range(int(count.split()[2]) - 1):
+            page.keyboard.press("Enter")
+        s = at(page, n - 1)
+    check("Back from the first step of each section lands on the last step of the one before: its screen and ring, card clear, focus in the card",
+          back == [(SECTIONS[n - 1][0], LAST[n - 1][1], True, True, True, True) for n in range(6, 0, -1)], back)
     check("on the first step again there's no Back, and Next has the focus",
           "Back" not in s["buttons"] and page.evaluate("() => document.activeElement.id") == "tour-next", s)
-    for n in range(5): page.click("#tour-next")
-    at(page, 5)
+    for n in range(6): page.click("#tour-skip-section")
+    at(page, 6)
     page.click("#tour-next")   # Done
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     s = page.evaluate(STATE, None)
@@ -112,7 +129,7 @@ with sync_playwright() as p:
     replay(page, True)
     before = page.evaluate(SAVED)
     skipped = []
-    for n in range(5):
+    for n in range(6):
         at(page, n)
         page.click("#tour-skip-section")
         s = at(page, n + 1)
@@ -120,13 +137,12 @@ with sync_playwright() as p:
     check("Skip section goes from each section to the first step of the next, with its screen and ring",
           skipped == [(t, v, True, True) for t, v, _ in SECTIONS[1:]], skipped)
     check("Skip section is hidden in the last section", "Skip section" not in s["buttons"], s)
-    page.click("#tour-back"); at(page, 4)
-    page.click("#tour-back"); at(page, 3)
-    page.click("#tour-skip")   # Skip all, on Shopping
+    page.click("#tour-back"); at(page, 5, "2 of 2", "#feedback-link")   # from Nexus, Back lands on the last step of Updates
+    page.click("#tour-skip")   # Skip all, on that step
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     s = page.evaluate(STATE, None)
-    gone = page.evaluate("() => views.shopping.getBoundingClientRect().height === 0")
-    check("Skip all ends the tour on the start circle, with nothing of Shopping on screen", s["launching"] and gone, s)
+    gone = page.evaluate("() => views.updates.getBoundingClientRect().height === 0")
+    check("Skip all ends the tour on the start circle, with nothing of Updates on screen", s["launching"] and gone, s)
     check("Skip section and Skip all changed nothing saved", page.evaluate(SAVED) == before)
     replay(page, True)
     before = page.evaluate(SAVED)
@@ -138,28 +154,25 @@ with sync_playwright() as p:
     check("the phone's Back button changed nothing saved", page.evaluate(SAVED) == before)
     page.close()
 
-    print("\n--- 3. A section with more than one step: '2 of 3', and Back into it from the next section ---")
+    print("\n--- 3. A section with more than one step: 'Models 2 of 4', Skip section from its middle, and Back into it from the next section ---")
     page = new_page(b, 390, 844, "light")
     page.goto(URL)
     page.wait_for_function(RING_DONE)
     page.click("#tour-offer >> text=Skip")
-    page.evaluate("""() => { const first = TOUR_STOPS[0].steps[0];
-        TOUR_STOPS[0].steps.push({ ...first, line: 'Second test step.' }, { ...first, line: 'Third test step.' }); }""")
     replay(page, True)
-    s = at(page, 0, "1 of 3")
-    check("the first step shows 'Models' with '1 of 3' beside it, and no Back", s["title"] == "Models" and "Back" not in s["buttons"], s)
+    s = at(page, 0)
+    check("the first step shows 'Models' with '1 of 4' beside it, and no Back", s["title"] == "Models" and s["count"] == "1 of 4" and "Back" not in s["buttons"], s)
     page.click("#tour-next")
-    s = at(page, 0, "2 of 3")
-    check("Next goes to 'Models 2 of 3' with its own words",
-          page.inner_text("#tour-line") == "Second test step." and s["buttons"] == ["Back", "Next", "Skip section", "Skip all"], s)
+    s = at(page, 0, "2 of 4", "#toggle-add")
+    check("Next goes to 'Models 2 of 4', with Back, Next, Skip section and Skip all", s["buttons"] == ["Back", "Next", "Skip section", "Skip all"] and s["ringRound"], s)
     page.click("#tour-skip-section")
     s = at(page, 1)
-    check("Skip section from the middle of a section goes to the next section, which shows no count",
-          s["title"] == "Painting" and s["count"] == "" and s["shown"] == "recipes", s)
+    check("Skip section from the middle of a section goes to the next section, with its own count",
+          s["title"] == "Painting" and s["count"] == "1 of 3" and s["shown"] == "recipes", s)
     page.click("#tour-back")
-    s = at(page, 0, "3 of 3")
-    check("Back from the next section lands on the last step of this one, 'Models 3 of 3', on Models",
-          page.inner_text("#tour-line") == "Third test step." and s["shown"] == "units" and s["ringRound"], s)
+    s = at(page, 0, "4 of 4", '#models-seg button[data-mview="wishes"]')
+    check("Back from the next section lands on the last step of this one, 'Models 4 of 4', on Models",
+          s["shown"] == "units" and s["ringRound"], s)
     page.close()
 
     print("\n--- 4. The card's layout at every size: buttons 44 px or more, card clear of the ring and on screen ---")
@@ -167,11 +180,11 @@ with sync_playwright() as p:
         page = new_page(b, w, h, scheme)
         replay(page)
         bad = []
-        for n in range(6):
+        for n in range(7):
             s = at(page, n)
             if s["overlap"] or not s["inside"] or s["small"] or s["sideways"] or not s["ringRound"]: bad.append((n, s))
-            if n < 5: page.click("#tour-next")
-        check(f"{w} x {h} {scheme}: every step's card fits, clear of the ring, all buttons 44 px or more, no sideways scroll", not bad, bad)
+            if n < 6: page.click("#tour-skip-section")
+        check(f"{w} x {h} {scheme}: the first step of every section: the card fits, clear of the ring, all buttons 44 px or more, no sideways scroll", not bad, bad)
         page.close()
 
     check("no page errors", not errors, errors)

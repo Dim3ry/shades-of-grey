@@ -6,6 +6,9 @@
 # the card no longer shows "N of 6" (a one-step section shows only its title, and the count is empty); each step's buttons are
 # Back (not on the first), Next or Done, Skip section (not in the last section) and Skip all (was Skip; not on the last step);
 # and the offer says "About two minutes." (was "About a minute."). The rest of the checks are as TR1 wrote them.
+# TR2b (v217) changed this file again: the tour is now 18 steps in seven sections (Models 4, Painting 3, Mentor 2, Shopping 2, Settings 4,
+# Updates 2, Nexus 1). Section 1 walks all 18 steps and checks each one's heading and count (STOPS below); the exact words of every step
+# are now checked once, in tests/test_v217_tr2b.py, so this file no longer lists them. Section 3 (320 x 568 replay) walks the first five steps.
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -16,14 +19,11 @@ def check(name, ok, extra=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok or extra == "" else "  -> " + str(extra)))
     if not ok: failed.append(name)
 
-STOPS = [
-    ("Models", "Add your units here and move them up a stage as you paint."),
-    ("Painting", "Recipes, colour schemes, your paints and the painting Guides."),
-    ("Mentor", "Ask a painting question from any screen."),
-    ("Shopping", "Paints and gear you want to buy."),
-    ("Settings", "Backups, themes and How it works."),
-    ("Nexus", "See how much of your army is done."),
-]
+# (section title, count beside it) for each of the 18 steps, in order. The words are checked in tests/test_v217_tr2b.py.
+STOPS = [("Models", "1 of 4"), ("Models", "2 of 4"), ("Models", "3 of 4"), ("Models", "4 of 4"), ("Painting", "1 of 3"), ("Painting", "2 of 3"),
+         ("Painting", "3 of 3"), ("Mentor", "1 of 2"), ("Mentor", "2 of 2"), ("Shopping", "1 of 2"), ("Shopping", "2 of 2"), ("Settings", "1 of 4"),
+         ("Settings", "2 of 4"), ("Settings", "3 of 4"), ("Settings", "4 of 4"), ("Updates", "1 of 2"), ("Updates", "2 of 2"), ("Nexus", "")]
+LAST = len(STOPS) - 1
 
 # One look at the open tour: words, buttons, where the ring and card are, what a tap on the ringed area would hit, the section showing.
 STATE = """() => {
@@ -54,7 +54,7 @@ def tour_state(page):
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    print("\n--- 1. A brand-new start offers the tour once; the six stops in order ---")
+    print("\n--- 1. A brand-new start offers the tour once; the 18 steps in order ---")
     page = new_page(b)
     page.goto(URL)
     page.wait_for_function(RING_DONE)
@@ -68,19 +68,21 @@ with sync_playwright() as p:
     before = page.evaluate(SAVED)
     page.click("#tour-offer >> text=Start")
     seen = []
-    for i, (title, line) in enumerate(STOPS):
-        page.wait_for_function("(t) => document.getElementById('tour-title').textContent === t", arg=title)
+    for i, (title, count) in enumerate(STOPS):
+        page.wait_for_function("([t, c]) => document.getElementById('tour-title').textContent === t && document.getElementById('tour-count').textContent === c", arg=[title, count])
         page.wait_for_timeout(700 if i == 0 else 350)   # the screen and the ring finish moving in
         s = tour_state(page)
-        seen.append((s["title"], s["line"], s["count"]))
-        ok_buttons = s["buttons"] == (["Back", "Done"] if i == 5 else (["Back"] if i else []) + ["Next", "Skip section", "Skip all"])
-        check(f"stop {i + 1} ({title}): ring on screen, card clear of it, buttons right, nothing underneath tappable, focus in the card",
+        seen.append((s["title"], s["count"]))
+        last_of_section = i == LAST or STOPS[i + 1][0] != title
+        last_section = title == "Nexus"
+        ok_buttons = s["buttons"] == (["Back", "Done"] if i == LAST else (["Back"] if i else []) + ["Next"] + ([] if last_section else ["Skip section"]) + ["Skip all"])
+        check(f"step {i + 1} ({title} {count}): ring on screen, card clear of it, buttons right, nothing underneath tappable, focus in the card",
               s["ringOn"] and not s["overlap"] and ok_buttons and s["hitTour"] and s["focusIn"] and not s["sideways"] and s["small"] == 0, s)
-        if i == 2: check("the Mentor stop stays on Nexus and does not open Mentor", s["shown"] == "dashboard" and not page.evaluate("() => !!mentorState"), s)
-        if i == 3: check("the Shopping stop opens Shopping", s["shown"] == "shopping", s)
-        if i < 5:
+        if i == 7: check("the Ask Mentor step stays on Nexus and does not open Mentor", s["shown"] == "dashboard" and not page.evaluate("() => !!mentorState"), s)
+        if i == 9: check("the Shopping step opens Shopping", s["shown"] == "shopping", s)
+        if i < LAST:
             page.keyboard.press("Enter")   # Next has the focus
-    check("the six one-step sections come in order with their words and no count", seen == [(t, l, "") for t, l in STOPS], seen)
+    check("the 18 steps come in order, each with its section's heading and count", seen == STOPS, seen)
     page.keyboard.press("Tab"); page.keyboard.press("Tab")
     check("Tab goes round the card's Back and Done buttons and back to Done", page.evaluate("() => document.activeElement.id === 'tour-next'"))
     page.click("#tour-next")
@@ -138,8 +140,8 @@ with sync_playwright() as p:
     check("with reduce motion on, the ring does not pulse", pulse == "none", pulse)
     for i in range(5):
         s = tour_state(page)
-        check(f"replay stop {i + 1} at 320 x 568: ring shown, card clear of it, no sideways scroll", s["ringOn"] and not s["overlap"] and not s["sideways"] and s["small"] == 0, s)
-        if i < 4: page.click("#tour-next")
+        check(f"replay step {i + 1} at 320 x 568: ring shown, card clear of it, no sideways scroll", s["ringOn"] and not s["overlap"] and not s["sideways"] and s["small"] == 0, s)
+        if i < 4: page.click("#tour-next"); page.wait_for_timeout(250)
     page.go_back()
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     s = tour_state(page)
