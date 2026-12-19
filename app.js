@@ -24378,6 +24378,9 @@
     const reviewStageSlot = document.getElementById("review-stage-slot");
     const reviewClashNote = document.getElementById("review-clash-note");
     const reviewList = document.getElementById("review-list");
+    const reviewCompare = document.getElementById("review-compare");
+    const reviewSetAll = document.getElementById("review-set-all");
+    const reviewCancel = document.getElementById("review-cancel");
     const reviewGo = document.getElementById("review-go");
     const whPanel = document.getElementById("wh-panel");
     const whText = document.getElementById("wh-text");
@@ -24385,7 +24388,8 @@
     const whFaction = document.getElementById("wh-faction");
 
     let incoming = null;     // { source: "csv" or "wh", title, rows: [...], unknownStages: [...] }
-    let reviewMode = "add";  // "add" or "replace"
+    let reviewMode = "add";  // "add", "replace" or (LV1, army lists only) "compare"
+    let modeBeforeCompare = "add";   // LV1: what to go back to, with the ticks as they were
     let choices = [];        // one per row: { tick: true/false, keep: "theirs" or "yours", stage, count }
     let setAllStage = 0;     // v60: the last stage picked in "Set every row to"; new rows start there
 
@@ -24431,7 +24435,8 @@
       const fromApp = incoming.source === "wh";
       const edits = old ? { stage: old.stage, count: old.count }
         : { stage: m.row.stageGiven ? m.row.stage : setAllStage, count: cleanCount(m.row.count) };
-      if (reviewMode === "replace") return { tick: true, keep: "theirs", ...edits };
+      const mode = reviewMode === "compare" ? modeBeforeCompare : reviewMode;   // LV1: Compare only keeps the ticks of the mode it came from
+      if (mode === "replace") return { tick: true, keep: "theirs", ...edits };
       if (!m.match) return { tick: true, keep: "theirs", ...edits };
       return { tick: false, keep: m.kind === "exact" ? "yours" : (fromApp ? "theirs" : "yours"), ...edits };
     }
@@ -24455,6 +24460,7 @@
     function openReview(data) {
       incoming = { ...data, rows: data.rows.map(capUnitText) };   // SEC1: names cut to the typing limits
       reviewMode = "add";
+      modeBeforeCompare = "add";
       const isWh = data.source === "wh";
       reviewTitle.textContent = isWh ? "Check your army list" : "Check your CSV import";
       reviewWhFields.classList.toggle("hidden", !isWh);
@@ -24488,9 +24494,16 @@
       const rows = matched.map(m => m.row);
       const fromApp = incoming.source === "wh";
       const adding = reviewMode === "add";
-      // With nothing in your collection, Add and Replace are the same, so hide the choice.
-      reviewModeBox.classList.toggle("hidden", models.length === 0);
-      modeButtons.forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === reviewMode)));
+      const comparing = reviewMode === "compare";
+      // With nothing in your collection, Add and Replace are the same, so the choice is hidden (CSV) or Replace is (army list, which can still Compare).
+      reviewModeBox.classList.toggle("hidden", !fromApp && models.length === 0);
+      modeButtons.forEach(b => {
+        b.setAttribute("aria-checked", String(b.dataset.mode === reviewMode));
+        b.classList.toggle("hidden", (b.dataset.mode === "replace" && models.length === 0) || (b.dataset.mode === "compare" && !fromApp));   // LV1: Compare only is for pasted lists
+      });
+      for (const el of [reviewClashNote, reviewList, reviewSetAll, reviewGo]) el.classList.toggle("hidden", comparing);
+      reviewCompare.classList.toggle("hidden", !comparing);
+      reviewCancel.textContent = comparing ? "Close" : "Cancel";
 
       let summary = `${incoming.title}: ${plural(rows.length, "unit")}, ${plural(modelCount(choices), "model")}.`;
       if (incoming.unknownStages && incoming.unknownStages.length) {
@@ -24513,6 +24526,7 @@
       reviewNotRead.textContent = !notRead.length ? "" : `Not read: ${notRead.length === 1 ? "line" : "lines"} ` +
         notRead.slice(0, 10).join(", ") + (notRead.length > 10 ? ` and ${notRead.length - 10} more` : "") +
         (incoming.cut ? `. Lists are cut at ${LIST_TEXT_MAX.toLocaleString("en-GB")} characters.` : ".");
+      if (comparing) { renderCompare(matched); return; }   // LV1
       renderSetAll();
 
       const have = matched.filter(m => m.match && m.kind !== "close").length;
@@ -24594,6 +24608,101 @@
       }
     }
 
+    // ----- LV1: "Compare only" -----
+    // Lines up a pasted army list against your collection and changes nothing. It uses the same matching as the clash check (matchRows),
+    // so each unit of yours is used once. A unit is Ready when it is at or past "Done starts at" and you own enough models; the rest
+    // that you own are "Needs painting", grouped by stage with the furthest along first (closest to finished first); anything you
+    // don't own, or own too few of, is Missing. A unit tracked model by model counts at its lowest stage (model.stage).
+    // Points are never read here. Nothing is saved.
+    function compareList(matched) {
+      const ready = [], stages = new Map(), missing = [];
+      let found = 0, needModels = 0, haveModels = 0;
+      matched.forEach((m, i) => {
+        const need = choices[i].count;
+        needModels += need;
+        if (!m.match) { missing.push({ name: m.row.name, short: need, need }); return; }
+        const have = cleanCount(m.match.count);
+        const stage = Number.isInteger(m.match.stage) && m.match.stage >= 0 && m.match.stage < STAGES.length ? m.match.stage : 0;
+        found++;
+        haveModels += Math.min(have, need);
+        const item = { name: m.row.name, have, yours: m.kind === "close" ? m.match.name : "" };
+        if (have < need) missing.push({ name: m.row.name, short: need - have, need });
+        if (!isDone(stage)) { if (!stages.has(stage)) stages.set(stage, []); stages.get(stage).push(item); }
+        else if (have >= need) ready.push(item);
+      });
+      const painting = [...stages.entries()].sort((a, b) => b[0] - a[0]);   // furthest along first
+      return { total: matched.length, found, needModels, haveModels, ready, painting, missing };
+    }
+
+    function missingText(list) { return list.map(x => `${x.name}, ${x.short}`).join("\n"); }
+
+    function renderCompare(matched) {
+      const c = compareList(matched);
+      reviewSummary.textContent = `You have ${c.found} of ${plural(c.total, "unit")} and ${c.haveModels} of ${plural(c.needModels, "model")}.`;
+      const row = (name, right, note) => {
+        const li = document.createElement("li");
+        li.className = "review-row cmp-row";
+        const left = document.createElement("span");
+        left.append(name);
+        if (note) { const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = note; left.appendChild(meta); }
+        const n = document.createElement("span");
+        n.className = "cmp-n";
+        n.textContent = right;
+        li.append(left, n);
+        return li;
+      };
+      const list = (items) => {
+        const ul = document.createElement("ul");
+        ul.className = "review-list";
+        items.forEach(li => ul.appendChild(li));
+        return ul;
+      };
+      const group = (title) => {
+        const g = document.createElement("div");
+        g.className = "cmp-group";
+        const h = document.createElement("h3");
+        h.textContent = title;
+        g.appendChild(h);
+        return g;
+      };
+      const parts = [];
+      if (c.ready.length) {
+        const g = group("Ready");
+        g.appendChild(list(c.ready.map(x => row(x.name, plural(x.have, "model"), x.yours && `You have: "${x.yours}"`))));
+        parts.push(g);
+      }
+      if (c.painting.length) {
+        const g = group("Needs painting");
+        for (const [stage, items] of c.painting) {
+          const h = document.createElement("h4");
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.setProperty("--dot", `var(--stage-${stage})`);
+          h.append(dot, STAGES[stage]);
+          g.append(h, list(items.map(x => row(x.name, plural(x.have, "model"), x.yours && `You have: "${x.yours}"`))));
+        }
+        parts.push(g);
+      }
+      const g = group("Missing");
+      if (c.missing.length) {
+        g.appendChild(list(c.missing.map(x => row(x.name, x.short === x.need ? String(x.need) : `${x.short} of ${x.need}`))));
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "plain-button cmp-copy";
+        copy.textContent = "Copy missing as text";
+        copy.addEventListener("click", () => copyText(missingText(c.missing), "Missing list", "Paste it anywhere."));
+        g.appendChild(copy);
+      } else {
+        const none = document.createElement("p");
+        none.className = "hint";
+        none.style.margin = "0";
+        none.textContent = "Nothing is missing.";
+        g.appendChild(none);
+      }
+      parts.push(g);
+      reviewCompare.replaceChildren(...parts);
+    }
+
     // v60: the model count and stage for one row of the import check. Changes are kept in
     // the row's choice and don't redraw the list, so the box you're typing in keeps its place.
     function reviewRowEdits(row, c) {
@@ -24670,8 +24779,11 @@
     }
 
     modeButtons.forEach(b => b.addEventListener("click", () => {
+      const was = reviewMode;
       reviewMode = b.dataset.mode;
-      setDefaultChoices(true);   // v60: same rows, same stages and counts
+      // LV1: Compare only changes no ticks. Coming back to the mode it came from brings the review back as it was.
+      if (reviewMode === "compare") { if (was !== "compare") modeBeforeCompare = was; }
+      else if (!(was === "compare" && reviewMode === modeBeforeCompare)) setDefaultChoices(true);   // v60: same rows, same stages and counts
       renderReview();
     }));
     document.getElementById("review-all").addEventListener("click", () => { choices.forEach(c => { c.tick = true; }); renderReview(); });
@@ -24985,12 +25097,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=212".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=213".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v212";
+    const APP_VERSION = "v213";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
