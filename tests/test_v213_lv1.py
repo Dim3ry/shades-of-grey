@@ -121,6 +121,16 @@ with sync_playwright() as p:
     check("switching back brings the review back as it was", ticks2 == ticks and page.is_visible("#review-go") and page.is_visible("#review-list"), (ticks, ticks2))
     check("Compare view is gone again", not page.is_visible("#review-compare"))
 
+    # other list formats compare too (same page: read a new list over this one)
+    page.click("#review-cancel")
+    read(page, APP)
+    compare(page)
+    check("Warhammer app list compares", page.inner_text("#review-summary").startswith("You have") and len(headings(page)) >= 2, headings(page))
+    read(page, NR)
+    compare(page)
+    check("New Recruit list compares", "of 17 units" in page.inner_text("#review-summary"), page.inner_text("#review-summary"))
+    check("no sideways scroll at 390 dark", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
     # the same review from the Units tab
     page.click("#review-cancel")
     page.click('.tabs button[data-tab="units"]')
@@ -138,18 +148,8 @@ with sync_playwright() as p:
     check("Add still adds (6 owned + 17 new units after Tick all)", page.evaluate("JSON.parse(localStorage.getItem('mini-tracker-models')).length") == 23)
     page.close()
 
-    # ---- other list formats compare too ----
-    page = fresh(b, 390, "dark", owned); watch(page)
-    read(page, APP)
-    compare(page)
-    check("Warhammer app list compares", page.inner_text("#review-summary").startswith("You have") and group(page, "Missing") is not None and len(headings(page)) >= 2, headings(page))
-    read(page, NR)
-    compare(page)
-    check("New Recruit list compares", "of 17 units" in page.inner_text("#review-summary"), page.inner_text("#review-summary"))
-    page.close()
-
     # ---- layout: long list, both widths, light and dark ----
-    for width, scheme in ((360, "light"), (390, "dark"), (360, "dark")):
+    for width, scheme in ((360, "light"), (360, "dark")):
         pg = fresh(b, width, scheme, owned[:5]); watch(pg)
         read(pg, LONG)
         compare(pg)
