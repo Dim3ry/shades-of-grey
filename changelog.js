@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v213", date: "19 Dec 2026", changes: [
+        "Pasting an army list now has a Compare only choice. It shows which units you already have ready, which still need painting, and which models you're missing, without changing anything."
+      ] },
       { version: "v212", date: "19 Dec 2026", changes: [
         "You can now paste army lists exported from New Recruit as well as the ones you could already paste."
       ] },
