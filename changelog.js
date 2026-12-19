@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v219", date: "19 Dec 2026", changes: [
+        "Show me around now visits Nexus right after Models.",
+        "Asking Mentor about paint streaking now finds the painting guides first."
+      ] },
       { version: "v218", date: "19 Dec 2026", changes: [
         "Asking Mentor how to stop paint going streaky, pooling or showing brush marks now finds the right guide, not the one about when to stop painting."
       ] },
