@@ -28,8 +28,9 @@ body = r.read().decode("utf-8")
 check("assetlinks.json answers 200 with a JSON type, no redirect", r.status == 200 and r.geturl().endswith("/.well-known/assetlinks.json") and "json" in r.headers.get("Content-Type", ""), (r.status, r.geturl(), r.headers.get("Content-Type")))
 data = json.loads(body)
 t = data[0]["target"]
-AL1_FP = "48:39:6F:E5:D6:D9:CD:B3:0F:93:81:C4:28:D6:CC:98:4D:A9:A6:DE:7A:7D:96:51:AE:BC:4A:A4:4F:8A:48:43"  # AL1: the real Play app signing fingerprint; the old placeholder must not come back
-check("assetlinks.json names the package and holds the real fingerprint, not the placeholder", t["package_name"] == "app.minifolio" and t["namespace"] == "android_app" and t["sha256_cert_fingerprints"] == [AL1_FP] and "REPLACE_WITH" not in body and len(AL1_FP.split(":")) == 32, t)
+AL1_FP = "D7:82:B7:92:03:C4:D6:DF:3B:DB:B1:95:F3:71:EC:96:E8:D3:75:93:62:C2:E4:38:5B:4A:13:7A:62:FE:CC:51"  # AL2 (19 Dec): the Play app signing key, the one Play Console's own Digital Asset Links snippet shows (AL1 had the wrong key here)
+AL1_EXTRA = ["48:39:6F:E5:D6:D9:CD:B3:0F:93:81:C4:28:D6:CC:98:4D:A9:A6:DE:7A:7D:96:51:AE:BC:4A:A4:4F:8A:48:43", "5F:95:EF:01:D8:62:99:85:39:99:B4:AB:4F:58:5B:D2:C7:4B:1A:D6:D2:BC:9E:46:27:A1:12:F3:73:C6:03:B6"]  # the other SHA-256 fingerprints Play Console lists for this app (extra statements do no harm)
+check("assetlinks.json names the package and holds the real fingerprint, not the placeholder", t["package_name"] == "app.minifolio" and t["namespace"] == "android_app" and t["sha256_cert_fingerprints"][0] == AL1_FP and set(t["sha256_cert_fingerprints"]) == {AL1_FP, *AL1_EXTRA} and "REPLACE_WITH" not in body and all(len(f.split(":")) == 32 for f in t["sha256_cert_fingerprints"]), t)
 check("assetlinks.json is not the app page", "<html" not in body.lower())
 check("_headers gives it a JSON content type", re.search(r"/\.well-known/assetlinks\.json\s*\n\s+Content-Type:\s*application/json", vh.read("_headers")) is not None)
 
