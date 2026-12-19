@@ -11,6 +11,7 @@ New behaviour only:
 8. 390, 360 and 320 px, dark and light: no sideways scroll, every segment 44 px or more in its real tap area."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -144,7 +145,7 @@ def main():
         check("the end of Guides scrolls clear of the bar", gap[0] <= gap[1] + 1, gap)
         check("the page has at least 170 px of room at the bottom", page.evaluate("parseFloat(getComputedStyle(document.body).paddingBottom)") >= 170)
         page.click(seg("units"))
-        page.click("#toggle-add")
+        toggle_add(page)
         page.focus("#name-input")
         page.wait_for_timeout(100)
         check("a phone with the cursor in a text box: the bar steps aside", page.evaluate("getComputedStyle(document.querySelector('.tabs')).display") == "none")

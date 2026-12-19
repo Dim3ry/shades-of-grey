@@ -10,6 +10,7 @@
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -66,7 +67,7 @@ def main():
         t.load(page)
         tap_tab(page, "units")
         quiet(page)
-        page.click("#toggle-add")
+        toggle_add(page)
         page.fill("#name-input", "Halfway")
         page.wait_for_timeout(1500)   # the draft is saved a moment after typing
         page.reload()
@@ -76,7 +77,7 @@ def main():
         quiet(page)
         check("the top card is showing", page.locator("#draft-card-unit").is_visible() and "Your unfinished unit is still here" in page.inner_text("#draft-card-unit"))
         check("no second box at the bottom", page.locator("#dialog-backdrop").is_hidden())
-        page.click("#toggle-add")
+        toggle_add(page)
         page.wait_for_timeout(300)
         check("tapping Add unit adds no box, the form stays shut", page.locator("#dialog-backdrop").is_hidden() and not page.is_visible("#add-form"))
 
@@ -84,7 +85,7 @@ def main():
         t.load(page)
         tap_tab(page, "units")
         quiet(page)
-        page.click("#toggle-add")
+        toggle_add(page)
         check("the three boxes carry maxlength 80", page.evaluate("() => ['name-input', 'hobby-input', 'faction-input'].map(i => document.getElementById(i).maxLength)") == [80, 80, 80])
         page.fill("#name-input", "")
         page.type("#name-input", "N" * 600, delay=0)

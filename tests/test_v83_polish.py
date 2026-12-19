@@ -9,6 +9,7 @@ What changed:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import open_settings
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -66,14 +67,14 @@ def main():
 
         print("\n--- C5: Add unit remembers game and faction ---")
         page.click('nav button[data-tab="units"]')
-        page.click("#toggle-add")
+        toggle_add(page)
         check("form starts empty when nothing is remembered", page.input_value("#hobby-input") == "" and page.input_value("#faction-input") == "")
         page.fill("#name-input", "Hormagaunts"); page.fill("#hobby-input", "Sci-fi"); page.fill("#faction-input", "Tyranids")
         page.click("#add-form button[type=submit]")
         page.wait_for_timeout(300)
         page.reload(); page.wait_for_function("() => !!document.getElementById('toggle-add')")
         page.click('nav button[data-tab="units"]')
-        page.click("#toggle-add")
+        toggle_add(page)
         check("after a reload the game is filled in", page.input_value("#hobby-input") == "Sci-fi", page.input_value("#hobby-input"))
         check("after a reload the faction is filled in", page.input_value("#faction-input") == "Tyranids", page.input_value("#faction-input"))
         check("name box is still empty", page.input_value("#name-input") == "")

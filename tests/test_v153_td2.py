@@ -4,6 +4,7 @@ A list that names no game, or a game the app does not know, keeps the 40K defaul
 All sample lists here are short and invented."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -46,8 +47,7 @@ def main():
             t.load(page, units=[])
             page.click('nav button[data-tab="units"]')
             page.wait_for_timeout(200)
-            page.click("#toggle-add")
-            page.click("#add-wh")
+            paste_army_list(page)
             tag = f"{w} px {scheme}: "
 
             check(tag + "an Age of Sigmar footer puts Age of Sigmar in the Game box", game_for(page, AOS) == "Age of Sigmar")
@@ -79,8 +79,7 @@ def main():
         t.load(page, units=[{"id": 1, "name": "Liberators", "hobby": "age of sigmar", "faction": "Other", "stage": 0, "count": 1}])
         page.click('nav button[data-tab="units"]')
         page.wait_for_timeout(200)
-        page.click("#toggle-add")
-        page.click("#add-wh")
+        paste_army_list(page)
         check("a game you already have keeps your spelling", game_for(page, AOS) == "age of sigmar")
         ctx.close()
         browser.close()

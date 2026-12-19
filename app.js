@@ -11030,7 +11030,8 @@
     document.addEventListener("click", (event) => {
       lqFold = null;
       lqSettle();
-      const button = event.target instanceof Element ? event.target.closest("[aria-expanded]") : null;
+      let button = event.target instanceof Element ? event.target.closest("[aria-expanded]") : null;
+      if (!button && event.target instanceof Element && event.target.closest("#add-sheet .as-row-form")) button = toggleAdd;   // AS1: the sheet's "Add one unit" row opens the form, so the form unrolls and the list glides as it did for the old button
       if (!button || button.matches(LQ_FOLD_SKIP) || !lqOn()) return;
       const panel = lqPanelOf(button);
       if (!panel) return;
@@ -12272,7 +12273,11 @@
     stageInput.addEventListener("change", () =>
       stageInput.style.setProperty("--stage-colour", `var(--stage-${stageInput.value})`));
 
+    // AS1: + Add opens a sheet with three ways in. While the form is open the same button reads Close and shuts it, as before.
     toggleAdd.addEventListener("click", () => {
+      if (form.classList.contains("hidden")) openAddSheet(); else toggleAddForm();
+    });
+    function toggleAddForm() {
       const opening = form.classList.contains("hidden");
       // v26: a kept unfinished unit is offered first. A2: its card at the top of Models already offers it, so
       // tapping Add unit takes you to that card (no second box) and leaves the form shut.
@@ -12287,7 +12292,7 @@
         if (draftWaiting("unit")) return;
       }
       form.classList.toggle("hidden", !opening);
-      toggleAdd.textContent = opening ? "Close" : "+ Add unit";
+      toggleAdd.textContent = opening ? "Close" : "+ Add";
       toggleAdd.setAttribute("aria-expanded", String(opening));   // v53
       if (opening && selectMode) closeSelect();   // v21.1: one thing at a time
       // C5: start from the last game and faction used, unless something is already typed.
@@ -12296,7 +12301,7 @@
         factionInput.value = typeof settings.lastFaction === "string" ? settings.lastFaction : "";
       }
       if (opening) nameInput.focus();
-    });
+    }
 
     // v21.1: Select (tap again to stop), Select all shown, Cancel.
     selectButton.addEventListener("click", () => { if (selectMode) closeSelect(); else openSelect(); });
@@ -25007,7 +25012,7 @@
     }
     function closeAddForm() {
       form.classList.add("hidden");
-      toggleAdd.textContent = "+ Add unit";
+      toggleAdd.textContent = "+ Add";
       toggleAdd.setAttribute("aria-expanded", "false");   // v53
     }
 
@@ -25026,8 +25031,77 @@
       closeReview();
       csvFile.click();   // the check opens on the Units tab once a file is picked
     }
-    document.getElementById("add-wh").addEventListener("click", startUnitsPaste);
-    document.getElementById("add-csv").addEventListener("click", startUnitsCsv);
+    // AS1: the + Add sheet. The three rows call the same functions as the empty list's buttons (toggleAddForm, startUnitsPaste, startUnitsCsv).
+    let addSheet = null;   // null, or { backdrop, onKey, opener }
+    function openAddSheet() {
+      if (addSheet) return;
+      const NS = "http://www.w3.org/2000/svg";
+      const icon = (d) => {
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+        const path = document.createElementNS(NS, "path");
+        path.setAttribute("d", d);
+        svg.appendChild(path);
+        return svg;
+      };
+      const backdrop = document.createElement("div");
+      backdrop.className = "as-backdrop";
+      backdrop.id = "add-sheet";
+      const box = document.createElement("div");
+      box.className = "as-sheet";
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-modal", "true");
+      box.setAttribute("aria-labelledby", "as-title");
+      const title = document.createElement("h2");
+      title.className = "as-title";
+      title.id = "as-title";
+      title.textContent = "Add to your collection";
+      box.appendChild(title);
+      const rows = [
+        ["Add one unit", "M12 5v14M5 12h14", () => toggleAddForm()],
+        ["Paste army list", "M8 4h8M8 4a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a2 2 0 0 0-2-2M9 11h6M9 15h6", () => startUnitsPaste()],
+        ["Import CSV", "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M9 13h6M9 17h6", () => startUnitsCsv()],
+      ];
+      for (const [label, d, go] of rows) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "as-row";
+        if (label === "Add one unit") row.classList.add("as-row-form");
+        row.append(icon(d), document.createTextNode(label));
+        row.addEventListener("click", () => { closeAddSheet(false); go(); });
+        box.appendChild(row);
+      }
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "plain-button as-cancel";
+      cancel.textContent = "Cancel";
+      cancel.addEventListener("click", () => closeAddSheet(true));
+      box.appendChild(cancel);
+      backdrop.appendChild(box);
+      backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeAddSheet(true); });
+      const onKey = (event) => {
+        if (event.isComposing) return;
+        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeAddSheet(true); }
+        else if (event.key === "Tab") wrapTab(event, [...box.querySelectorAll("button")]);
+      };
+      document.addEventListener("keydown", onKey, true);
+      addSheet = { backdrop, onKey, opener: document.activeElement };
+      document.body.appendChild(backdrop);
+      document.body.style.overflow = "hidden";
+      box.querySelector(".as-row").focus({ preventScroll: true });
+      queueBackCheck();
+    }
+    // backToButton: put the cursor back on + Add (Cancel, the dimmed area, Escape, Back). A row passes false because it moves the cursor itself.
+    function closeAddSheet(backToButton) {
+      const state = addSheet;
+      if (!state) return;
+      addSheet = null;
+      document.removeEventListener("keydown", state.onKey, true);
+      state.backdrop.remove();
+      document.body.style.overflow = "";
+      if (backToButton) { try { toggleAdd.focus({ preventScroll: true }); } catch (ignored) {} }
+      queueBackCheck();
+    }
     document.getElementById("units-import-close").addEventListener("click", closeUnitsImport);
 
     // ================= v57: ONE GENTLE "SAVE A BACKUP?" CARD =================
@@ -25144,12 +25218,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=220".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=221".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v220";
+    const APP_VERSION = "v221";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25762,8 +25836,8 @@
             const bar = [...views.units.querySelectorAll(".units-toolbar")].find(el => el.getClientRects().length);
             return [tourById("models-seg"), bar];
           } },
-        // The army list and CSV buttons sit inside the Add unit form, which is shut until + Add unit is pressed: so this points at + Add unit
-        // (the tour never opens the form). Compare shares this button.
+        // The army list and CSV buttons sit inside the Add unit form, which is shut until + Add unit is pressed: so this points at + Add
+        // (the tour never opens the form or the sheet). Compare shares this button.
         { line: "Paste an army list or import a CSV file to add lots of units at once.", go: tourModels, target: () => [tourById("toggle-add")] },
         { line: "Paste a list to see what is ready, what needs painting and what is missing.", go: tourModels, target: () => [tourById("toggle-add")] },
         { line: "Models you want go on your Wishlist.", go: tourModels, target: () => [document.querySelector('#models-seg button[data-mview="wishes"]')] },
@@ -26269,6 +26343,7 @@
       if (tourState) return endTour;          // TR1: Back ends the tour, on the start circle
       if (tourOffer) return closeTourOffer;   // TR1: Back answers the offer with Skip
       if (dialogState) return cancelDialog;   // v21.7: a question box sits over everything; Back = No / Cancel
+      if (addSheet) return () => closeAddSheet(true);   // AS1: the + Add sheet; Back closes it
       if (mentorState) return closeMentor;    // X5: the Mentor window; Back closes it
       if (similarState) return closeSimilar;  // v65: the Similar paints pop-up; Back closes it
       if (window.PhotoEditor && window.PhotoEditor.isOpen()) return window.PhotoEditor.skip;   // PE1b: Back counts as Skip

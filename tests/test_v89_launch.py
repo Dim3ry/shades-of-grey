@@ -10,6 +10,7 @@ New behaviour only:
 6. 390, 360 and 320 px, dark and light, and short screens: the circle fits, no sideways scroll, tap areas 44 px or more, no motion."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import wait_settled
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -122,7 +123,7 @@ def main():
               and page.get_attribute('#lab-seg [data-lab="picker"]', "aria-selected") == "true")
         page.click(seg("units"))
         page.wait_for_timeout(150)
-        page.click("#toggle-add")
+        toggle_add(page)
         page.fill("#name-input", "Half typed unit")
         page.click("#home-button")
         page.wait_for_timeout(200)

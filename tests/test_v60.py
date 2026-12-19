@@ -20,6 +20,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from notice_watch import attach_notices
@@ -43,8 +44,7 @@ def stored(page):
 
 def paste(page, text):
     e.main_tab(page, "units")
-    page.click("#toggle-add")
-    page.click("#add-wh")
+    paste_army_list(page)
     page.fill("#wh-text", text)
     page.click("#wh-read")
     page.wait_for_timeout(250)
@@ -136,9 +136,8 @@ def main():
         print("\n--- 4. CSV stages ---")
         csv = f"name,faction,stage,count\nBoyz,Orks,{stages[3]},10\nNobz,Orks,Not a stage,5\nWarboss,Orks,,1\n".encode()
         e.main_tab(page, "units")
-        page.click("#toggle-add")
         with page.expect_file_chooser() as chooser:
-            page.click("#add-csv")
+            import_csv_button(page)
         chooser.value.set_files(files=[{"name": "army.csv", "mimeType": "text/csv", "buffer": csv}])
         page.wait_for_timeout(300)
         menus = page.evaluate("() => [...document.querySelectorAll('#review-list select.stage-pick')].map(s => s.value)")

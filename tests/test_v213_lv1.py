@@ -4,6 +4,7 @@ import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from playwright.sync_api import sync_playwright
+from common import paste_army_list
 from launch_helpers import open_settings
 import fold_opener
 
@@ -134,7 +135,7 @@ with sync_playwright() as p:
     # the same review from the Units tab
     page.click("#review-cancel")
     page.click('.tabs button[data-tab="units"]')
-    page.evaluate("() => document.getElementById('add-wh').click()")   # the Units tab's own Paste army list button
+    paste_army_list(page)   # the + Add sheet's Paste army list row
     read(page, NR)
     compare(page)
     check("Units tab paste flow has Compare only too", page.is_visible("#units-import #review-compare") and len(group(page, "Missing")) > 0)

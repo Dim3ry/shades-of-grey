@@ -4,6 +4,7 @@ Undo removes only that unit (and its photos), keeps other units and the Dashboar
 a second add replaces the first message, Undo removes a whole many-model unit, and the message sits above the bottom menu at three phone sizes."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -25,7 +26,7 @@ STATE = """() => ({ names: models.map(m => m.name + ':' + m.count + ':' + (m.cop
                   summary: document.getElementById('done-button').textContent })   // DB1: the models-done tile"""
 
 def add(page, name, count=1, game="40k", faction="Marines"):
-    if page.locator("#add-form.hidden").count(): page.click("#toggle-add")
+    if page.locator("#add-form.hidden").count(): toggle_add(page)
     page.fill("#name-input", name)
     page.fill("#count-input", str(count))
     page.fill("#hobby-input", game)

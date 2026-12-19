@@ -21,6 +21,7 @@ python3 tests/test_v18c3.py
 The port comes from the SOG_PORT environment variable, or 8765 if it isn't set."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import quiet
 from dialog_watch import DialogAnswers
 
@@ -106,7 +107,7 @@ def main():
 
         # ---------- 1. Units: Added / Saved ----------
         page.evaluate("showTab('units')")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.fill("#name-input", "Hellblasters")
         page.click("#add-form button[type=submit]")
         page.wait_for_timeout(100)

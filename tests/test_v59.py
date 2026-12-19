@@ -55,8 +55,9 @@ def main():
         check("Updates: the coming-soon line is short", page.text_content("#feedback-soon") == "Feedback form not available yet.")
         check("Help: no line above the topics", "Tap a topic to open it" not in html and page.locator("#view-help .help-intro .hint").count() == 0)
         check("Help: Getting started is still a topic", page.locator("#view-help .help summary", has_text="Getting started").count() == 1)
-        check("Add unit: no 'Adding a whole army?' line, the import buttons are still there",
-              "Adding a whole army?" not in html and page.locator("#add-import-buttons button").count() == 2)
+        # AS1: the import buttons moved out of the form into the + Add sheet, so the form has none now.
+        check("Add unit: no 'Adding a whole army?' line, and no import buttons in the form",
+              "Adding a whole army?" not in html and page.locator("#add-form button:not([type=submit]):not(.clear-x)").count() == 0)
         # PF1: the button is now "Scan a pot" (short, beside Paste a list); the point (no camera picture, Help names it the same way) is unchanged.
         check("Your Palette: the scan button has no camera picture, and Help names it the same way",
               page.text_content("#scan-button").strip() == "Scan a pot" and "<strong>Scan a pot</strong>" in html and "<strong>📷 Scan a pot" not in html)
