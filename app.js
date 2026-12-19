@@ -25144,12 +25144,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=216".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=217".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v216";
+    const APP_VERSION = "v217";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25745,30 +25745,57 @@
     // The card's heading is the section's title, with "2 of 4" beside it when the section has more than one step.
     // Buttons: Back (not on the very first step), Next (Done on the very last step), Skip section (not in the last section)
     // and Skip all (not on the very last step, where Done does the same).
+    // TR2b: the steps. Optional on a step: scroll: true (after opening the screen, scroll the area to just under the header, then measure) and
+    // pic: true (the area is the small drawn picture of Mentor, built fresh for the step: see tourFillPicture). The Settings and Updates steps
+    // need scroll because their areas sit further down the page.
+    const tourById = (id) => document.getElementById(id);
+    // Models: the Models side of the switch is shown (a screen choice kept in memory only; it is put back when the tour ends).
+    const tourModels = () => { showTab("units"); setModelsView("models"); };
+    // Painting: the tab row, or (with first: true) the Painting piece of the bar when a recipe is open and the row is hidden.
+    const tourPaintTab = (view) => [document.querySelector(`#recipe-seg button[data-view="${view}"]`), document.querySelector('.tabs button[data-tab="recipes"]')];
+    // Settings: Appearance and Themes is a fold that starts shut (nothing saved), so the tour opens it and shuts it again at the end.
+    const tourSettings = () => { showTab("settings"); openCardFold("appearance-themes"); };
     const TOUR_STOPS = [
       { title: "Models", steps: [
-        { line: "Add your units here and move them up a stage as you paint.", go: () => showTab("units"),
+        { line: "Add your units here and move them up a stage as you paint.", go: tourModels,
           target: () => {
-            const view = views.units;
-            const bar = [...view.querySelectorAll(".units-toolbar")].find(el => el.getClientRects().length);
-            return [document.getElementById("models-seg"), bar];
+            const bar = [...views.units.querySelectorAll(".units-toolbar")].find(el => el.getClientRects().length);
+            return [tourById("models-seg"), bar];
           } },
+        // The army list and CSV buttons sit inside the Add unit form, which is shut until + Add unit is pressed: so this points at + Add unit
+        // (the tour never opens the form). Compare shares this button.
+        { line: "Paste an army list or import a CSV file to add lots of units at once.", go: tourModels, target: () => [tourById("toggle-add")] },
+        { line: "Paste a list to see what is ready, what needs painting and what is missing.", go: tourModels, target: () => [tourById("toggle-add")] },
+        { line: "Models you want go on your Wishlist.", go: tourModels, target: () => [document.querySelector('#models-seg button[data-mview="wishes"]')] },
       ] },
       { title: "Painting", steps: [
-        { line: "Recipes, colour schemes, your paints and the painting Guides.", go: () => showTab("recipes"),
-          target: () => [document.getElementById("recipe-seg"), document.querySelector('.tabs button[data-tab="recipes"]')], first: true },
+        { line: "Recipes and colour schemes for your models.", go: () => showTab("recipes"),
+          target: () => [tourById("recipe-seg"), document.querySelector('.tabs button[data-tab="recipes"]')], first: true },
+        { line: "Keep track of the paints you own.", go: () => showTab("recipes"), target: () => tourPaintTab("palette"), first: true },
+        { line: "A built-in knowledge base of how-to guides and advice.", go: () => showTab("recipes"), target: () => tourPaintTab("guides"), first: true },
       ] },
       { title: "Mentor", steps: [
-        { line: "Ask a painting question from any screen.", go: () => showTab("dashboard"), target: () => [document.getElementById("mentor-button")] },
+        { line: "Ask a painting question from any screen.", go: () => showTab("dashboard"), target: () => [tourById("mentor-button")] },
+        { line: "Mentor answers basic painting questions from the Guides, and can help you find your way around the app.",
+          go: () => showTab("dashboard"), target: () => [tourPic], pic: true },
       ] },
       { title: "Shopping", steps: [
-        { line: "Paints and gear you want to buy.", go: () => openShopping(), target: () => [document.getElementById("basket-button")] },
+        { line: "Turn your wish list into real purchases.", go: () => openShopping(), target: () => [tourById("basket-button")] },
+        { line: "Paints, gear and models are all here.", go: () => openShopping(), target: () => [tourById("shop-seg")] },
       ] },
       { title: "Settings", steps: [
-        { line: "Backups, themes and How it works.", go: () => showTab("settings"), target: () => [document.getElementById("more-seg")] },
+        { line: "Pick a theme, light or dark.", go: tourSettings, target: () => [tourById("theme-card")], scroll: true },
+        { line: "Rename your stages or add your own.", go: tourSettings, target: () => [tourById("stages-card")], scroll: true },
+        { line: "Change how Mentor looks.", go: tourSettings, target: () => [tourById("mentor-look-card")], scroll: true },
+        { line: "Backups, help and more. Have a look around yourself.", go: tourSettings, target: () => [tourById("more-seg")] },
+      ] },
+      { title: "Updates", steps: [
+        { line: "The latest 5 changes are listed here.", go: () => showTab("updates"), target: () => [tourById("changelog")], scroll: true },
+        { line: "Tell us what you think. No account needed. Only what you type and the app version are sent.", go: () => showTab("updates"),
+          target: () => [tourById("feedback-link")], scroll: true },
       ] },
       { title: "Nexus", steps: [
-        { line: "See how much of your army is done.", go: () => showTab("dashboard"), target: () => [document.getElementById("headline-card")] },
+        { line: "Your home. A summary of all your progress.", go: () => showTab("dashboard"), target: () => [tourById("headline-card")] },
       ] },
     ];
     // Every step in order, each knowing its section (s) and its place in it (i). Made when the tour starts (tourState.flat);
@@ -25885,7 +25912,13 @@
     tourSkip.id = "tour-skip";
     tourSkips.append(tourSkipSection, tourSkip);
     tourCard.append(tourWords, tourFoot, tourSkips);
-    tourEl.append(tourRing, tourCard);
+    // TR2b: the small drawn picture of the Mentor window (Mentor, step 2). Built from the real window's own classes, so it follows the theme and the
+    // chosen Mentor look. It is only drawn: nothing in it can be tapped or focused, it opens no Mentor and keeps no question.
+    const tourPic = document.createElement("div");
+    tourPic.className = "tour-pic hidden";
+    tourPic.setAttribute("aria-hidden", "true");
+    tourPic.inert = true;
+    tourEl.append(tourPic, tourRing, tourCard);
     document.body.appendChild(tourEl);
     // Nothing under the tour scrolls while it runs (a swipe or the wheel on the dim layer).
     tourEl.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
@@ -25896,12 +25929,69 @@
       closeTourOffer();
       if (dialogState) cancelDialog();
       if (mentorState) closeMentor();
-      tourState = { flat: tourFlat(), step: -1, keep: { tab: settings.tab, recipeView: settings.recipeView }, inerted: [], raf: 0, last: "" };
+      tourState = { flat: tourFlat(), step: -1, keep: { tab: settings.tab, recipeView: settings.recipeView, wish: wishMode, fold: openCards.has("appearance-themes") }, inerted: [], raf: 0, last: "" };
       tourEl.classList.remove("hidden");
       tourState.inerted = tourInert();
       tourStep(0);
       tourFollow();
       queueBackCheck();   // so the phone's Back button ends it
+    }
+    // TR2b: scrolls the step's area to just under the sticky header (the page is at the top when this runs), so it can be measured on screen.
+    function tourReveal(stop) {
+      const el = stop.target().find(tourShown);
+      if (!el) return;
+      const bar = document.querySelector(".app-bar");
+      const want = (bar ? bar.getBoundingClientRect().bottom : 0) + TOUR_PAD + 8;
+      const top = el.getBoundingClientRect().top;
+      if (top > want) window.scrollTo(0, Math.round(top - want));
+    }
+    // TR2b: draws (or hides) the picture of the Mentor window: an example question and the first line of the real Guides answer, read from the
+    // Guides entry that lists "streaky paint" as one of its phrases (its summary, which is the line Mentor itself leads with for a guide).
+    const TOUR_PIC_QUESTION = "How do I stop my paint going streaky?";
+    function tourFillPicture(on) {
+      tourPic.classList.toggle("hidden", !on);
+      if (!on) { tourPic.replaceChildren(); return; }
+      const entry = (typeof GUIDE_ENTRIES === "undefined" ? [] : GUIDE_ENTRIES).find(e => (e.keywords || []).includes("streaky paint"));
+      const part = (tag, cls, text) => { const el = document.createElement(tag); el.className = cls; if (text) el.textContent = text; return el; };
+      const win = part("div", "mentor-window mentor-chatting");
+      const back = part("span", "mentor-back");
+      const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      arrow.setAttribute("viewBox", "0 0 24 24");
+      for (const d of ["M19 12H5", "M11 6l-6 6 6 6"]) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        arrow.appendChild(path);
+      }
+      back.appendChild(arrow);
+      const orbBox = part("div", "mentor-orbbox");   // (no ml-live: the picture holds still)
+      orbBox.appendChild(buildMentorOrb("neutral"));
+      const col = part("div", "mentor-col");
+      const scroll = part("div", "mentor-scroll");
+      const msgs = part("div", "mentor-msgs");
+      const me = part("div", "mentor-msg mentor-me");
+      me.appendChild(part("p", "", TOUR_PIC_QUESTION));
+      msgs.appendChild(me);
+      if (entry && entry.summary) {
+        const reply = part("div", "mentor-msg mentor-reply");
+        reply.appendChild(part("p", "mentor-lead", String(entry.summary).trim()));
+        msgs.appendChild(reply);
+      }
+      scroll.appendChild(msgs);
+      const form = part("div", "mentor-form");
+      const box = part("div", "mentor-input", "Ask away");
+      const send = part("div", "mentor-send");
+      const up = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      up.setAttribute("viewBox", "0 0 24 24");
+      up.setAttribute("width", "20");
+      up.setAttribute("height", "20");
+      const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      for (const [k, v] of [["d", "M12 19V5M5 12l7-7 7 7"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2.5"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) shape.setAttribute(k, v);
+      up.appendChild(shape);
+      send.appendChild(up);
+      form.append(box, send);
+      col.append(scroll, form);
+      win.append(back, orbBox, col, part("span", "mentor-close", "\u2715"));
+      tourPic.replaceChildren(win);
     }
     // Shows step n (a place in tourState.flat): opens its screen at the top, sets the words, counter and buttons, and moves the ring.
     // Back, Next and Skip section all come here, so a step looks the same however it was reached. "from" is the button pressed:
@@ -25914,7 +26004,9 @@
       tourState.step = n;
       tourState.last = "";
       stop.go();
+      tourFillPicture(!!stop.pic);
       window.scrollTo(0, 0);
+      if (stop.scroll) tourReveal(stop);
       tourTitle.textContent = stop.section.title;
       tourLine.textContent = stop.line;
       const many = stop.section.steps.length > 1;
@@ -25998,6 +26090,11 @@
       // Put back the section the app remembers (the tour's own moves were never saved: see saveSettings)
       settings.tab = state.keep.tab;
       if (state.keep.recipeView === undefined) delete settings.recipeView; else settings.recipeView = state.keep.recipeView;
+      // TR2b: the Models/Wishlist side and the Appearance and Themes fold are screen choices kept in memory only: put back as they were
+      if (state.keep.wish !== wishMode) setModelsView(state.keep.wish ? "wishes" : "models");
+      const themesFold = cardFolds.get("appearance-themes");
+      if (themesFold && !state.keep.fold) themesFold(false);
+      tourFillPicture(false);
       const home = document.querySelector('.tabs button[data-tab="dashboard"]');
       if (home) home.focus({ preventScroll: true });
       queueBackCheck();
