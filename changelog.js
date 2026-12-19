@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v218", date: "19 Dec 2026", changes: [
+        "Asking Mentor how to stop paint going streaky, pooling or showing brush marks now finds the right guide, not the one about when to stop painting."
+      ] },
       { version: "v217", date: "19 Dec 2026", changes: [
         "Show me around is longer now: it covers Models, Painting, Mentor, Shopping, Settings and Updates, and shows a small picture of Mentor answering a question."
       ] },

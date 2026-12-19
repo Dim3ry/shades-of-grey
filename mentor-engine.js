@@ -82,6 +82,10 @@
 //      question names them ("bubbles in my paint"); the asked-as phrases for thickness and bubbles are in the knowledge base extras.
 //  (4) The colour line names the part asked ("the cloak"), (5) a recipe or basing lead is its summary, with no "Title:" in front.
 
+// MN2: "how do I stop my paint going streaky" no longer gets the "Knowing when to stop" guide. "when to stop" shrinks to the one word "stop" once
+//  "when" and "to" are filler, so "stop" alone carried a full keyword phrase, a title word and an asked-as phrase. Now an entry whose only link to a
+//  question is the word "stop" is dropped when the question has other words it lacks and does not ask when or where to stop (see stopIsVerb).
+
 (function (root) {
   "use strict";
 
@@ -516,6 +520,28 @@
     }
     return held === 1 && off;
   }
+  // MN2: "stop" as a verb. The keyword "when to stop" (and an asked-as phrase like "when to stop painting") shrinks to the one word "stop" once
+  // "when" and "to" are dropped as filler, so any question with "stop" in it used to lift the "Knowing when to stop" guide ("how do I stop my
+  // paint going streaky" answered "when to stop"). A guide whose only link to the question is that one word is not a match when the
+  // question has other words the guide lacks: there "stop" means prevent, and the entries that hold the real subject come first.
+  // A question that asks WHEN or WHERE to stop, or about "enough" or "knowing", has "stop" as its subject and is left alone.
+  const STOP_STEM = stem("stop");
+  const STOP_TOPIC_WORDS = new Set(["when", "whenever", "where", "enough", "knowing"]);
+  function stopIsVerb(words) {
+    const at = [];
+    words.forEach((w, i) => { if (stem(w) === STOP_STEM) at.push(i); });
+    if (!at.length) return false;
+    return !at.some((i) => words.slice(Math.max(0, i - 4), i + 2).some((w) => STOP_TOPIC_WORDS.has(w)));
+  }
+  // true when the entry holds "stop" but none of the question's other words (anywhere: title, summary, keywords, phrases, asked-as phrases or body)
+  function onlyStop(row, q) {
+    if (!(row.title.has(STOP_STEM) || row.summary.has(STOP_STEM) || row.keywordWords.has(STOP_STEM) || row.body.has(STOP_STEM) || row.ask.some((a) => a.words.includes(STOP_STEM)))) return false;
+    for (const w of q) {
+      if (w === STOP_STEM) continue;
+      if (row.title.has(w) || row.summary.has(w) || row.keywordWords.has(w) || row.body.has(w) || row.phrases.some((p) => p.includes(w)) || row.ask.some((a) => a.words.includes(w))) return false;
+    }
+    return true;
+  }
   // MF2 (3): a title that names a tool or material (stem) and the words that make a question about it. Without one of them in the question,
   // the problem guide counts for NAMED_TOPIC_OFF of its score.
   const NAMED_TOPICS = [
@@ -588,12 +614,14 @@
     let all = 0, known = 0;   // X8b (f)
     for (const w of asked) { const wt = prep.weightOf(w); all += wt; if (prep.seen.has(w)) known += wt; }
     const unseen = all ? (known / all) ** prep.unseenPower : 1;
+    const verbStop = asked.size >= 2 && asked.has(STOP_STEM) && stopIsVerb(words);   // MN2
     rows.forEach((r, i) => {
       if (r.e.kind === "starter") return;
       const [match, at] = ask.get(i) || [0, -1];
       let score = unseen * (scoreRow(r, asked, prep.weightOf) + (match >= ASK.floor ? ASK.points * (match - ASK.floor) / (1 - ASK.floor) : 0));
       // MF2 (3): a problem guide about the airbrush or transfers answers only a question that is about the airbrush or transfers ("bubbles in my paint" is not)
       if (score > 0 && r.e.category === "problems" && NAMED_TOPICS.some((t) => r.title.has(t.title) && !t.asked.some((w) => asked.has(w)))) score *= NAMED_TOPIC_OFF;
+      if (verbStop && score > 0 && onlyStop(r, asked)) return;   // MN2: linked only through the verb "stop": not a match
       if (score > 0) hits.push({ e: r.e, score, match, at, lone: loneWord(r, asked) });
     });
     // best first; a tie keeps the index order (the sort is stable)
