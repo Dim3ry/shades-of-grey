@@ -11,7 +11,7 @@
 # the LAST step of the section before (LAST, with its count and ring); the old section 3 no longer adds test steps to Models (it has four of its own);
 # a step that scrolls its area into view (Settings, Updates) is not expected to be at scroll 0; and the layout check (section 4) walks each
 # section's first step at every size (the same checks) instead of Next six times.
-# TR4 (v222) changed this file: Models has five steps (a stage-button step is new) and Painting four (Colour is new), so the counts are "1 of 5" and
+# TR4 (v223) changed this file: Models has five steps (a stage-button step is new) and Painting four (Colour is new), so the counts are "1 of 5" and
 # "1 of 4", Models' first step rings + Add (was the switch and toolbar), Painting's first rings the Recipes list, and the last steps ring the
 # Wishlist side's + Add model button and the Guides content. Section 3 now walks to "2 of 5" (the stage button) and back into "5 of 5". Every
 # check is as it was.

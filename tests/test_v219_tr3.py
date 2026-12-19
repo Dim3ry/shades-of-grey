@@ -3,7 +3,7 @@
 # buttons (Back and Next now, as it is in the middle); Next from Models 4 of 4 into Nexus and from Nexus into Painting, Back the other way; every
 # section's screen opens from wherever the one before left the app; Updates is the last section (no Skip section), Skip all shows on every step but
 # the very last, and Done is only there; and Help's line names the new order. The exact words of every step stay in tests/test_v217_tr2b.py.
-# TR4 (v222) changed this file: Models now has five steps and Painting four, so the counts read "Models 5 of 5" (four Next presses from the first) and
+# TR4 (v223) changed this file: Models now has five steps and Painting four, so the counts read "Models 5 of 5" (four Next presses from the first) and
 # "Painting 1 of 4". The checks are as they were.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

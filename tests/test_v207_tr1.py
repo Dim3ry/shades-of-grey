@@ -9,7 +9,7 @@
 # TR2b (v217) changed this file again: the tour is now 18 steps in seven sections (Models 4, Painting 3, Mentor 2, Shopping 2, Settings 4,
 # Updates 2, Nexus 1). Section 1 walks all 18 steps and checks each one's heading and count (STOPS below); the exact words of every step
 # are now checked once, in tests/test_v217_tr2b.py, so this file no longer lists them.
-# TR4 (v222) changed this file: Models is five steps (a stage-button step is new) and Painting four (Colour is new), so STOPS is 20 steps and the Ask
+# TR4 (v223) changed this file: Models is five steps (a stage-button step is new) and Painting four (Colour is new), so STOPS is 20 steps and the Ask
 # Mentor and Shopping step numbers move on by two. The replay with no units (section 3) has no stage step, so its first five steps end on Nexus;
 # its checks (ring shown, card clear, no sideways scroll) are as they were.
 # TR3 (v219) changed this file: Nexus now comes straight after Models, so STOPS is Models 4, Nexus 1, Painting 3, Mentor 2, Shopping 2, Settings 4,

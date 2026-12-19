@@ -7,13 +7,13 @@
 # Updates is last. STEPS follows the new order and every step number below shifts to match (Ask Mentor 8, the picture 9, the scrolling steps 12 to 14, 16
 # and 17); the Updates steps now end the tour, so the Back/Skip section walk ends on Updates 2 of 2 instead of Nexus. The order itself is checked in
 # tests/test_v219_tr3.py.
-# TR4 (v222) changed this file: Models has a new second step ("Move a unit up a stage as you paint.", the first unit card's stage button; left out when no
+# TR4 (v223) changed this file: Models has a new second step ("Move a unit up a stage as you paint.", the first unit card's stage button; left out when no
 # unit is showing, which the examples-cleared run below covers with NO_UNITS_STEPS) and its first step is now only + Add ("Add your units here."); the
 # Import and Compare steps ring the drawn copy of the + Add sheet (the picture shows on three steps now: Models 3 and 4 and Mentor 2); the Wishlist step
 # rings the Wishlist side's + Add model button and list; Painting has four steps (Colour is new) and each rings the tab's own content. So there are
 # 20 steps (19 with no unit showing), STEPS has the new words and the element each ring is round, and every step number from the Nexus step on shifts
 # by two (Ask Mentor 10, the picture 11, the scrolling steps 14 to 16, 18 and 19). The exact words and rings of the new Models and Painting steps are
-# in tests/test_v222_tr4.py too; nothing here was loosened.
+# in tests/test_v223_tr4.py too; nothing here was loosened.
 # The structure checks (offer once, inert page, Done, Skip all, the phone's Back button) stay in test_v207_tr1.py and test_v216_tr2a.py.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -1,4 +1,4 @@
-# TR4 (v222): each step of "Show me around" shows the real screen and rings what is on it.
+# TR4 (v223): each step of "Show me around" shows the real screen and rings what is on it.
 # Checks the new behaviour only: Models step 1 rings only + Add; step 2 rings the first unit card's stage button (and is left out, with the count
 # reading "of 4", when no unit shows); steps 3 and 4 ring a drawn copy of the + Add sheet (three rows, then only "Paste army list"), which cannot be
 # tapped and opens no real sheet; step 5 shows the Wishlist side and rings its + Add model button and list; every Models step names its side (Back
