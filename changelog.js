@@ -7,7 +7,7 @@
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
       { version: "v212", date: "19 Dec 2026", changes: [
-        "You can now paste army lists exported from New Recruit as well as the Warhammer app."
+        "You can now paste army lists exported from New Recruit as well as the ones you could already paste."
       ] },
       { version: "v211", date: "19 Dec 2026", changes: [
         "The Privacy page now says kept originals of edited photos stay on your device and go into full backups."
