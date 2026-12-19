@@ -62,7 +62,7 @@ def main():
     check("every heading of the signed-off text is there", all(h in PAGE for h in heads), [h for h in heads if h not in PAGE])
     check("the 12 months line is there", "They are deleted after 12 months, or sooner if you ask." in PAGE)
     check("no {DATE} or {FEEDBACK_PATH} token is left, and both were filled",
-          "{DATE}" not in PAGE and "{FEEDBACK_PATH}" not in PAGE and re.search(r"Last updated: \d{1,2} [A-Z][a-z]+ 2026", PAGE) and "(Tools and Settings, then Updates)" in PAGE)
+          "{DATE}" not in PAGE and "{FEEDBACK_PATH}" not in PAGE and re.search(r"Last updated: \d{1,2} [A-Z][a-z]+ 2026", PAGE) and "(Settings, then Updates)" in PAGE)
     check("no script tag, no event handler, no em dash", "<script" not in low and not re.search(r"\son[a-z]+=", low) and "—" not in PAGE)
     loads = re.findall(r"<(?:script|link|img|iframe|source|embed|object|video|audio)\b[^>]*", low)
     check("nothing is loaded from another site (no tag that loads anything, no url() or @import)", not loads and "url(" not in low and "@import" not in low, loads)

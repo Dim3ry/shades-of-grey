@@ -6,6 +6,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v211", date: "19 Dec 2026", changes: [
+        "The Privacy page now says kept originals of edited photos stay on your device and go into full backups."
+      ] },
       { version: "v210", date: "18 Dec 2026", changes: [
         "The Bugs and ideas card is simpler: the extra \"Who reads it\" fold is gone.",
         "About has a Statement heading above the independence note."

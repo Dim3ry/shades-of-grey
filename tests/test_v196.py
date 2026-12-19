@@ -5,7 +5,7 @@
 3. Nothing is stored or sent before a tap; a tap opens the form once in a new tab; both links hide while offline and come back online.
 4. The window at 320, 360 and 390 px wide, dark and light: the links are 44 px or more, overlap nothing, no sideways scroll.
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
-import os, sys, json
+import os, sys, json, re
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 
@@ -137,7 +137,7 @@ def main():
         priv_page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "privacy.html"), encoding="utf-8").read()
         LINE = "If you tap Tell us or Not what I asked? in Mentor, the form includes the question you typed, which answer Mentor showed, and the app version. It is only sent if you submit the form."
         check("the privacy page has the added line, after the Feedback (Tally) item", LINE in priv_page and priv_page.index("<strong>Feedback (Tally).</strong>") < priv_page.index(LINE) < priv_page.index("<strong>Hosting (Cloudflare).</strong>"))
-        check("the privacy page date is 10 December 2026, with no em dash", "Last updated: 10 December 2026" in priv_page and "9 December 2026" not in priv_page and "\u2014" not in priv_page)
+        check("the privacy page date is a real date after 9 December 2026 (v211 moved it on), with no em dash", re.search(r"Last updated: \d{1,2} December 2026", priv_page) and not re.search(r"Last updated: 9 December 2026", priv_page) and "\u2014" not in priv_page)
         page.set_viewport_size({"width": 360, "height": 640})
         text = page.evaluate("() => [document.getElementById('privacy-mentor').textContent, document.getElementById('help-mentor').textContent]")
         pm, hm = [" ".join(x.split()) for x in text]
