@@ -4,7 +4,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "app.minifolio",
-      "sha256_cert_fingerprints": ["48:39:6F:E5:D6:D9:CD:B3:0F:93:81:C4:28:D6:CC:98:4D:A9:A6:DE:7A:7D:96:51:AE:BC:4A:A4:4F:8A:48:43"]
+      "sha256_cert_fingerprints": ["D7:82:B7:92:03:C4:D6:DF:3B:DB:B1:95:F3:71:EC:96:E8:D3:75:93:62:C2:E4:38:5B:4A:13:7A:62:FE:CC:51",
+        "48:39:6F:E5:D6:D9:CD:B3:0F:93:81:C4:28:D6:CC:98:4D:A9:A6:DE:7A:7D:96:51:AE:BC:4A:A4:4F:8A:48:43",
+        "5F:95:EF:01:D8:62:99:85:39:99:B4:AB:4F:58:5B:D2:C7:4B:1A:D6:D2:BC:9E:46:27:A1:12:F3:73:C6:03:B6"]
     }
   }
 ]
