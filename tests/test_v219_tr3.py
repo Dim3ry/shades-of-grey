@@ -3,6 +3,8 @@
 # buttons (Back and Next now, as it is in the middle); Next from Models 4 of 4 into Nexus and from Nexus into Painting, Back the other way; every
 # section's screen opens from wherever the one before left the app; Updates is the last section (no Skip section), Skip all shows on every step but
 # the very last, and Done is only there; and Help's line names the new order. The exact words of every step stay in tests/test_v217_tr2b.py.
+# TR4 (v222) changed this file: Models now has five steps and Painting four, so the counts read "Models 5 of 5" (four Next presses from the first) and
+# "Painting 1 of 4". The checks are as they were.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -56,23 +58,23 @@ with sync_playwright() as p:
     page.click('.tabs button[data-tab="settings"]')
     page.click('#more-seg button[data-page="help"]')
     page.click("#tour-replay")
-    at(page, "Models", "1 of 4")
-    for n in range(3): page.click("#tour-next")
-    at(page, "Models", "4 of 4")
+    at(page, "Models", "1 of 5")
+    for n in range(4): page.click("#tour-next")
+    at(page, "Models", "5 of 5")
     page.click("#tour-next")
     s = at(page, "Nexus", "")
-    check("Next from Models 4 of 4 goes to Nexus, on the Nexus screen with the progress card ringed, and no count",
+    check("Next from Models 5 of 5 goes to Nexus, on the Nexus screen with the progress card ringed, and no count",
           s["shown"] == "dashboard" and s["ringOnHeadline"] and s["count"] == "", s)
     check("Nexus has Back, Next, Skip section and Skip all", s["buttons"] == ["Back", "Next", "Skip section", "Skip all"], s)
     page.click("#tour-next")
-    s = at(page, "Painting", "1 of 3")
-    check("Next from Nexus goes to Painting 1 of 3, on the Painting screen", s["shown"] == "recipes", s)
+    s = at(page, "Painting", "1 of 4")
+    check("Next from Nexus goes to Painting 1 of 4, on the Painting screen", s["shown"] == "recipes", s)
     page.click("#tour-back")
     s = at(page, "Nexus", "")
     check("Back from Painting goes to Nexus, on the Nexus screen with the progress card ringed", s["shown"] == "dashboard" and s["ringOnHeadline"], s)
     page.click("#tour-back")
-    s = at(page, "Models", "4 of 4")
-    check("Back from Nexus goes to Models 4 of 4, on the Models screen", s["shown"] == "units", s)
+    s = at(page, "Models", "5 of 5")
+    check("Back from Nexus goes to Models 5 of 5, on the Models screen", s["shown"] == "units", s)
     page.click("#tour-skip")
 
     print("\n--- 3. Help names the new order ---")
