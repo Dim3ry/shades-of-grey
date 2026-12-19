@@ -18,7 +18,7 @@ def main():
     # FE1: the address now also appears in the plain-text 12 months sentence, so it is in the page 3 times (one link)
     check("the email appears once as a mailto link", PAGE.count(MAIL) == 3 and PAGE.count('href="mailto:' + MAIL + '"') == 1, PAGE.count(MAIL))
     check("Who runs it names the form or the email",
-          "use Give feedback (Tools and Settings, then Updates) or email" in PAGE)
+          "use Give feedback (Settings, then Updates) or email" in PAGE)
     check("the two Android sentences are present",
           "The Android app is the same Minifolio as the website, wrapped so it can be installed from Google Play. It collects nothing extra." in PAGE
           and "Everything above also applies in the app: your collection stays on your device, and the only things received are the three services listed." in PAGE)
