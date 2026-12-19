@@ -7,6 +7,13 @@
 # Updates is last. STEPS follows the new order and every step number below shifts to match (Ask Mentor 8, the picture 9, the scrolling steps 12 to 14, 16
 # and 17); the Updates steps now end the tour, so the Back/Skip section walk ends on Updates 2 of 2 instead of Nexus. The order itself is checked in
 # tests/test_v219_tr3.py.
+# TR4 (v223) changed this file: Models has a new second step ("Move a unit up a stage as you paint.", the first unit card's stage button; left out when no
+# unit is showing, which the examples-cleared run below covers with NO_UNITS_STEPS) and its first step is now only + Add ("Add your units here."); the
+# Import and Compare steps ring the drawn copy of the + Add sheet (the picture shows on three steps now: Models 3 and 4 and Mentor 2); the Wishlist step
+# rings the Wishlist side's + Add model button and list; Painting has four steps (Colour is new) and each rings the tab's own content. So there are
+# 20 steps (19 with no unit showing), STEPS has the new words and the element each ring is round, and every step number from the Nexus step on shifts
+# by two (Ask Mentor 10, the picture 11, the scrolling steps 14 to 16, 18 and 19). The exact words and rings of the new Models and Painting steps are
+# in tests/test_v223_tr4.py too; nothing here was loosened.
 # The structure checks (offer once, inert page, Done, Skip all, the phone's Back button) stay in test_v207_tr1.py and test_v216_tr2a.py.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,14 +27,16 @@ def check(name, ok, extra=""):
 
 # (section, count, words, the screen, the element the ring must be round)
 STEPS = [
-    ("Models", "1 of 4", "Add your units here and move them up a stage as you paint.", "units", "#models-seg"),
-    ("Models", "2 of 4", "Paste an army list or import a CSV file to add lots of units at once.", "units", "#toggle-add"),
-    ("Models", "3 of 4", "Paste a list to see what is ready, what needs painting and what is missing.", "units", "#toggle-add"),
-    ("Models", "4 of 4", "Models you want go on your Wishlist.", "units", '#models-seg button[data-mview="wishes"]'),
+    ("Models", "1 of 5", "Add your units here.", "units", "#toggle-add"),
+    ("Models", "2 of 5", "Move a unit up a stage as you paint.", "units", "li.unit .up-button"),
+    ("Models", "3 of 5", "Paste an army list or import a CSV file to add lots of units at once.", "units", ".tour-pic"),
+    ("Models", "4 of 5", "Paste a list to see what is ready, what needs painting and what is missing.", "units", '.tour-pic [data-row="paste"]'),
+    ("Models", "5 of 5", "Models you want go on your Wishlist.", "units", "#wish-add"),
     ("Nexus", "", "Your home. A summary of all your progress.", "dashboard", "#headline-card"),
-    ("Painting", "1 of 3", "Recipes and colour schemes for your models.", "recipes", "#recipe-seg"),
-    ("Painting", "2 of 3", "Keep track of the paints you own.", "recipes", '#recipe-seg button[data-view="palette"]'),
-    ("Painting", "3 of 3", "A built-in knowledge base of how-to guides and advice.", "recipes", '#recipe-seg button[data-view="guides"]'),
+    ("Painting", "1 of 4", "Recipes and colour schemes for your models.", "recipes", "#recipe-home"),
+    ("Painting", "2 of 4", "Find colours that work well together.", "recipes", "#colourlab-view"),
+    ("Painting", "3 of 4", "Keep track of the paints you own.", "recipes", "#palette-view"),
+    ("Painting", "4 of 4", "A built-in knowledge base of how-to guides and advice.", "recipes", "#guides-view"),
     ("Mentor", "1 of 2", "Ask a painting question from any screen.", "dashboard", "#mentor-button"),
     ("Mentor", "2 of 2", "Mentor answers basic painting questions from the Guides, and can help you find your way around the app.", "dashboard", ".tour-pic"),
     ("Shopping", "1 of 2", "Turn your wish list into real purchases.", "shopping", "#basket-button"),
@@ -40,6 +49,11 @@ STEPS = [
     ("Updates", "2 of 2", "Tell us what you think. No account needed. Only what you type and the app version are sent.", "updates", "#feedback-link"),
 ]
 LAST = len(STEPS) - 1
+# With no unit showing (examples cleared) the stage step is left out and Models counts "of 4".
+NO_UNITS_STEPS = []
+for _sec, _cnt, *_rest in [x for i, x in enumerate(STEPS) if i != 1]:
+    if _sec == "Models": _cnt = "%d of 4" % (len(NO_UNITS_STEPS) + 1)
+    NO_UNITS_STEPS.append((_sec, _cnt, *_rest))
 
 # One step as a person sees it: its words, the screen, whether its area exists and has its top edge on screen, whether the ring is round it
 # (a point near the top middle of the area is inside the ring), the card clear of the ring and on screen, buttons 44 px or more, no sideways scroll.
@@ -69,9 +83,9 @@ def new_page(b, w=390, h=844, scheme="dark", seed=None):
     if seed: page.add_init_script(seed)
     return page
 
-def at(page, i):
-    """Waits for step i (0 to 17) to show, lets the ring settle, and returns its state."""
-    section, count, _, _, sel = STEPS[i]
+def at(page, i, steps=None):
+    """Waits for step i to show, lets the ring settle, and returns its state."""
+    section, count, _, _, sel = (steps or STEPS)[i]
     page.wait_for_function(IS_AT, arg=[section, count])
     page.wait_for_timeout(90)
     return page.evaluate(STATE, sel)
@@ -81,20 +95,22 @@ def replay(page):
     page.wait_for_function("() => window.minifolioStarted === true")
     page.click("#tour-replay")
 
-def walk(page):
-    """Goes through all 18 steps with Next; returns what each one looked like."""
+def walk(page, steps=None):
+    """Goes through every step with Next; returns what each one looked like."""
+    steps = steps or STEPS
     out = []
-    for i in range(18):
-        out.append(at(page, i))
-        if i < LAST: page.click("#tour-next")
+    for i in range(len(steps)):
+        out.append(at(page, i, steps))
+        if i < len(steps) - 1: page.click("#tour-next")
     return out
 
-def bad_steps(states):
+def bad_steps(states, steps=None):
     """The steps whose area, ring or card is not right (the screen is checked too)."""
+    steps = steps or STEPS
     bad = []
     for i, s in enumerate(states):
         if not (s["exists"] and s["onScreen"] and s["ringRound"] and not s["overlap"] and s["inside"] and not s["small"] and not s["sideways"]
-                and s["shown"] == STEPS[i][3]): bad.append((i + 1, s))
+                and s["shown"] == steps[i][3]): bad.append((i + 1, s))
     return bad
 
 # An existing user with some units, the Updates page as the section the app remembers (so a start from the circle leads to it).
@@ -113,7 +129,7 @@ BARE_SEED = """(function () { try { if (!sessionStorage.getItem('seeded')) { loc
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    print("\n--- 1. 390 x 844 dark: the offer, then the 18 steps in order, with their counters and exact words ---")
+    print("\n--- 1. 390 x 844 dark: the offer, then the 20 steps in order, with their counters and exact words ---")
     page = new_page(b)
     page.goto(URL)
     page.wait_for_function(RING_DONE)
@@ -122,23 +138,23 @@ with sync_playwright() as p:
     before = page.evaluate(SAVED)
     page.click("#tour-offer >> text=Start")
     states = walk(page)
-    check("18 steps, in the order Models 4, Nexus 1, Painting 3, Mentor 2, Shopping 2, Settings 4, Updates 2, with 'N of M' counters (none in Nexus)",
+    check("20 steps, in the order Models 5, Nexus 1, Painting 4, Mentor 2, Shopping 2, Settings 4, Updates 2, with 'N of M' counters (none in Nexus)",
           [(s["title"], s["count"]) for s in states] == [(a, c) for a, c, *_ in STEPS], [(s["title"], s["count"]) for s in states])
     check("every step's words match the list exactly", [s["line"] for s in states] == [w for _, _, w, *_ in STEPS], [s["line"] for s in states])
     check("every step's area exists and is on screen, with the ring round it, the card clear of it and inside the screen, and its screen open",
           not bad_steps(states), bad_steps(states))
-    check("the Ask Mentor step stays on Nexus and opens no Mentor", states[8]["shown"] == "dashboard" and not page.evaluate("() => !!mentorState || !!document.querySelector('.mentor-backdrop')"))
-    check("the picture shows on the Mentor picture step and on no other",
-          [i for i, s in enumerate(states) if s["picShown"]] == [9], [i for i, s in enumerate(states) if s["picShown"]])
+    check("the Ask Mentor step stays on Nexus and opens no Mentor", states[10]["shown"] == "dashboard" and not page.evaluate("() => !!mentorState || !!document.querySelector('.mentor-backdrop')"))
+    check("a picture shows on the two Models picture steps and the Mentor picture step, and on no other",
+          [i for i, s in enumerate(states) if s["picShown"]] == [2, 3, 11], [i for i, s in enumerate(states) if s["picShown"]])
     check("the Settings and Updates steps scroll their area into view (the page is scrolled), the others stay at the top",
-          all((s["scrollY"] > 0) == (i in (12, 13, 14, 16, 17)) for i, s in enumerate(states)), [s["scrollY"] for s in states])
+          all((s["scrollY"] > 0) == (i in (1, 14, 15, 16, 18, 19)) for i, s in enumerate(states)), [s["scrollY"] for s in states])
     page.click("#tour-next")   # Done
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     check("the whole tour changed nothing saved, and the section the app remembers is unchanged",
           page.evaluate(SAVED) == before and page.evaluate("() => settings.tab") == "dashboard")
     help_text = page.evaluate("() => document.getElementById('view-help').textContent.replace(/\\s+/g, ' ')")
     check("the Feedback line stays true to Help: Help says there's no account and that what you type plus the version number go to the form; the line never says 'anonymous'",
-          "no account" in help_text and "what you type there plus the app's version number" in help_text and "anonymous" not in STEPS[17][2].lower(), help_text[:80])
+          "no account" in help_text and "what you type there plus the app's version number" in help_text and "anonymous" not in STEPS[19][2].lower(), help_text[:80])
     check("the Help text for Show me around names the seven sections and Skip section",
           all(w in help_text for w in ["Models, Nexus, Painting, Mentor, Shopping, Settings and Updates", "Skip section"]))
     check("'The latest 5 changes' matches the page: UPDATES_SHOWN is 5 and the list shows 5",
@@ -149,8 +165,8 @@ with sync_playwright() as p:
     page = new_page(b, 390, 844, "dark")
     replay(page)
     before = page.evaluate(SAVED)
-    for _ in range(9): page.click("#tour-next")
-    at(page, 9)
+    for _ in range(11): page.click("#tour-next")
+    at(page, 11)
     pic = page.evaluate("""() => { const el = document.querySelector('.tour-pic'), r = el.getBoundingClientRect();
         const real = GUIDE_ENTRIES.find(e => (e.keywords || []).includes('streaky paint'));
         const asked = el.querySelector('.mentor-me p'), line = el.querySelector('.mentor-lead');
@@ -174,7 +190,7 @@ with sync_playwright() as p:
     check("the picture's orb holds still (no look motion)", not pic["live"], pic)
     looks = {}
     for look in ("futuristic", "magical", "grounded"):
-        page.evaluate("(l) => { settings.mentorLook = l; tourStep(9); }", look)
+        page.evaluate("(l) => { settings.mentorLook = l; tourStep(11); }", look)
         page.wait_for_timeout(100)
         looks[look] = page.evaluate("() => document.querySelector('.tour-pic .mentor-orbbox svg').classList.value")
     check("it uses the person's chosen Mentor look: the orb in the picture is Futuristic, Magical or Grounded to match the setting",
@@ -187,30 +203,30 @@ with sync_playwright() as p:
     page = new_page(b, 360, 640, "light")
     replay(page)
     before = page.evaluate(SAVED)
-    for _ in range(9): page.click("#tour-next")
-    at(page, 9)
+    for _ in range(11): page.click("#tour-next")
+    at(page, 11)
     page.click("#tour-back")
-    s = at(page, 8)
+    s = at(page, 10)
     check("Back from Mentor 2 of 2 goes to Mentor 1 of 2 and the picture goes away, the round button ringed", s["shown"] == "dashboard" and not s["picShown"] and s["ringRound"], s)
     page.click("#tour-skip-section")
-    s = at(page, 10)
+    s = at(page, 12)
     check("Skip section from Mentor goes to Shopping 1 of 2 and opens Shopping", s["shown"] == "shopping" and s["ringRound"], s)
     page.click("#tour-skip-section")
-    s = at(page, 12)
+    s = at(page, 14)
     check("Skip section from Shopping goes to Settings 1 of 4 with its Appearance and Themes part open and scrolled to", s["shown"] == "settings" and s["ringRound"] and s["scrollY"] > 0, s)
     page.click("#tour-next"); page.click("#tour-next")
     page.click("#tour-skip-section")
-    s = at(page, 16)
+    s = at(page, 18)
     check("Skip section from the middle of Settings goes to Updates 1 of 2 on the Updates page", s["shown"] == "updates" and s["ringRound"], s)
     page.click("#tour-back")
-    s = at(page, 15)
-    check("Back from Updates 1 of 2 goes to Settings 4 of 4 (the tab row, at the top of Settings)", s["shown"] == "settings" and s["ringRound"] and s["scrollY"] == 0, s)
-    page.click("#tour-skip-section"); at(page, 16)
-    page.click("#tour-next")
     s = at(page, 17)
+    check("Back from Updates 1 of 2 goes to Settings 4 of 4 (the tab row, at the top of Settings)", s["shown"] == "settings" and s["ringRound"] and s["scrollY"] == 0, s)
+    page.click("#tour-skip-section"); at(page, 18)
+    page.click("#tour-next")
+    s = at(page, 19)
     check("Updates 2 of 2 (the Give feedback button) is the very last step: Back and Done only", s["shown"] == "updates" and s["ringRound"], s)
     page.click("#tour-back")
-    s = at(page, 16)
+    s = at(page, 18)
     check("Back once more goes to Updates 1 of 2 (the list of changes), not to the top of the page", s["ringRound"] and s["shown"] == "updates", s)
     page.click("#tour-skip")
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
@@ -227,7 +243,7 @@ with sync_playwright() as p:
     kept = page.evaluate("() => [settings.tab, wishMode, openCards.has('appearance-themes')]")
     page.evaluate("() => startTour()")
     states = walk(page)
-    check("with Updates remembered, all 18 steps still show their area, ring and card right", not bad_steps(states), bad_steps(states))
+    check("with Updates remembered, all 20 steps still show their area, ring and card right", not bad_steps(states), bad_steps(states))
     page.click("#tour-next")
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     after = page.evaluate("() => [settings.tab, wishMode, openCards.has('appearance-themes')]")
@@ -245,10 +261,11 @@ with sync_playwright() as p:
         page.evaluate("(t) => { settings.theme = t; setAppearanceMark(); }", theme)
         page.click("#tour-replay")
         before = page.evaluate(SAVED)
-        states = walk(page)
+        steps = NO_UNITS_STEPS if seed else STEPS   # (the seeded run has no units, so no stage step)
+        states = walk(page, steps)
         page.click("#tour-next")
         label = f"{w} x {h} {scheme}, {theme} theme" + (", no examples, renamed stages, shop links off" if seed else "")
-        check(f"{label}: all 18 steps: area on screen, ring round it, card clear and inside, buttons 44 px or more, no sideways scroll", not bad_steps(states), bad_steps(states))
+        check(f"{label}: all {len(steps)} steps: area on screen, ring round it, card clear and inside, buttons 44 px or more, no sideways scroll", not bad_steps(states, steps), bad_steps(states, steps))
         check(f"{label}: nothing saved changed", page.evaluate(SAVED) == before)
         page.close()
 

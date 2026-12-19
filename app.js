@@ -25218,12 +25218,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=222".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=223".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v222";
+    const APP_VERSION = "v223";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25806,6 +25806,8 @@
     // The tour changes no units, recipes, paints or settings: while it runs, saveSettings() does nothing, and at the end the section the
     // app remembers (settings.tab and the Painting tab) is put back. Skip all, Done, Escape and the phone's Back button end it on the start circle.
     // While it runs everything else on the page is inert (nothing can be tapped or focused) and Tab stays in the card.
+    // TR4: each step opens the real screen and rings what is on it (a unit's stage button, a drawn copy of the + Add sheet, the Wishlist side, the Painting
+    // tabs). What a step opens (the Wishlist side, the first unit card, the Painting tab and the Guides state) is put back by endTour, as the Models side was.
     // The CSS is in index.html under "TR1:" and "TR2a:".
     //
     // TR2a: the data shape. TOUR_STOPS is a list of SECTIONS, in the order they are shown:
@@ -25823,33 +25825,60 @@
     // pic: true (the area is the small drawn picture of Mentor, built fresh for the step: see tourFillPicture). The Settings and Updates steps
     // need scroll because their areas sit further down the page.
     const tourById = (id) => document.getElementById(id);
+    // TR4: a step may also have when: () => bool (asked once, as the tour starts: false leaves the step out, and the counter counts without it),
+    // fit: true (ring the tab row AND the content as one box if that fits above or below the card, otherwise the content only), and
+    // pic: "add" (the drawn copy of the + Add sheet, see tourFillAddPicture) beside pic: true (Mentor's picture).
     // Models: the Models side of the switch is shown (a screen choice kept in memory only; it is put back when the tour ends).
     const tourModels = () => { showTab("units"); setModelsView("models"); };
-    // Painting: the tab row, or (with first: true) the Painting piece of the bar when a recipe is open and the row is hidden.
-    const tourPaintTab = (view) => [document.querySelector(`#recipe-seg button[data-view="${view}"]`), document.querySelector('.tabs button[data-tab="recipes"]')];
+    // The first unit card the Models list shows (null: no units, a filter that hides them all, folded games, or select mode, which has no stage button).
+    const tourFirstUnit = () => selectMode ? null : (sortUnits(models.filter(isVisible)).find(m => !hiddenByFold(m)) || null);
+    // The stage button is only on an open card, so the step opens the first card (memory only; endTour puts the open cards back as they were).
+    function tourOpenFirstCard() {
+      tourModels();
+      const unit = tourFirstUnit();
+      if (!unit || openCardId === unit.id) return;
+      tourState.cardMoved = true;
+      holdSaves = true;   // (a wide screen redraws everything for this; nothing changes, so nothing is written)
+      try { setCardOpen(unit.id, true); } finally { holdSaves = false; }
+    }
+    const tourStageButton = () => { const unit = tourFirstUnit(), card = unit && unitCardEl(unit.id); return [card && card.querySelector(".up-button")]; };
+    // Painting: the step switches the Painting tab the way tapping it does (its button is pressed), and rings the tab row with the first block of
+    // that view. If a recipe, a scheme or the paste page is on screen (unfinished work), nothing is touched and the Painting piece of the bar is ringed.
+    const tourPaintBusy = () => !!(recipeDraft || openRecipeId !== null || importDraft || schemeDraft);
+    function tourPainting(view) {
+      showTab("recipes");
+      if (tourPaintBusy()) return;
+      tourState.paintMoved = true;
+      document.querySelector(`#recipe-seg button[data-view="${view}"]`).click();
+    }
+    const tourPaintTarget = (content) => tourPaintBusy() ? [document.querySelector('.tabs button[data-tab="recipes"]')] : [tourById("recipe-seg"), content];
     // Settings: Appearance and Themes is a fold that starts shut (nothing saved), so the tour opens it and shuts it again at the end.
     const tourSettings = () => { showTab("settings"); openCardFold("appearance-themes"); };
     const TOUR_STOPS = [
       { title: "Models", steps: [
-        { line: "Add your units here and move them up a stage as you paint.", go: tourModels,
-          target: () => {
-            const bar = [...views.units.querySelectorAll(".units-toolbar")].find(el => el.getClientRects().length);
-            return [tourById("models-seg"), bar];
-          } },
-        // The army list and CSV buttons sit inside the Add unit form, which is shut until + Add unit is pressed: so this points at + Add
-        // (the tour never opens the form or the sheet). Compare shares this button.
-        { line: "Paste an army list or import a CSV file to add lots of units at once.", go: tourModels, target: () => [tourById("toggle-add")] },
-        { line: "Paste a list to see what is ready, what needs painting and what is missing.", go: tourModels, target: () => [tourById("toggle-add")] },
-        { line: "Models you want go on your Wishlist.", go: tourModels, target: () => [document.querySelector('#models-seg button[data-mview="wishes"]')] },
+        { line: "Add your units here.", go: tourModels, target: () => [tourById("toggle-add")] },
+        // The stage button is on an open card, so the first card is opened for this step (and put back at the end). Left out with no unit showing.
+        { line: "Move a unit up a stage as you paint.", go: tourOpenFirstCard, target: tourStageButton, scroll: true, when: () => !!tourFirstUnit() },
+        // The army list and CSV rows are on the + Add sheet, which sits outside the tour's inert layer: so these two draw a small copy of it
+        // (nothing tappable, no real sheet opened). Import rings all three rows; Compare rings only "Paste army list".
+        { line: "Paste an army list or import a CSV file to add lots of units at once.", go: tourModels, target: () => [tourPic], pic: "add" },
+        { line: "Paste a list to see what is ready, what needs painting and what is missing.", go: tourModels,
+          target: () => [tourPic.querySelector('[data-row="paste"]')], pic: "add" },
+        { line: "Models you want go on your Wishlist.", go: () => { showTab("units"); setModelsView("wishes"); },
+          target: () => [tourById("wish-add"), tourById("wish-list")] },
       ] },
       { title: "Nexus", steps: [
         { line: "Your home. A summary of all your progress.", go: () => showTab("dashboard"), target: () => [tourById("headline-card")] },
       ] },
       { title: "Painting", steps: [
-        { line: "Recipes and colour schemes for your models.", go: () => showTab("recipes"),
-          target: () => [tourById("recipe-seg"), document.querySelector('.tabs button[data-tab="recipes"]')], first: true },
-        { line: "Keep track of the paints you own.", go: () => showTab("recipes"), target: () => tourPaintTab("palette"), first: true },
-        { line: "A built-in knowledge base of how-to guides and advice.", go: () => showTab("recipes"), target: () => tourPaintTab("guides"), first: true },
+        { line: "Recipes and colour schemes for your models.", go: () => tourPainting("recipes"), fit: true,
+          target: () => tourPaintTarget(tourById("recipe-home")) },
+        { line: "Find colours that work well together.", go: () => tourPainting("colourlab"), fit: true,
+          target: () => tourPaintTarget(tourById("colourlab-view")) },
+        { line: "Keep track of the paints you own.", go: () => tourPainting("palette"), fit: true,
+          target: () => tourPaintTarget(tourById("palette-view")) },
+        { line: "A built-in knowledge base of how-to guides and advice.", go: () => tourPainting("guides"), fit: true,
+          target: () => tourPaintTarget(tourById("guides-view")) },
       ] },
       { title: "Mentor", steps: [
         { line: "Ask a painting question from any screen.", go: () => showTab("dashboard"), target: () => [tourById("mentor-button")] },
@@ -25874,7 +25903,11 @@
     ];
     // Every step in order, each knowing its section (s) and its place in it (i). Made when the tour starts (tourState.flat);
     // tourState.step is a place in this list.
-    const tourFlat = () => TOUR_STOPS.flatMap((section, s) => section.steps.map((step, i) => ({ ...step, section, s, i })));
+    // TR4: a step with when() answering false is left out, and n is the section's count without it.
+    const tourFlat = () => TOUR_STOPS.flatMap((section, s) => {
+      const steps = section.steps.filter(step => !step.when || step.when());
+      return steps.map((step, i) => ({ ...step, section, s, i, n: steps.length }));
+    });
     const TOUR_PAD = 6, TOUR_GAP = 12, TOUR_EDGE = 8;
     const tourShown = (el) => !!el && el.getClientRects().length > 0 && !el.closest(".hidden");
 
@@ -26003,7 +26036,9 @@
       closeTourOffer();
       if (dialogState) cancelDialog();
       if (mentorState) closeMentor();
-      tourState = { flat: tourFlat(), step: -1, keep: { tab: settings.tab, recipeView: settings.recipeView, wish: wishMode, fold: openCards.has("appearance-themes") }, inerted: [], raf: 0, last: "" };
+      tourState = { flat: tourFlat(), step: -1, keep: { tab: settings.tab, recipeView: settings.recipeView, wish: wishMode, fold: openCards.has("appearance-themes"),
+        guides: { ...guidesState }, focus: compendiumState.focus, cards: { open: openCardId, ids: [...openIds], edit: [...editOpenIds] } },
+        inerted: [], raf: 0, last: "", cardMoved: false, paintMoved: false };
       tourEl.classList.remove("hidden");
       tourState.inerted = tourInert();
       tourStep(0);
@@ -26024,7 +26059,9 @@
     const TOUR_PIC_QUESTION = "How do I stop my paint going streaky?";
     function tourFillPicture(on) {
       tourPic.classList.toggle("hidden", !on);
+      tourPic.classList.toggle("tour-pic-add", on === "add");
       if (!on) { tourPic.replaceChildren(); return; }
+      if (on === "add") { tourFillAddPicture(); return; }
       const entry = (typeof GUIDE_ENTRIES === "undefined" ? [] : GUIDE_ENTRIES).find(e => (e.keywords || []).includes("streaky paint"));
       const part = (tag, cls, text) => { const el = document.createElement(tag); el.className = cls; if (text) el.textContent = text; return el; };
       const win = part("div", "mentor-window mentor-chatting");
@@ -26072,6 +26109,36 @@
       win.append(back, orbBox, col, part("span", "mentor-close", "\u2715"));
       tourPic.replaceChildren(win);
     }
+    // TR4: draws the picture of the + Add sheet (Models, steps 3 and 4): the title and the three rows, built from the real sheet's own classes
+    // (as-sheet, as-title, as-row) so it follows the theme. The rows are plain boxes, not buttons: nothing in it can be tapped or focused, and the
+    // real sheet (openAddSheet) is never opened. The labels and icons are the real sheet's; tests/test_v223_tr4.py checks they still match.
+    const TOUR_ADD_ROWS = [
+      ["add", "Add one unit", "M12 5v14M5 12h14"],
+      ["paste", "Paste army list", "M8 4h8M8 4a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a2 2 0 0 0-2-2M9 11h6M9 15h6"],
+      ["csv", "Import CSV", "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M9 13h6M9 17h6"],
+    ];
+    function tourFillAddPicture() {
+      const NS = "http://www.w3.org/2000/svg";
+      const sheet = document.createElement("div");
+      sheet.className = "as-sheet";
+      const title = document.createElement("h2");
+      title.className = "as-title";
+      title.textContent = "Add to your collection";
+      sheet.appendChild(title);
+      for (const [key, label, d] of TOUR_ADD_ROWS) {
+        const row = document.createElement("div");
+        row.className = "as-row";
+        row.dataset.row = key;
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        const path = document.createElementNS(NS, "path");
+        path.setAttribute("d", d);
+        svg.appendChild(path);
+        row.append(svg, document.createTextNode(label));
+        sheet.appendChild(row);
+      }
+      tourPic.replaceChildren(sheet);
+    }
     // Shows step n (a place in tourState.flat): opens its screen at the top, sets the words, counter and buttons, and moves the ring.
     // Back, Next and Skip section all come here, so a step looks the same however it was reached. "from" is the button pressed:
     // it keeps the focus if it is still showing (Back pressed twice in a row), otherwise Next (or Done) has it.
@@ -26083,13 +26150,13 @@
       tourState.step = n;
       tourState.last = "";
       stop.go();
-      tourFillPicture(!!stop.pic);
+      tourFillPicture(stop.pic || false);
       window.scrollTo(0, 0);
       if (stop.scroll) tourReveal(stop);
       tourTitle.textContent = stop.section.title;
       tourLine.textContent = stop.line;
-      const many = stop.section.steps.length > 1;
-      tourCount.textContent = many ? `${stop.i + 1} of ${stop.section.steps.length}` : "";
+      const many = stop.n > 1;   // TR4: counts only the steps in this tour (a step with when() false is left out)
+      tourCount.textContent = many ? `${stop.i + 1} of ${stop.n}` : "";
       tourCount.classList.toggle("hidden", !many);
       const last = n === tourState.flat.length - 1;
       tourBack.classList.toggle("hidden", n === 0);
@@ -26107,6 +26174,12 @@
       const stop = tourState.flat[tourState.step];
       let els = stop.target().filter(tourShown);
       if (stop.first) els = els.slice(0, 1);
+      // TR4: "fit": the tab row and the content as one box if that and the card fit on the screen, otherwise the content alone (the first is the tab row)
+      if (stop.fit && els.length > 1) {
+        const rows = els.map(el => el.getBoundingClientRect());
+        const tall = Math.max(...rows.map(b => b.bottom)) - Math.min(...rows.map(b => b.top)) + 2 * TOUR_PAD;
+        if (tall + tourCard.offsetHeight + TOUR_GAP + 2 * TOUR_EDGE > window.innerHeight) els = els.slice(1);
+      }
       if (!els.length) return null;
       const boxes = els.map(el => el.getBoundingClientRect());
       const left = Math.min(...boxes.map(b => b.left)), top = Math.min(...boxes.map(b => b.top));
@@ -26170,10 +26243,23 @@
       settings.tab = state.keep.tab;
       if (state.keep.recipeView === undefined) delete settings.recipeView; else settings.recipeView = state.keep.recipeView;
       // TR2b: the Models/Wishlist side and the Appearance and Themes fold are screen choices kept in memory only: put back as they were
+      if (state.cardMoved) {
+        const k = state.keep.cards;
+        openCardId = k.open;
+        openIds.clear(); for (const id of k.ids) openIds.add(id);
+        editOpenIds.clear(); for (const id of k.edit) editOpenIds.add(id);
+      }
       if (state.keep.wish !== wishMode) setModelsView(state.keep.wish ? "wishes" : "models");
+      else if (state.cardMoved && !wishMode) renderUnits();   // (the switch above draws the Models list itself)
       const themesFold = cardFolds.get("appearance-themes");
       if (themesFold && !state.keep.fold) themesFold(false);
       tourFillPicture(false);
+      // TR4: the Painting tab the tour switched, the Guides state it reset and the unit card it opened are put back as they were
+      if (state.paintMoved) {
+        Object.assign(guidesState, state.keep.guides);
+        compendiumState.focus = state.keep.focus;
+        renderRecipes();
+      }
       const home = document.querySelector('.tabs button[data-tab="dashboard"]');
       if (home) home.focus({ preventScroll: true });
       queueBackCheck();
