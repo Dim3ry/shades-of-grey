@@ -52,7 +52,7 @@ with sync_playwright() as p:
     check("saved settings with no Mentor key load with Mentor on: button visible, tappable, no off marker", o["vis"] == "visible" and o["pe"] != "none" and o["hit"] and o["attr"] == "", o)
     check("the button is 80 px across in the bar (was 100)", o["w"] == 80 and o["h"] == 80, o)
     goto_settings(page)
-    check("the Show Mentor switch is ticked and the Mentor look part shows", page.evaluate("() => document.getElementById('show-mentor').checked && !document.getElementById('mentor-look-card').hidden"))
+    check("the Show Mentor switch is ticked and the three looks show", page.evaluate("() => document.getElementById('show-mentor').checked && !document.getElementById('mentor-look-chips').hidden"))
     page.evaluate("() => document.getElementById('mentor-button').click()")
     page.wait_for_selector(".mentor-window")
     page.evaluate("() => document.querySelector('.mentor-input').value = 'how do I paint black armour'")
@@ -67,7 +67,7 @@ with sync_playwright() as p:
     o = page.evaluate(ORB)
     check("the button is hidden, cannot be tapped and sits behind nothing the person could hit", o["vis"] == "hidden" and o["pe"] == "none" and o["attr"] == "off", o)
     check("the saved setting is hideMentor true, and nothing else changed", page.evaluate(STORED).get("hideMentor") is True and page.evaluate("() => settings.stages.length") > 0)
-    check("the Mentor look part is hidden", page.evaluate("() => document.getElementById('mentor-look-card').hidden"))
+    check("the three Mentor looks are hidden (the switch stays, to turn it back on)", page.evaluate("() => document.getElementById('mentor-look-chips').hidden && !document.getElementById('show-mentor').hidden && getComputedStyle(document.getElementById('show-mentor')).display !== 'none'"))
     page.evaluate("() => showTab('help')")
     helps = page.evaluate("() => ['help-mentor'].map(id => getComputedStyle(document.getElementById(id)).display).concat([...document.querySelectorAll('#view-help .mentor-only')].map(e => getComputedStyle(e).display))")
     check("the Help lines that are only about Mentor are hidden (at least four)", len(helps) >= 4 and all(h == "none" for h in helps), helps)
@@ -86,8 +86,8 @@ with sync_playwright() as p:
     flip(page)
     o = page.evaluate(ORB)
     check("on again: the button is back, tappable and unmarked, with no reload", o["vis"] == "visible" and o["pe"] != "none" and o["hit"] and o["attr"] == "", o)
-    check("on again: the Mentor look part and the Help lines are back, and the saved key is gone",
-          page.evaluate("() => !document.getElementById('mentor-look-card').hidden && getComputedStyle(document.getElementById('help-mentor')).display !== 'none'") and "hideMentor" not in page.evaluate(STORED))
+    check("on again: the three looks and the Help lines are back, and the saved key is gone",
+          page.evaluate("() => !document.getElementById('mentor-look-chips').hidden && getComputedStyle(document.getElementById('help-mentor')).display !== 'none'") and "hideMentor" not in page.evaluate(STORED))
     page.evaluate("() => document.getElementById('mentor-button').click()")
     page.wait_for_selector(".mentor-window")
     check("on again: Mentor opens and works", page.evaluate("() => !!document.querySelector('.mentor-input')"))

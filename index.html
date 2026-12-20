@@ -339,6 +339,8 @@
     :root[data-t="parchment"] { --mentor-dot: #dc6575; --mentor-t1: #8cbf7a; --mentor-t2: #6fb8a6; --mentor-t3: #a79877; }
     :root[data-t="forge"] { --mentor-dot: #e8642c; --mentor-t1: #80c56b; --mentor-t2: #6fc3b5; --mentor-t3: #9c9a93; }   /* TH2: the new forge orange; U7: TH2's dark good, note and muted */
     :root[data-t="bench"] { --mentor-dot: #cdbd89; --mentor-t1: #86d096; --mentor-t2: #86c7d2; --mentor-t3: #abb1a2; }   /* U7: TH4's dark good, note and muted */
+    #mentor-look-card .mentor-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 8px; color: var(--text); font-size: 0.9375rem; cursor: pointer; }   /* MD1 */
+    .mentor-look-chips[hidden] { display: none; }
     .mentor-look-chips .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
     .mentor-look-chips .ml-orb { width: 24px; height: 24px; flex: none; }   /* v126: 24 px keeps the chip at the one-line height (28 made it 52 px, a stretched pill) */
 
@@ -4275,15 +4277,12 @@
         </div>
       </div>
 
-      <!-- MD1: Show Mentor. On by default; saved as settings.hideMentor (only an explicit true is off). -->
-      <div class="settings-part" id="mentor-switch-card">
-        <label class="check-label"><input type="checkbox" id="show-mentor"> Show Mentor</label>
-      </div>
-
       <!-- U6b: Mentor look. Three buttons, each with its own small orb (drawn by app.js); only one is pressed at a time. Saved as settings.mentorLook. -->
       <div class="settings-part" id="mentor-look-card">
         <h3>Mentor look</h3>
-        <div class="chips mentor-look-chips" role="group" aria-label="Mentor look" style="margin-top: 0;">
+        <!-- MD1: Show Mentor. On by default; saved as settings.hideMentor (only an explicit true is off). Off hides the three looks below. -->
+        <label class="check-label mentor-switch"><input type="checkbox" id="show-mentor"> Show Mentor</label>
+        <div class="chips mentor-look-chips" id="mentor-look-chips" role="group" aria-label="Mentor look" style="margin-top: 0;">
           <button type="button" class="chip" data-mentor-look="futuristic" aria-pressed="true">Futuristic</button>
           <button type="button" class="chip" data-mentor-look="magical" aria-pressed="false">Magical</button>
           <button type="button" class="chip" data-mentor-look="grounded" aria-pressed="false">Grounded</button>

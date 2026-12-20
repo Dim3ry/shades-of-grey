@@ -48,7 +48,7 @@ def main():
             check(name + ": tap flash is clear", s and s["tap"] in ("rgba(0, 0, 0, 0)", "transparent"), s)
         check("Ask Mentor: no long-press text selection", page.evaluate(STYLE, "#mentor-button")["sel"] == "none")
         s = page.evaluate(STYLE, "#mentor-button")
-        check("start page: Ask Mentor is round and 124 px", s["radius"] in ("50%", "62px") and round(s["w"]) == 124 and round(s["h"]) == 124, s)
+        check("start page: Ask Mentor is round and 100 px", s["radius"] in ("50%", "50px") and round(s["w"]) == 100 and round(s["h"]) == 100, s)
 
         print("\n--- 2. Pressed Ask Mentor stays round (start page, then bottom bar) ---")
         for where in ("start page", "bottom bar"):
@@ -66,7 +66,7 @@ def main():
             check(where + ": pressed radius is round", s["radius"] in ("50%",) or float(s["radius"].replace("px", "")) >= s["w"] / 2 - 0.5, s)
             check(where + ": pressed has no outline", s["outline"].startswith("none") or s["outline"].split()[-1] == "0px", s)
             check(where + ": pressed fill is the accent, not a square panel", s["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), s)
-            check(where + ": shadow has no hard square edge (no spread)", " 0px 0px 28px 0px" in s["shadow"] or " 0px 0px 56px 0px" in s["shadow"] or s["shadow"] == "none", s)
+            check(where + ": shadow has no hard square edge (no spread)", " 0px 0px 16px 0px" in s["shadow"] or " 0px 0px 30px 0px" in s["shadow"] or s["shadow"] == "none", s)   # MD1: the quieter glow (16 px in the bar, 30 px on the start circle; was 28 and 56)
             check(where + ": still 44 px or more", s["w"] >= 44 and s["h"] >= 44, s)
 
         print("\n--- 3. Other round buttons ---")

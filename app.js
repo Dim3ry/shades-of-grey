@@ -5895,7 +5895,7 @@
 
     // MD1: SETTINGS > SHOW MENTOR. On by default; settings.hideMentor is saved only as an explicit true (so old saved settings keep Mentor on, and no
     // DATA_VERSION change). Off: <html data-mentor="off"> (early.js sets it too, before the first frame) hides the round button (CSS keeps its place, so the
-    // bar and the start circle keep their shape and motion), the Mentor window closes, the "Mentor look" part and the Help lines that are only about Mentor
+    // bar and the start circle keep their shape and motion), the Mentor window closes, the three looks and the Help lines that are only about Mentor
     // go, and the guided tour skips its Mentor stops (tourSections). Mentor's "Tell us" links live inside its window, so they go with it. Guides in
     // Painting and the colour tips and Colour ideas in recipes are not Mentor and are untouched. On again: everything is back at once, no reload.
     const mentorOn = () => settings.hideMentor !== true;
@@ -5904,7 +5904,7 @@
       const on = mentorOn();
       if (on) delete document.documentElement.dataset.mentor; else document.documentElement.dataset.mentor = "off";
       mentorSwitch.checked = on;
-      document.getElementById("mentor-look-card").hidden = !on;
+      document.getElementById("mentor-look-chips").hidden = !on;
       if (!on && mentorState) closeMentor(false);
     }
     mentorSwitch.addEventListener("change", () => {

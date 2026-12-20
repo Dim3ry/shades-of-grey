@@ -34,11 +34,11 @@ RECIPES = [{"id": 200 + i, "name": "Recipe %d" % i, "part": "Armour", "notes": "
 UNITS = [{"id": i, "name": "Troop unit %d" % i, "hobby": "Test game", "faction": "Faction %d" % (i % 5), "stage": i % 5, "count": 5,
           "added": "2026-10-01", "log": [["2026-10-01", i % 5]]} for i in range(1, 17)]
 
-# the phone numbers measured on v127 before WS1: body padding at the bottom, then [left, top, width, height] of each part
+# MD1: only the Mentor button changed (80 px, was 100; same centre). The rest are the numbers measured on v127 before WS1: body padding at the bottom, then [left, top, width, height] of each part
 PHONE = {
-    (390, 844): {"pad": "196px", "back": [8, 794, 44, 44], "orb": [145, 754, 100, 100], "dashboard": [64, 707, 89, 89],
+    (390, 844): {"pad": "196px", "back": [8, 794, 44, 44], "orb": [155, 764, 80, 80], "dashboard": [64, 707, 89, 89],
                  "units": [109, 672, 85, 85], "recipes": [196, 672, 85, 85], "settings": [237, 707, 89, 89]},
-    (360, 640): {"pad": "182.756px", "back": [8, 590, 44, 44], "orb": [133.85, 556.93, 92.3, 92.3], "dashboard": [59.09, 513.55, 82.15, 82.15],
+    (360, 640): {"pad": "182.756px", "back": [8, 590, 44, 44], "orb": [143.08, 566.16, 73.84, 73.84], "dashboard": [59.09, 513.55, 82.15, 82.15],
                  "units": [100.62, 481.24, 78.46, 78.45], "recipes": [180.92, 481.24, 78.46, 78.45], "settings": [218.77, 513.55, 82.15, 82.15]},
 }
 PROBE = """() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(v => Math.round(v * 100) / 100); };
