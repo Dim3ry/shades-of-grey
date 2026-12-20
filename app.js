@@ -25244,12 +25244,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=225".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=226".
     // The v21.4, v39 to v42 and the newest tests check.)
-    // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
+    // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
-    const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v225";
+    const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
+    const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
+    const APP_VERSION = "v226";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25790,7 +25791,7 @@
     // SZ1 (v173): the CHANGELOG list moved out of this file into changelog.js, which index.html loads just before app.js. Add the new entry
     // for each version at the TOP of the list in changelog.js. renderUpdates() below reads it exactly as before.
 
-    function renderUpdates() {
+    function renderUpdates(list = CHANGELOG) {   // UD1: the list can be handed in (the tests do this with made-up lists)
       const link = document.getElementById("feedback-link");
       link.classList.toggle("hidden", !FEEDBACK_URL);
       document.getElementById("feedback-soon").classList.toggle("hidden", !!FEEDBACK_URL);
@@ -25800,7 +25801,17 @@
       document.getElementById("version-tag").textContent = SHOWN_VERSION;
       const box = document.getElementById("changelog");
       box.innerHTML = "";
-      for (const release of CHANGELOG.slice(0, UPDATES_SHOWN)) {
+      // UD1: Highlights are the latest UPDATES_SHOWN entries flagged big (shown in full); an entry with no flag counts as small. The latest
+      // SMALL_SHOWN small entries sit in a closed fold-out, grouped under their date. An empty part gets no heading.
+      const bigOnes = list.filter(r => r.big === true).slice(0, UPDATES_SHOWN);
+      const smallOnes = list.filter(r => r.big !== true).slice(0, SMALL_SHOWN);
+      if (bigOnes.length) {
+        const heading = document.createElement("h3");
+        heading.className = "updates-heading";
+        heading.textContent = "Highlights";
+        box.appendChild(heading);
+      }
+      for (const release of bigOnes) {
         const div = document.createElement("div");
         div.className = "release";
         const h3 = document.createElement("h3");
@@ -25819,9 +25830,41 @@
         // is open is kept (in memory only) while the app is open, so drawing the page again does not close one. Nothing is saved.
         const key = "release-" + release.version.replace(/[^a-z0-9]+/gi, "-");
         pageMoreInfo.door = pageMoreInfo.door || { state: { info: {} } };
-        if (release === CHANGELOG[0] && !(key in pageMoreInfo.door.state.info)) infoState(pageMoreInfo.door, key).open = true;
+        if (release === bigOnes[0] && !(key in pageMoreInfo.door.state.info)) infoState(pageMoreInfo.door, key).open = true;
         div.append(h3, pageMoreInfo(key, [ul], { chevronOnly: true, label: `What changed in ${shownVersion(release.version)}` }));
         box.appendChild(div);
+      }
+      if (smallOnes.length) {
+        const fold = document.createElement("details");
+        fold.className = "small-fixes";
+        const summary = document.createElement("summary");
+        summary.textContent = `Smaller fixes (${smallOnes.length})`;
+        fold.appendChild(summary);
+        let group = null, lastDate = null;
+        for (const release of smallOnes) {
+          if (release.date !== lastDate) {
+            group = document.createElement("div");
+            group.className = "small-day";
+            const day = document.createElement("h4");
+            day.textContent = release.date;
+            group.appendChild(day);
+            fold.appendChild(group);
+            lastDate = release.date;
+          }
+          const entry = document.createElement("div");
+          entry.className = "small-entry";
+          const name = document.createElement("strong");
+          name.textContent = shownVersion(release.version);
+          const ul = document.createElement("ul");
+          for (const change of release.changes) {
+            const li = document.createElement("li");
+            li.textContent = change;
+            ul.appendChild(li);
+          }
+          entry.append(name, ul);
+          group.appendChild(entry);
+        }
+        box.appendChild(fold);
       }
     }
 

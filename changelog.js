@@ -2,10 +2,14 @@
 // This list used to sit inside app.js (about 56 KB of text, of which the Updates screen shows only the newest few). It moved into its
 // own file so app.js is smaller. The entries, their order and their wording did not change when it moved. It is loaded just before
 // app.js (see index.html), as a plain script, so CHANGELOG is a top-level name the app and the tests can read exactly as before.
+// UD1: each entry may carry big: true (a new feature, or a visible change to how something works or looks). No flag means small.
 // WHEN YOU RELEASE AN UPDATE: add the new entry at the TOP of this list (and bump APP_VERSION in app.js, VERSION in sw.js and the ?v= numbers).
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v226", date: "20 Dec 2026", big: true, changes: [
+        "The Updates page now puts the big changes first, under Highlights. Smaller fixes are tucked into a fold-out below, grouped by date."
+      ] },
       { version: "v225", date: "20 Dec 2026", changes: [
         "The tour's Compare step now says what it is for: checking a new list against what you own.",
         "Fixes and tidying."
@@ -14,7 +18,7 @@
         "Your Wishlist now stops at 2,000 wishes and tells you when it's full, instead of quietly dropping the last one later. \"Add missing to wish list\" shows how many it will add and only adds each unit once.",
         "Fixes and tidying."
       ] },
-      { version: "v223", date: "19 Dec 2026", changes: [
+      { version: "v223", date: "19 Dec 2026", big: true, changes: [
         "Show me around now opens the real screen at each step: a unit's stage button, the Add menu, your Wishlist and each Painting tab, with a new Colour step.",
         "Fixes and tidying."
       ] },
@@ -22,7 +26,7 @@
         "Mentor now finds the right guide for getting back into painting and for model pieces that won't stick together.",
         "Fixes and tidying."
       ] },
-      { version: "v221", date: "19 Dec 2026", changes: [
+      { version: "v221", date: "19 Dec 2026", big: true, changes: [
         "The Add button on Models now opens a short menu: add one unit, paste an army list or import a CSV file.",
         "Fixes and tidying."
       ] },
@@ -36,22 +40,22 @@
       { version: "v218", date: "19 Dec 2026", changes: [
         "Asking Mentor how to stop paint going streaky, pooling or showing brush marks now finds the right guide, not the one about when to stop painting."
       ] },
-      { version: "v217", date: "19 Dec 2026", changes: [
+      { version: "v217", date: "19 Dec 2026", big: true, changes: [
         "Show me around is longer now: it covers Models, Painting, Mentor, Shopping, Settings and Updates, and shows a small picture of Mentor answering a question."
       ] },
-      { version: "v216", date: "19 Dec 2026", changes: [
+      { version: "v216", date: "19 Dec 2026", big: true, changes: [
         "Show me around now goes a section at a time, with Back, Skip section and Skip all buttons."
       ] },
       { version: "v215", date: "19 Dec 2026", changes: [
         "Fixes and tidying."
       ] },
-      { version: "v214", date: "19 Dec 2026", changes: [
+      { version: "v214", date: "19 Dec 2026", big: true, changes: [
         "Compare only now lists what you're missing first, and has an Add missing to wish list button that skips anything already on your wish list."
       ] },
-      { version: "v213", date: "19 Dec 2026", changes: [
+      { version: "v213", date: "19 Dec 2026", big: true, changes: [
         "Pasting an army list now has a Compare only choice. It shows which units you already have ready, which still need painting, and which models you're missing, without changing anything."
       ] },
-      { version: "v212", date: "19 Dec 2026", changes: [
+      { version: "v212", date: "19 Dec 2026", big: true, changes: [
         "You can now paste army lists exported from New Recruit as well as the ones you could already paste."
       ] },
       { version: "v211", date: "19 Dec 2026", changes: [
@@ -61,41 +65,41 @@
         "The Bugs and ideas card is simpler: the extra \"Who reads it\" fold is gone.",
         "About has a Statement heading above the independence note."
       ] },
-      { version: "v209", date: "17 Dec 2026", changes: [
+      { version: "v209", date: "17 Dec 2026", big: true, changes: [
         "You can now pinch to zoom in the photo editor and move the picture with two fingers, to paint right up to thin edges.",
         "Zoom in, Zoom out and Fit buttons are there too, and on a computer the mouse wheel zooms and the arrow keys move the picture."
       ] },
-      { version: "v208", date: "17 Dec 2026", changes: [
+      { version: "v208", date: "17 Dec 2026", big: true, changes: [
         "Two new photo guides: one for a unit or whole army, and one for shiny, dark, pale and glowing models.",
         "The phone photo guide now covers lenses and portrait mode, and the editing guide starts with editing on a phone."
       ] },
-      { version: "v207", date: "17 Dec 2026", changes: [
+      { version: "v207", date: "17 Dec 2026", big: true, changes: [
         "A new person is offered Show me around, a one-minute tour of the main parts of the app.",
         "Replay it any time from the top of How it works."
       ] },
-      { version: "v206", date: "17 Dec 2026", changes: [
+      { version: "v206", date: "17 Dec 2026", big: true, changes: [
         "Photo editor: fill the background with a plain colour, from a row of swatches or your own pick.",
         "You can now give each model in a unit a nickname, such as Sergeant, with the pencil next to its name.",
         "New guide on taking photos that are easy to edit.",
         "Fixes and tidying."
       ] },
-      { version: "v205", date: "17 Dec 2026", changes: [
+      { version: "v205", date: "17 Dec 2026", big: true, changes: [
         "You can now edit a photo you already saved: open it and tap Edit photo. Revert to original and Delete original appear when an original was kept.",
         "Fixes and tidying."
       ] },
-      { version: "v204", date: "17 Dec 2026", changes: [
+      { version: "v204", date: "17 Dec 2026", big: true, changes: [
         "The photo editor has a new Select tool. Tap the background and it picks the area of similar colour, then Range makes it wider or narrower.",
         "Fixes and tidying."
       ] },
-      { version: "v203", date: "17 Dec 2026", changes: [
+      { version: "v203", date: "17 Dec 2026", big: true, changes: [
         "The photo editor has a second effect, Blur, next to Black out. Switch between them and the painted area changes at once.",
         "Fixes and tidying."
       ] },
-      { version: "v202", date: "17 Dec 2026", changes: [
+      { version: "v202", date: "17 Dec 2026", big: true, changes: [
         "After you paint on a photo you are asked whether to keep the original too. Keep stores it with the photo and in full backups; Delete does not.",
         "Fixes and tidying."
       ] },
-      { version: "v201", date: "16 Dec 2026", changes: [
+      { version: "v201", date: "16 Dec 2026", big: true, changes: [
         "When you add photos to a unit you can now edit them first: paint over the background to black out other models and clutter.",
         "Fixes and tidying."
       ] },
@@ -103,18 +107,18 @@
         "Full backups with photos can now carry an unedited original of a photo, ready for the photo editor coming next.",
         "Fixes and tidying."
       ] },
-      { version: "v199", date: "16 Dec 2026", changes: [
+      { version: "v199", date: "16 Dec 2026", big: true, changes: [
         "Guides now sit in Painting, as the last tab. Colour Lab is now called Colour and Your Palette is now called Palette.",
         "The Tools button is now Settings, with a gear. Its page opens on Settings, then How it works, Updates and About."
       ] },
-      { version: "v198", date: "16 Dec 2026", changes: [
+      { version: "v198", date: "16 Dec 2026", big: true, changes: [
         "Units can have an optional category, in your own words. Sort, filter and search by it. Pasted army lists fill it from their headings.",
         "The box for how many models are in a unit is now labelled."
       ] },
       { version: "v197", date: "12 Dec 2026", changes: [
         "Asking Mentor how to make a glow in a colour, such as an orange glow, now also shows paints for that glow's core, middle and hottest point."
       ] },
-      { version: "v196", date: "10 Dec 2026", changes: [
+      { version: "v196", date: "10 Dec 2026", big: true, changes: [
         "Mentor now has a Tell us link when it cannot answer, and Not what I asked? under its answers, to report a question it missed."
       ] },
       { version: "v195", date: "10 Dec 2026", changes: [
@@ -129,13 +133,13 @@
       { version: "v192", date: "8 Dec 2026", changes: [
         "The privacy page now gives an email address for questions, and says the Android app is the same app."
       ] },
-      { version: "v191", date: "7 Dec 2026", changes: [
+      { version: "v191", date: "7 Dec 2026", big: true, changes: [
         "Finishing a model or unit now plays a short flourish."
       ] },
       { version: "v190", date: "6 Dec 2026", changes: [
         "Fixes and tidying."
       ] },
-      { version: "v189", date: "2 Dec 2026", changes: [
+      { version: "v189", date: "2 Dec 2026", big: true, changes: [
         "Minifolio 1.0 is here. Track your models, paints and recipes, with help close at hand."
       ] },
       { version: "v188", date: "2 Dec 2026", changes: [
@@ -151,7 +155,7 @@
         "Pitted green armour has a last step for the pale khaki edges.",
         "Fixes and tidying."
       ] },
-      { version: "v184", date: "1 Dec 2026", changes: [
+      { version: "v184", date: "1 Dec 2026", big: true, changes: [
         "Your Palette has a Filters button like Models: show only some statuses (Owned, Running low, Empty, Wishlist, Not owned), pick a brand or change the order.",
         "Scan a pot and Paste a list now sit side by side."
       ] },
@@ -163,31 +167,31 @@
         "Several recipes and basing tips have an extra step or a clearer note, and Edit details no longer shows a grey hint line.",
         "Fixes and tidying."
       ] },
-      { version: "v181", date: "1 Dec 2026", changes: [
+      { version: "v181", date: "1 Dec 2026", big: true, changes: [
         "Shopping, Gear: a Brushes group in + Add gear, and you can type your own item and add it to the list.",
         "Fixes and tidying."
       ] },
-      { version: "v180", date: "27 Nov 2026", changes: [
+      { version: "v180", date: "27 Nov 2026", big: true, changes: [
         "Models: search by name in Filters, fold a game away with its arrow, and the Recipes section now sits inside Details after the photos.",
         "Fixes and tidying."
       ] },
-      { version: "v179", date: "26 Nov 2026", changes: [
+      { version: "v179", date: "26 Nov 2026", big: true, changes: [
         "An open unit card has one Recipes section under the stage buttons. Tap a recipe to see its steps right there, then Open in Painting.",
         "Fixes and tidying."
       ] },
-      { version: "v178", date: "25 Nov 2026", changes: [
+      { version: "v178", date: "25 Nov 2026", big: true, changes: [
         "Your Palette opens as colour swatches, with List one tap away. The five Status buttons now wrap onto two rows so no word is cut in half.",
         "Fixes and tidying."
       ] },
-      { version: "v177", date: "25 Nov 2026", changes: [
+      { version: "v177", date: "25 Nov 2026", big: true, changes: [
         "Every real paint in an open recipe step has a small status menu next to Mark owned, so you can set Owned, Wishlist, Running low, Empty or Not owned right there.",
         "Fixes and tidying.",
       ] },
-      { version: "v176", date: "25 Nov 2026", changes: [
+      { version: "v176", date: "25 Nov 2026", big: true, changes: [
         "Optional recipe steps say Optional on their line and have a dashed border. A paint you don't have has a Mark owned button in the open step.",
         "Fixes and tidying.",
       ] },
-      { version: "v175", date: "19 Nov 2026", changes: [
+      { version: "v175", date: "19 Nov 2026", big: true, changes: [
         "Your Palette has Paste a list of paints: paste names, check what it found, and add them as Owned or Wishlist in a few taps.",
         "Fixes and tidying.",
       ] },
@@ -203,7 +207,7 @@
         "Fixes and tidying.",
         "Pop-ups share one way of moving focus with Tab, and a warning question stays on No.",
       ] },
-      { version: "v171", date: "16 Nov 2026", changes: [
+      { version: "v171", date: "16 Nov 2026", big: true, changes: [
         "New My shops ticks, on Shopping and in Settings, choose which shops show in every shop link. Gear and Wishlist rows now have a Find button.",
         "Fixes and tidying.",
       ] },
@@ -211,15 +215,15 @@
         "Fixes and tidying.",
         "The phone-size checks of the looks are steadier.",
       ] },
-      { version: "v169", date: "15 Nov 2026", changes: [
+      { version: "v169", date: "15 Nov 2026", big: true, changes: [
         "Shopping has Add paint, Add gear and Add model buttons, and Add to shopping list now shows in more places. Running low paints can be added from Suggested. In the Classic look the blue corner marks now sit on every main card.",
         "Fixes and tidying.",
       ] },
-      { version: "v168", date: "15 Nov 2026", changes: [
+      { version: "v168", date: "15 Nov 2026", big: true, changes: [
         "Shopping is now a screen of its own, with a Shopping button at the top of every screen. Inside are Paints, Gear and Wishlist, with a Show shop links switch at the top.",
         "Fixes and tidying.",
       ] },
-      { version: "v167", date: "15 Nov 2026", changes: [
+      { version: "v167", date: "15 Nov 2026", big: true, changes: [
         "The models list is now called Wishlist, the same word as the paint status, and the Really want tick is gone. Stages now rolls down inside the top card on Nexus.",
         "Fixes and tidying.",
       ] },
@@ -239,11 +243,11 @@
         "The basket button is always there on Painting pages, so Shopping is easy to find. The models list is now called Wanted.",
         "Pasting notes no longer ticks Owned for you, trims stray quote marks from paint names and keeps every part. Restoring a backup counts as saved, and old Undo messages clear.",
       ] },
-      { version: "v162", date: "14 Nov 2026", changes: [
+      { version: "v162", date: "14 Nov 2026", big: true, changes: [
         "On the Wish list, Got it turns a wish into a model at your first stage, with its note, and Undo puts the wish back.",
         "Fixes and tidying.",
       ] },
-      { version: "v161", date: "14 Nov 2026", changes: [
+      { version: "v161", date: "14 Nov 2026", big: true, changes: [
         "Rows of tabs that run off the screen now fade at the edge and show an arrow, so the last tab (such as Shopping) is easy to find.",
         "Models has a new Wish list: note models you want, edit them or delete them with Undo. Wishes are not counted anywhere.",
       ] },
@@ -251,19 +255,19 @@
         "In Filters, changing the Game now keeps your faction when that faction has units in the new game.",
         "If it does not, the faction is cleared and a message says so, with an Undo that puts back both the game and the faction.",
       ] },
-      { version: "v159", date: "12 Nov 2026", changes: [
+      { version: "v159", date: "12 Nov 2026", big: true, changes: [
         "The Models page has a Sort button with ready-made orders and a Build my own order choice, and units are grouped by game and faction. The Detailed and Simple switch is gone.",
         "Filters now open as a sheet from the bottom, with a button that shows how many units match.",
       ] },
-      { version: "v158", date: "12 Nov 2026", changes: [
+      { version: "v158", date: "12 Nov 2026", big: true, changes: [
         "The Dashboard is now called Nexus. Its top card is one card, with the ring showing the percentage over Done, and the stage list folds into a Stages row that starts shut.",
         "The progress graph is now called Progress timeline, and each army doughnut says Done.",
       ] },
-      { version: "v157", date: "12 Nov 2026", changes: [
+      { version: "v157", date: "12 Nov 2026", big: true, changes: [
         "Recipes, basing tips and three guides now show a row of colour dots under their title, dark to light, with a ring on wash and glaze steps.",
         "Help explains what the dots are.",
       ] },
-      { version: "v156", date: "12 Nov 2026", changes: [
+      { version: "v156", date: "12 Nov 2026", big: true, changes: [
         "The four menu icons have new drawings: Models, Painting, Dashboard and Tools. Credits sections now fold away and the Thanks line is reworded.",
         "The short safety reminder now shows under seven more guides.",
       ] },
@@ -287,11 +291,11 @@
         "The transfers guide now warns that a hair dryer can blow a wet transfer out of place.",
         "Fixes and tidying.",
       ] },
-      { version: "v150", date: "8 Nov 2026", changes: [
+      { version: "v150", date: "8 Nov 2026", big: true, changes: [
         "Paint brands in Settings are now tiles you can see all at once, with a tick on the ones that are on.",
         "Fixes and tidying.",
       ] },
-      { version: "v149", date: "8 Nov 2026", changes: [
+      { version: "v149", date: "8 Nov 2026", big: true, changes: [
         "About and Credits are now one page, and Settings has seven sections instead of thirteen.",
         "Appearance, Theme, Stages, Mentor look and Colours sit together, and Counting visits and Shop links are inside Your data.",
       ] },
@@ -303,7 +307,7 @@
         "The version number is back at the top of every screen and opens Updates. There is a privacy page, and Mentor answers \"how do I paint black armour\" and similar questions with the right guide.",
         "Guides link to each other more, and use \"it's\" in more places.",
       ] },
-      { version: "v146", date: "7 Nov 2026", changes: [
+      { version: "v146", date: "7 Nov 2026", big: true, changes: [
         "When one guide fits, Mentor answers with a few lines from it and a Read the guide link. When it is not sure what you meant, it offers two or three guides to pick from.",
         "Fixes and tidying.",
       ] },
@@ -326,15 +330,15 @@
         "Folds are named by what they open, such as Which one? and What's in it, and Help topics show only an arrow.",
         "Error messages say what went wrong once and what to do next.",
       ] },
-      { version: "v140", date: "6 Nov 2026", changes: [
+      { version: "v140", date: "6 Nov 2026", big: true, changes: [
         "Parchment Codex lays its cards out as a ruled ledger and shows notices as a paper slip. Grim Forge has square tags with one cut corner, square stage lamps and a riveted plate for notices.",
         "Paint Bench has masking-tape tags and buttons, pencil-tick stage marks, a tape label on the headline card and a tape strip for notices.",
       ] },
-      { version: "v139", date: "6 Nov 2026", changes: [
+      { version: "v139", date: "6 Nov 2026", big: true, changes: [
         "Examples now sit in one thin strip on Models, with plainer made-up names for the sample armies and paints.",
         "Clear examples keeps anything you've changed, and Undo brings the rest back.",
       ] },
-      { version: "v138", date: "6 Nov 2026", changes: [
+      { version: "v138", date: "6 Nov 2026", big: true, changes: [
         "The menu icons are hand-drawn, and the Painting and Tools tabs are a row of words with a line under the chosen one that scrolls sideways instead of wrapping.",
         "Armies on the Dashboard show as rows with a switch back to doughnuts, Classic's colours are re-mixed, the loading ring no longer sweeps, and new installs start at On sprue.",
       ] },
@@ -349,7 +353,7 @@
       { version: "v135", date: "6 Nov 2026", changes: [
         "Plainer wording: empty lists, Dashboard headings, the Palette tile and the delete question. Paint matches now read Close, Near or Not close.",
       ] },
-      { version: "v134", date: "6 Nov 2026", changes: [
+      { version: "v134", date: "6 Nov 2026", big: true, changes: [
         "Corners now follow each look: Forge is square and Parchment is nearly square. Classic's corner marks now sit on the headline card and Mentor only.",
         "Things on screen arrive with a soft landing and leave with a quick start, and the start circle now glides into the bar in about half a second. Tapping the bar while it moves skips to the end.",
         "Buttons no longer ripple or lift when you hover, filter chips switch colour at once, and the basket swells a little less.",
@@ -359,16 +363,16 @@
         "On a phone, the Colour Lab scrolls to the next colours when they appear below the screen.",
         "Unused fonts were removed, so the app is a little smaller to download.",
       ] },
-      { version: "v132", date: "6 Nov 2026", changes: [
+      { version: "v132", date: "6 Nov 2026", big: true, changes: [
         "The stage names Battle ready and Parade ready are now Tabletop ready and Display ready. If you had not changed your stages, they are renamed for you and your units stay where they were. Older exported files with the old names still import to the right stages.",
         "The Help page is now called How it works.",
         "The feedback card now asks \"Anything missing or broken?\".",
         "How it works has a small Credits link under About.",
       ] },
-      { version: "v131", date: "5 Nov 2026", changes: [
+      { version: "v131", date: "5 Nov 2026", big: true, changes: [
         "A new Credits page, straight after About in Tools and Settings, lists the licences for the fonts, the pot-label reader and the paint list. Each licence name opens its full text, which is kept inside the app so it also opens offline. About has a Credits link.",
       ] },
-      { version: "v130", date: "3 Nov 2026", changes: [
+      { version: "v130", date: "3 Nov 2026", big: true, changes: [
         "Model cards are compact: each shows its name, game, army and stage. Tap a card to open it with the stage buttons, recipes and Details, and tap its header to close it. One card is open at a time.",
         "Buttons and chips dim the moment you touch them, change colour smoothly and keep their rounded shape when pressed. The square flash some phones drew on a tap is gone.",
         "Switches on Painting, Tools and Settings, Colour Lab and Guides now empty the old choice and fill the new one with colour.",
@@ -379,7 +383,7 @@
         "Tapping the Grounded Mentor in its window sends its paint drops further, in random directions and colours.",
         "Mentor knows more about insect wings, resin prints, lights in models and jungle bases.",
       ] },
-      { version: "v129", date: "3 Nov 2026", changes: [
+      { version: "v129", date: "3 Nov 2026", big: true, changes: [
         "Mentor has new looks. Futuristic is a machined hub with an iris, Magical a cluster of crystals inside a slowly turning ring of stones, and Grounded a pool of paint. Tap Mentor in its window for a little surprise.",
         "Opening the app shows the icon ring filling as it loads, then it becomes the start circle. The start circle and the bar change colour smoothly, the bar never disappears on the way down, and the chosen section's colour slides across.",
         "Mentor's window opens more slowly out of its button, and its starter questions sit inside one Suggestions button.",
@@ -431,7 +435,7 @@
       { version: "v122", date: "2 Nov 2026", changes: [
         "New About page in Tools and Settings, with what Minifolio is and what it is for. The start page has a new short line under the name.",
       ] },
-      { version: "v121", date: "2 Nov 2026", changes: [
+      { version: "v121", date: "2 Nov 2026", big: true, changes: [
         "Parts and techniques moved to Settings, under Recipe preferences. Removing one now asks first and has Undo. Recipes keep the part or technique they use even if you remove it from the list.",
       ] },
       { version: "v120", date: "2 Nov 2026", changes: [
@@ -440,19 +444,19 @@
       { version: "v119", date: "2 Nov 2026", changes: [
         "Duplicate recipe now has its own title and adds \"copy\" to the name. Saving Colour ideas into a new recipe now keeps your starting paint as step 1 and sets the part and a name.",
       ] },
-      { version: "v118", date: "2 Nov 2026", changes: [
+      { version: "v118", date: "2 Nov 2026", big: true, changes: [
         "A recipe now has one small Edit button by its name. It opens a short list: edit the steps and paints, duplicate, copy as text or delete. Each step shows its paint and technique, for example Bright yellow, Layer. Used on is folded and shows how many units. A new Add to scheme button, next to Add to shopping list, lets you tick which schemes hold the recipe; changes apply when you press Done.",
       ] },
       { version: "v117", date: "1 Nov 2026", changes: [
         "A grey square no longer flashes over the round Ask Mentor button, or the back arrow, basket and Mentor window buttons, when you tap them. The keyboard focus ring on Ask Mentor is now clearer.",
       ] },
-      { version: "v116", date: "1 Nov 2026", changes: [
+      { version: "v116", date: "1 Nov 2026", big: true, changes: [
         "Mentor now starts fresh after 30 minutes without use, and has a Back button (an arrow, top left) that takes you back to the start. Mentor's window is also taller on a phone, so more of the chat shows.",
       ] },
       { version: "v115", date: "1 Nov 2026", changes: [
         "The start page now has a short line under the name and no longer shows the version number (it is still in Updates). Help starts with a card called 5 things to know. The Dashboard says what Done means, and the progress graph and Palette tiles stay out of the way until you have a unit or a paint. The Game and Faction boxes now select their text when you tap them, and have an x to clear them.",
       ] },
-      { version: "v114", date: "1 Nov 2026", changes: [
+      { version: "v114", date: "1 Nov 2026", big: true, changes: [
         "A round back arrow now sits at the bottom left of the screen. Tap it to go back to the start page, the same as tapping the Minifolio title. It hides on the start page and while things are moving.",
       ] },
       { version: "v113", date: "1 Nov 2026", changes: [
@@ -470,43 +474,43 @@
       { version: "v109", date: "31 Oct 2026", changes: [
         "Tapping a section on the start circle now sends the four sections and the Ask Mentor button travelling down together into the bottom bar, and the section opens as they land. With reduced motion on, it swaps at once.",
       ] },
-      { version: "v108", date: "31 Oct 2026", changes: [
+      { version: "v108", date: "31 Oct 2026", big: true, changes: [
         "When you open the app fresh, a ring of three coloured arcs fills around the Ask Mentor button on the start circle, and the four sections appear one by one as it fills. It takes about a second and a quarter. With reduced motion on, the circle shows at once.",
       ] },
       { version: "v107", date: "31 Oct 2026", changes: [
         "Help now describes the menu, Colour Lab, Guides and Mentor as they are today, and Help > Privacy says Mentor runs on your device: what you type is not sent or stored, and the chat is cleared when the app reloads.",
       ] },
-      { version: "v106", date: "31 Oct 2026", changes: [
+      { version: "v106", date: "31 Oct 2026", big: true, changes: [
         "Long lists are shorter on a phone: Guides shows 30 rows at a time with Show more, Detail recipes and Basing open on one group, and the Colour ideas card shows the first few.",
       ] },
       { version: "v105", date: "31 Oct 2026", changes: [
         "Mentor understands far more ways of asking.",
       ] },
-      { version: "v104", date: "31 Oct 2026", changes: [
+      { version: "v104", date: "31 Oct 2026", big: true, changes: [
         "Guides now has over 600 entries, plus 119 new detail recipes and 48 new basing tips.",
       ] },
       { version: "v103", date: "30 Oct 2026", changes: [
         "Mentor's sources now take you to the exact guide, recipe, tip or colour on the Colour Lab wheel.",
       ] },
-      { version: "v102", date: "30 Oct 2026", changes: [
+      { version: "v102", date: "30 Oct 2026", big: true, changes: [
         "Mentor now answers. Type a question or tap a chip in Mentor's window. Mentor replies from Guides and the colour rules, shows paint ideas with the usual buttons, and lists its sources. What you type is not saved or sent, and the last 30 messages are forgotten when you close the app.",
       ] },
       { version: "v101", date: "30 Oct 2026", changes: [
         "Mentor now has an answer engine behind the scenes. It finds the right guide, recipe or tip for a question, and suggests paints for a colour and a part of the model. You cannot see it yet; the typing box comes next.",
       ] },
-      { version: "v100", date: "30 Oct 2026", changes: [
+      { version: "v100", date: "30 Oct 2026", big: true, changes: [
         "Ask Mentor now opens a small Mentor window over whatever you are on, with a Paint Picker chip that takes you to Colour Lab. The Picker is now called Paint Picker.",
       ] },
-      { version: "v99", date: "30 Oct 2026", changes: [
+      { version: "v99", date: "30 Oct 2026", big: true, changes: [
         "The Dashboard has a Palette card: a colour strip of the paints you have, which colours are missing (marked Gap), your most used paint and your paint counts. Tap it to open Your Palette. There is also an Achievements card, held for later.",
       ] },
-      { version: "v98", date: "30 Oct 2026", changes: [
+      { version: "v98", date: "30 Oct 2026", big: true, changes: [
         "Guides is now a library. Search it, or pick a category (Colour basics, Techniques, Detail recipes, Basing, Tools and prep, Problems) and open an entry. Detail recipes and Basing work as before.",
       ] },
-      { version: "v97", date: "30 Oct 2026", changes: [
+      { version: "v97", date: "30 Oct 2026", big: true, changes: [
         "The fourth menu section is now Tools. It opens Tools and Settings, which has four pages: Guides (the detail recipes and basing tips, which moved here), Settings, Help and Updates. The cog at the top is gone; the basket stays.",
       ] },
-      { version: "v96", date: "29 Oct 2026", changes: [
+      { version: "v96", date: "29 Oct 2026", big: true, changes: [
         "Painting has a new Colour Lab, with the colour wheel, Colour ideas, Colour plans, Colours you've used and the Picker. The round Ask Mentor button opens the Picker. Detail recipes and Basing tips stay where they were for now.",
       ] },
       { version: "v95", date: "29 Oct 2026", changes: [
@@ -521,16 +525,16 @@
       { version: "v92", date: "28 Oct 2026", changes: [
         "Moving between sections now slides in the direction you are going, and opening a recipe slides over the list.",
       ] },
-      { version: "v91", date: "28 Oct 2026", changes: [
+      { version: "v91", date: "28 Oct 2026", big: true, changes: [
         "Similar paints can now suggest a paint blend. When none of your paints is close, Your closest may show Try mixing: one or two mixes of two paints you own, with the parts to use, next to the colour you want. It is a rough guess from screen colours, so test it on a palette first. Add to recipe step puts the two paints and the ratio into a recipe step, with an Undo. Metallics, washes, shades, Contrast, glazes and other special paints are never mixed.",
       ] },
-      { version: "v90", date: "28 Oct 2026", changes: [
+      { version: "v90", date: "28 Oct 2026", big: true, changes: [
         "The round Ask Mentor button now shows Mentor's orb, matching your theme's colours.",
       ] },
-      { version: "v89", date: "28 Oct 2026", changes: [
+      { version: "v89", date: "28 Oct 2026", big: true, changes: [
         "The app now opens on a start page: your four sections in a circle around Ask Mentor. Tap one to go in, and tap the Minifolio title any time to come back to it. Switching to another app and back leaves you exactly where you were.",
       ] },
-      { version: "v88", date: "28 Oct 2026", changes: [
+      { version: "v88", date: "28 Oct 2026", big: true, changes: [
         "The menu is now a curved bar at the bottom around a round Ask Mentor button. The Units tab is now called Models. Settings is the cog at the top right, and the shopping basket sits beside it. Ask Mentor opens the Paint Picker.",
       ] },
       { version: "v87", date: "28 Oct 2026", changes: [
@@ -539,17 +543,17 @@
       { version: "v86", date: "28 Oct 2026", changes: [
         "Things now move a little when you use the app: buttons lift and ripple, the filter chips fill in, the question box and Undo message slide in, and a new unit drops into the list. If your phone is set to reduce motion, none of it moves.",
       ] },
-      { version: "v85", date: "28 Oct 2026", changes: [
+      { version: "v85", date: "28 Oct 2026", big: true, changes: [
         "Each model in a unit you track model by model now has back and up buttons next to its stage name, with a thin progress bar and the date it got there. The stage menu on each row has gone. Use Move all models to stage for big jumps.",
         "New Detailed and Simple switch on the Units tab (it shows once a unit is tracked model by model). Simple leaves out the dates and bars.",
         "Units of more than 8 models group their rows by stage. Tap a stage to open or close it.",
         "Track as one batch has an Undo that puts every model back exactly.",
       ] },
-      { version: "v84", date: "28 Oct 2026", changes: [
+      { version: "v84", date: "28 Oct 2026", big: true, changes: [
         "The Recipes tab is now called Painting. Inside it, Recipes and Schemes keep their names. Help and the empty lists now say what each is: a recipe is your own step-by-step for a model; a scheme is a colour plan or idea you can save into a recipe.",
         "The screen reader names are clearer. A unit with models at different stages now says so when you select it, Edit details is announced as a button, and Delete says which unit it will delete. \"1 models\" now reads \"1 model\" everywhere.",
       ] },
-      { version: "v83", date: "28 Oct 2026", changes: [
+      { version: "v83", date: "28 Oct 2026", big: true, changes: [
         "Each unit card now has a clear Details button, and a stage bar under the name with a back arrow on the left and an up arrow on the right. Both move the unit one stage and both have an Undo. The old stage button and the small Back a stage button are gone: open Details and use Jump to stage. Details also has a Paints row that opens the unit's full set.",
         "Every paint on the Shopping list now has a Remove button, with Undo. It takes only that paint off the list.",
         "Every recipe now has an Add to shopping list button under its steps. On a recipe with only made-up example paints it is greyed out and says why.",
@@ -560,19 +564,19 @@
         "Add unit remembers the last game and faction you used.",
         "Settings, Your data says Works offline once the app is ready without internet.",
       ]},
-      { version: "v82", date: "28 Oct 2026", changes: [
+      { version: "v82", date: "28 Oct 2026", big: true, changes: [
         "Wide screens: the Dashboard, the recipe page opened from Schemes, Paste recipes, the scheme editor and the colour wheel now use the space better. Show as a table is now an easy-to-tap size on phones too.",
       ]},
-      { version: "v81", date: "27 Oct 2026", changes: [
+      { version: "v81", date: "27 Oct 2026", big: true, changes: [
         "On a wide screen, the Shopping list now has the shop links and Copy as text on one side and the paints on the other, and Colour Lab has the colour wheel on the left and its sections on the right. Phones are unchanged.",
       ]},
-      { version: "v80", date: "27 Oct 2026", changes: [
+      { version: "v80", date: "27 Oct 2026", big: true, changes: [
         "On a wide screen, Your Palette now opens a paint's details in a pane beside the list. You can keep several open at once and close each one. Phones are unchanged.",
       ]},
-      { version: "v79", date: "27 Oct 2026", changes: [
+      { version: "v79", date: "27 Oct 2026", big: true, changes: [
         "On a wide screen, a unit's details now open in a pane beside the list. You can keep several open at once and close each one. Phones are unchanged.",
       ]},
-      { version: "v78", date: "27 Oct 2026", changes: [
+      { version: "v78", date: "27 Oct 2026", big: true, changes: [
         "On a wide screen, opening a recipe now shows it beside the list, so you can pick another without going back. Phones are unchanged.",
       ]},
       { version: "v77", date: "27 Oct 2026", changes: [
@@ -588,7 +592,7 @@
         "The note under the Dashboard graph about units added before dates were recorded is shorter.",
         "The ✕ and ✎ buttons in the paste-recipes preview are now 44 px, big enough to tap easily, and screen readers read them with the step they belong to.",
       ]},
-      { version: "v74", date: "27 Oct 2026", changes: [
+      { version: "v74", date: "27 Oct 2026", big: true, changes: [
         "Each unit card has a new stage button (⇅) beside the ▲. Press it and pick a stage to go straight there, for example Parade ready, instead of tapping ▲ again and again.",
         "The ▲ now does the same on every unit: it moves the whole unit up one stage. On a unit tracked model by model, every model moves up one. Both have an Undo.",
       ]},
@@ -600,18 +604,18 @@
         "The Paint Picker now shows tips for the part you chose under the paint picks, each with its colours and, where it has one, a link to the creator it credits. A tip about your chosen colour comes first.",
         "The tips there are samples for now. Real tips will replace them later.",
       ]},
-      { version: "v71", date: "27 Oct 2026", changes: [
+      { version: "v71", date: "27 Oct 2026", big: true, changes: [
         "Paint Picker (Pro preview): in Colour Lab, choose a base colour, a second colour and a part (armour, eyes, weapon or base). You get paints that go with each colour for that part, with the reason. Your own paints come first, and a poor match you own says Yours, poor fit.",
         "Mentor tips will join these picks in the next update.",
       ]},
       { version: "v70", date: "26 Oct 2026", changes: [
         "Behind the scenes: a place for Mentor tips is ready, with three sample tips that only show the format. Nothing new to see yet.",
       ]},
-      { version: "v69", date: "26 Oct 2026", changes: [
+      { version: "v69", date: "26 Oct 2026", big: true, changes: [
         "Ideas for this: open a recipe step or a paint in Your Palette and tap Ideas for this. Colour Lab opens with that paint's ideas at the top: colours that go with it, starter schemes, detail recipes and basing tips with a similar colour, using your paints first.",
         "Show steps or Show tip opens that detail recipe or basing tip in full. Back to recipe or Back to Your Palette takes you to the same place. A paint with no colour set has no button.",
       ]},
-      { version: "v68", date: "26 Oct 2026", changes: [
+      { version: "v68", date: "26 Oct 2026", big: true, changes: [
         "The stage Painted with issues is now called Needs touch-ups: painted and on the table, with a few bits to fix before Parade ready. Your units stay where they were.",
         "This happens if you hadn't changed your stages, and also when you restore an older backup with the old list. If you had changed them, your names stay as you set them.",
         "Help explains the stage, under Stages and Done.",
@@ -628,12 +632,12 @@
         "If your closest paint is already the best match, only Best match shows. If none of your paints is close, Your closest says so. With no paints of your own, only Best match shows.",
         "On a phone the two cards are tabs, Best and Yours. On a wider screen they sit side by side and the pop-up is wider.",
       ]},
-      { version: "v65", date: "25 Oct 2026", changes: [
+      { version: "v65", date: "25 Oct 2026", big: true, changes: [
         "New Similar paints button on a paint in Colour Lab. It opens a pop-up with Best match: up to three paints from different brands, closest first, whether or not you own them, each with its fit.",
         "Lighter, Close and Darker at the top of the pop-up look for a lighter or darker colour. Close is the default.",
         "A paint you do not own can go on your shopping list from the pop-up, with an Undo. Paints that are not colours, such as varnishes, mediums and thinners, are never offered.",
       ]},
-      { version: "v64", date: "25 Oct 2026", changes: [
+      { version: "v64", date: "25 Oct 2026", big: true, changes: [
         "Suggested paints now show how well they fit: Good fit, Okay fit or Poor fit. The same rule is used in Colour ideas, starter schemes, detail recipes, basing and the colour wheel panel.",
         "A paint you own comes first only when it is a Good or Okay fit. If your best paint is a poor fit, the closest paint overall comes first and your own paint is second, marked Yours, poor fit.",
         "The Opposite of a dark colour in the colour wheel panel is now a clear orange or gold instead of a brown.",
@@ -647,7 +651,7 @@
         "A paint in Colour Lab (a colour idea, or a colour wheel paint once you open it) has two buttons. Use in a recipe starts a new recipe with that paint in step 1. Add to a recipe lets you pick a recipe, then one of its steps or a new step. Both have an Undo.",
         "If the paint is not in Your Palette yet, it is added as Not owned, so it reaches your shopping list once a recipe uses it, and the message says so. Made-up example paints are not offered.",
       ]},
-      { version: "v61", date: "24 Oct 2026", changes: [
+      { version: "v61", date: "24 Oct 2026", big: true, changes: [
         "A unit with more than one model has a Track models separately button in its details, under the stage. One tap shows every model with its own stage, each with back and up buttons. Track as one batch goes back. Both have an Undo.",
         "The old tick for this in Edit details has gone, as the button does the same job.",
       ]},
@@ -668,7 +672,7 @@
         "Once you have a few units or a recipe of your own, the Dashboard asks, once, whether you'd like to save a backup. Save backup saves the same file as in Settings, and Not now hides the card for two weeks. It asks again when your last backup is a month old and you've changed things since.",
         "Settings \u2192 Backups says when your last backup was, right under Save backup, or Never.",
       ]},
-      { version: "v56", date: "23 Oct 2026", changes: [
+      { version: "v56", date: "23 Oct 2026", big: true, changes: [
         "Clear examples now clears all the examples in one go: the example units, recipes, schemes and paints. The message says what was cleared, and Undo brings all of it back.",
         "Keep them now keeps all the examples as your own, so the These are examples card goes away on the Dashboard, Units, Recipes and Your Palette.",
       ]},
@@ -676,12 +680,12 @@
         "The small labels on recipes, Colour ideas and Colour Lab are now plain text instead of rounded pills: the part name on a recipe, Fine, Look at this and Suggestion, and Pro preview. The words are the same.",
         "Screen readers now read a paint's own name on the buttons and boxes that act on it, such as Remove, More options, the colour box, Merge, Shop links and the swatch tiles, instead of a longer label that repeated the name.",
       ]},
-      { version: "v54", date: "20 Oct 2026", changes: [
+      { version: "v54", date: "20 Oct 2026", big: true, changes: [
         "On the Updates page, each entry shows its version and date, and its lines are behind More info. The newest entry starts open and the rest start shut.",
         "In Settings, Stages, Import and Your data now fold shut when you open the app, like Faction colours and Paint brands. Tap the heading to open one. Delete all units is still inside Your data.",
         "Buttons that are switched off, such as the reorder arrows at the ends of the stage list and Clean up photo storage when there is nothing to clean, are easier to read.",
       ]},
-      { version: "v53", date: "20 Oct 2026", changes: [
+      { version: "v53", date: "20 Oct 2026", big: true, changes: [
         "Buttons, text boxes and menus are now all at least 44 px tall, and the small tap targets are bigger: the stage bars on the Dashboard, link buttons such as + Add part and Back, the Open recipe and Go to unit chips, Unlink, and the basket in the tab bar.",
         "Parts and techniques, Edit details and Colour ideas now look like the Help topics, with More info and Less info. These folds, and the Add unit button, also tell screen readers whether they are open.",
         "Help starts with every topic closed.",
@@ -703,23 +707,23 @@
         "Paints you own, or that are already on your shopping list, show their status mark where the tick box would be. Open More info on the row to see why.",
         "The small Shopping list heading under each scheme is gone, because the tick boxes do the same job.",
       ]},
-      { version: "v50", date: "20 Oct 2026", changes: [
+      { version: "v50", date: "20 Oct 2026", big: true, changes: [
         "Recipes are less busy. A recipe card shows its name and colour dots, plus a short Have all or Missing line once you have marked your paints. The part, step count and units are behind More info.",
         "Each step in a recipe is one line: its number, technique and small colour dots. Tap it to open the step. Coats, mix ratio, note and optional are under More options inside the open step. Add step and Save recipe stay in view.",
         "Have and Missing now use the same small tick and cross marks as Your Palette, with a one-line key. The What can I paint now? hint, the Parts and techniques note and the other long explanations on the Recipes tab are behind More info.",
       ]},
-      { version: "v49", date: "19 Oct 2026", changes: [
+      { version: "v49", date: "19 Oct 2026", big: true, changes: [
         "Less busy: long explanations now sit behind a small More info button. In Colour Lab and Guides, each paint row has its own, and so does each page's introduction.",
         "Your Palette has a List | Swatches switch. Swatches shows every paint as a small colour tile with a mark for its status (tick, half circle, ring, star, cross) and a key above. Tap a tile to open that paint. Name, brand, Merge and Remove are now under More options.",
         "On Units, To do, Done and Repaint are three equal buttons, and the stages open underneath once you pick one (or tap Pick by stage). In Colour Lab and Guides, the shopping list and Copy buttons stretch across the card, and the shopping list button is greyed out until you pick a scheme.",
         "Groups of option buttons (paint status, the stage filters, Paint brands and the rest) now always sit on one row. When a group is too long for the screen, it scrolls sideways: a fade shows there are more, and your choice is always in view.",
         "Scanning a pot label works properly with all the new paints: every Vallejo code number is read (Model Air, Game Air, Mecha and the rest), Tamiya codes like XF-1 are read on Tamiya pots, and a Citadel label gives the same answer as before the new brands arrived.",
       ]},
-      { version: "v48", date: "19 Oct 2026", changes: [
+      { version: "v48", date: "19 Oct 2026", big: true, changes: [
         "About 2,800 more paints the app knows by name: Warhammer Tone Pro (all 30 colours in their five tones, 1 to 5), Scale 75, Formula P3, Two Thin Coats, Tamiya and Green Stuff World, plus every range of Citadel, Vallejo, The Army Painter, Pro Acryl and AK Interactive (Speedpaint, Model Air, AK figures and more). They're suggested as you type, matched when you paste recipes or scan a pot, and used in Colour ideas.",
         "New in Settings: Paint brands. Switch off the brands you don't use, and their paints stop being suggested and matched. Your own paints are always included.",
       ]},
-      { version: "v47", date: "19 Oct 2026", changes: [
+      { version: "v47", date: "19 Oct 2026", big: true, changes: [
         "New in Settings: Theme. Choose Classic (the usual look), Blueprint, Parchment Codex, Grim Forge, Paint Bench or Rulebook. Each has a dark and a light version, so it works with your Appearance setting, and your choice is saved in backups.",
       ]},
       { version: "v46", date: "18 Oct 2026", changes: [
@@ -732,11 +736,11 @@
         "The Updates page now shows only the latest five versions, so it is quicker to read.",
         "Help \u2192 Privacy now names the site's current host, and the Updates part of Help matches the shorter list.",
       ]},
-      { version: "v44", date: "18 Oct 2026", changes: [
+      { version: "v44", date: "18 Oct 2026", big: true, changes: [
         "A brand-new start now comes with five example recipes (armour, metal, skin, eyes and a base) and two example schemes that group them, all with plain made-up colour names and linked to the example units. The card on the Recipes tab still has Clear examples (with Undo for 8 seconds) and Keep them, and now covers the example schemes too. Anything you edit, use in your own recipe or give a status is kept as yours, and example paints never go on the shopping list.",
         "New in Settings, under Your data: Restore example recipes. It adds the examples back for anyone, including people who started before, without changing your own recipes, schemes or paints and without adding any twice. The card on the Recipes tab then shows again.",
       ]},
-      { version: "v43", date: "18 Oct 2026", changes: [
+      { version: "v43", date: "18 Oct 2026", big: true, changes: [
         "The colour wheel now opens up. Tap red, orange, yellow, green, blue or purple and the picture is redrawn as that colour's three groups (for example Deep reds, Reds and Pinks), each a big labelled segment with its name outside the ring. Tap a group to see its paints below the picture (yours first, dark to light, with Show all and Copy as text), and tap it again to close it.",
         "To go back up, tap the Back button in the middle of the picture, the Back to all colours button under it, or press Escape. The grey middle (whites, greys, blacks and metallics) works as before. Which colour and group are open is kept while the app is open. Everything works with a keyboard and a screen reader, which says when the level changes.",
       ]},
