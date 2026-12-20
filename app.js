@@ -11635,6 +11635,8 @@
     // field is an empty list). Each wish: { id, name, count, game, faction, really, note, added }. Wishes are never part of any total.
     // Every typed text goes in with textContent, never as HTML.
     const WISH_NOTE_MAX = 300, WISH_MAX = 2000, WISH_NOTE_SHOWN = 60;
+    // WL1b: the wish list holds WISH_MAX. Every way of adding stops at the moment of adding and says this; cleanWishes keeps trimming on load only as a safety net.
+    const WISH_FULL_MESSAGE = `Your wish list is full (${WISH_MAX.toLocaleString("en-GB")}). Remove one to add another.`;
     function cleanWishes(list) {
       if (!Array.isArray(list)) return [];
       const out = [], used = new Set();
@@ -11759,6 +11761,7 @@
       const unit = addModel({ name: wish.name, count: cleanCount(wish.count), hobby: wish.game, faction: wish.faction, stage: 0 });
       if (wish.note) unit.note = wish.note;
       const undo = () => {
+        if (!wishes().includes(wish) && wishes().length >= WISH_MAX) { showToast(WISH_FULL_MESSAGE); return; }   // WL1b: checked before anything changes, so Undo does nothing when the list is full
         const mine = models.find(m => m.id === unit.id);
         const files = mine ? photoIds(mine) : [];
         if (mine) {
@@ -11831,6 +11834,7 @@
           Object.assign(current, fields); message = `Saved ${name}`;
         }
         else {
+          if (list.length >= WISH_MAX) { showToast(WISH_FULL_MESSAGE); return; }   // WL1b: nothing added; the form stays open so nothing typed is lost
           list.push({ id: list.reduce((n, w) => Math.max(n, w.id), 0) + 1, ...fields, added: todayISO() });
           message = `Added ${name}`;
         }
@@ -11845,6 +11849,7 @@
         commit(`Removed ${wish.name}`, () => {
           const now = wishes();
           if (now.includes(wish)) return;
+          if (now.length >= WISH_MAX) { showToast(WISH_FULL_MESSAGE); return; }   // WL1b
           if (now.some(w => w.id === wish.id)) wish.id = now.reduce((n, w) => Math.max(n, w.id), 0) + 1;
           now.splice(Math.min(at, now.length), 0, wish);
           render();
@@ -24646,9 +24651,10 @@
     // (same fields, same commit), with the number missing as its count (5 of 10 owned adds a wish for 5). The same unit twice in the list becomes one wish
     // with the counts added up. A name already on the wish list is skipped: the same exact or close match as the clash check, your wish being "yours".
     // The wish list holds WISH_MAX wishes: past that the rest are not added and the message says so. Undo takes out exactly the wishes this press added.
-    function addMissingToWishes(missing) {
+    // WL1b: wishPlan works out what pressing the button would do, and the button's count and the press both come from it, so they cannot differ.
+    // The same unit twice is one wish (counts added up); a name already on the list is skipped; only as many as fit are added.
+    function wishPlan(missing) {
       const list = wishes();
-      const there = list.slice();   // the wish list as it was: only these count as "already there"
       const merged = new Map();
       for (const x of missing) {
         const name = String(x.name).trim().slice(0, 80);
@@ -24657,20 +24663,28 @@
         if (same) same.count += x.short;
         else merged.set(key, { name, count: x.short, game: String(x.game || "").slice(0, 80), faction: String(x.faction || "").slice(0, 80) });
       }
+      const fresh = [];
+      let already = 0;
+      for (const w of merged.values()) { if (list.some(o => namesMatch(o.name, w.name))) already++; else fresh.push(w); }
+      const room = Math.max(0, WISH_MAX - list.length);
+      return { add: fresh.slice(0, room), already, noRoom: Math.max(0, fresh.length - room) };
+    }
+    // onChange redraws the button after the list has changed (pressed, or Undo).
+    function addMissingToWishes(missing, onChange) {
+      const list = wishes();
+      const plan = wishPlan(missing);
       const added = [];
-      let already = 0, noRoom = 0;
-      for (const w of merged.values()) {
-        if (there.some(o => namesMatch(o.name, w.name))) { already++; continue; }
-        if (list.length >= WISH_MAX) { noRoom++; continue; }
+      for (const w of plan.add) {
         const wish = { id: list.reduce((n, o) => Math.max(n, o.id), 0) + 1, name: w.name, count: cleanCount(w.count), game: w.game, faction: w.faction,
           really: false, note: "", added: todayISO() };
         list.push(wish);
         added.push(wish);
       }
+      const { already, noRoom } = plan;
       let message = added.length ? `Added ${added.length}.` : "Nothing added.";
       if (already) message += ` ${already} ${already === 1 ? "was" : "were"} already on your wish list.`;
       if (noRoom) message += ` ${noRoom} didn't fit: the wish list holds ${WISH_MAX.toLocaleString("en-GB")}.`;
-      if (!added.length) { showToast(message); return; }   // nothing changed, so nothing to save or undo
+      if (!added.length) { showToast(message); if (onChange) onChange(); return; }   // nothing changed, so nothing to save or undo
       const undo = () => {
         const now = wishes();
         for (const w of added) {
@@ -24678,8 +24692,10 @@
           if (at >= 0) now.splice(at, 1);
         }
         render();
+        if (onChange) onChange();
       };
       commit(message, undo, "Undo", UNDO_SECONDS);
+      if (onChange) onChange();
     }
 
     function renderCompare(matched) {
@@ -24721,12 +24737,22 @@
         copy.className = "plain-button cmp-copy";
         copy.textContent = "Copy missing as text";
         copy.addEventListener("click", () => copyText(missingText(c.missing), "Missing list", "Paste it anywhere."));
+        // WL1b: the button shows how many wishes pressing it adds. With none left it is replaced by one short line.
         const wish = document.createElement("button");
         wish.type = "button";
         wish.className = "plain-button cmp-copy cmp-wish";
-        wish.textContent = "Add missing to wish list";
-        wish.addEventListener("click", () => addMissingToWishes(c.missing));
+        const wishNone = document.createElement("p");
+        wishNone.className = "hint cmp-wish-none";
+        wishNone.style.margin = "0";
+        const drawWish = () => {
+          const plan = wishPlan(c.missing);
+          if (plan.add.length) { wish.textContent = `Add missing to wish list (${plan.add.length})`; wishNone.replaceWith(wish); return; }
+          wishNone.textContent = plan.noRoom ? WISH_FULL_MESSAGE : "All on your wish list.";
+          wish.replaceWith(wishNone);
+        };
+        wish.addEventListener("click", () => addMissingToWishes(c.missing, drawWish));
         g.append(copy, wish);
+        drawWish();
       } else {
         const none = document.createElement("p");
         none.className = "hint";
@@ -25218,12 +25244,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=223".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=224".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v223";
+    const APP_VERSION = "v224";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

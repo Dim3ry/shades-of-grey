@@ -92,8 +92,9 @@ with sync_playwright() as p:
     check("the totals line is above all of them", top == sorted(top) and len(set(top)) == 4, top)
     check("Missing rows", rows(page, "Missing") == [["Charlie Squad", "5 of 8"], ["Delta Squad", "4"], ["Echo Squad", "6"]], rows(page, "Missing"))
     btns = page.evaluate("() => [...document.querySelectorAll('#review-compare .cmp-group:first-child button')].map(x => [x.textContent, Math.round(x.getBoundingClientRect().top), Math.round(x.getBoundingClientRect().height)])")
+    # WL1b (v224): the button now carries the number of wishes pressing it adds, so its words end in a count.
     check("Add missing to wish list sits under Copy missing as text, 44 px tall",
-          [x[0] for x in btns] == ["Copy missing as text", "Add missing to wish list"] and btns[1][1] > btns[0][1] and all(x[2] >= 44 for x in btns), btns)
+          [x[0] for x in btns] == ["Copy missing as text", "Add missing to wish list (3)"] and btns[1][1] > btns[0][1] and all(x[2] >= 44 for x in btns), btns)
     before = page.evaluate("() => JSON.stringify(Object.entries(localStorage))")
     page.click("#review-compare .cmp-wish")
     page.wait_for_timeout(200)
@@ -151,10 +152,10 @@ with sync_playwright() as p:
     check("Undo takes out only the new one", [x["name"] for x in stored(page)] == ["delta squad", "Echo"], stored(page))
     page.click("#review-compare .cmp-wish")
     page.wait_for_timeout(200)
-    page.click("#review-compare .cmp-wish")
-    page.wait_for_timeout(200)
-    check("pressing again adds nothing, says so, and offers no Undo",
-          toast(page) == "Nothing added. 3 were already on your wish list." and not page.is_visible("#toast-undo") and len(stored(page)) == 3, toast(page))
+    # WL1b (v224): once everything is on the wish list the button is replaced by a line, so there is nothing to press a second time
+    # (the old "Nothing added" message after a second press can no longer be reached from this screen).
+    check("pressing again is not possible: the button is gone, a short line is there, and nothing more was added",
+          page.locator("#review-compare .cmp-wish").count() == 0 and page.inner_text("#review-compare .cmp-wish-none") == "All on your wish list." and len(stored(page)) == 3, toast(page))
     page.click("#review-cancel")
     page.evaluate("() => openShopping('wishlist')")
     page.wait_for_timeout(150)
