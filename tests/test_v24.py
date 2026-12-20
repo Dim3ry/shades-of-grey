@@ -60,11 +60,12 @@ BOOK_KEYS = ["paints", "parts", "recipes", "schemes", "shorthand", "techniques",
 def fresh(page, settings=None):
     """A brand-new start: nothing saved at all (apart from the look, if asked)."""
     page.goto(URL)
+    park_before_seeding(page)   # FL3: the first load saves its own default settings a moment later; that save must not land after the seed
     page.evaluate("""async (s) => { localStorage.clear();
         if (s) localStorage.setItem('shades-of-grey-settings', JSON.stringify(s));
         await new Promise(done => { const r = indexedDB.deleteDatabase('shades-of-grey-photos');
                                     r.onsuccess = r.onerror = r.onblocked = () => done(); }); }""", settings)
-    page.reload()
+    page.goto(URL)
     app_ready(page)
     leave_launch(page)   # U4b: tap through the start page
 
