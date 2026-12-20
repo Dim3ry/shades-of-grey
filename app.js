@@ -25271,7 +25271,7 @@
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v225";
+    const APP_VERSION = "v226";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

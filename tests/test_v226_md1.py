@@ -114,23 +114,32 @@ with sync_playwright() as p:
         return out
     page = new_page(b)
     on = tour_walk(page)
-    check("Mentor on: 18 steps in seven sections, Mentor in them", len(on) == 18 and "Mentor" in [s["title"] for s in on] and "Change how Mentor looks." in [s["line"] for s in on])
+    mentor_lines = {"Ask a painting question from any screen.", "Mentor answers basic painting questions from the Guides, and can help you find your way around the app.", "Change how Mentor looks."}
+    check("Mentor on: the tour has a Mentor section (two steps) and the look step in Settings", [s["title"] for s in on].count("Mentor") == 2 and mentor_lines <= {s["line"] for s in on}, [s["title"] for s in on])
     page.close()
     page = new_page(b, settings=dict(BASE, hideMentor=True))
     off = tour_walk(page)
     titles = [s["title"] for s in off]
-    check("Mentor off: 15 steps in six sections, no Mentor section, picture or look step", len(off) == 15 and "Mentor" not in titles and not any("Mentor" in s["line"] for s in off), titles)
-    check("Mentor off: the counters still read right (Models 1 to 4 of 4, Settings 1 to 3 of 3, Nexus none)",
-          [s["count"] for s in off if s["title"] == "Models"] == ["1 of 4", "2 of 4", "3 of 4", "4 of 4"]
-          and [s["count"] for s in off if s["title"] == "Settings"] == ["1 of 3", "2 of 3", "3 of 3"] and off[-1]["title"] == "Nexus" and off[-1]["count"] == "")
-    check("Mentor off: Skip section shows on every step but the last section's", all(s["skip"] for s in off[:-1]) and not off[-1]["skip"], [s["skip"] for s in off])
+    check("Mentor off: the same tour minus exactly the three Mentor steps, in the same order", [s["line"] for s in off] == [s["line"] for s in on if s["line"] not in mentor_lines], [s["line"] for s in off])
+    check("Mentor off: no Mentor section, no Mentor picture step, no step about Mentor looks", "Mentor" not in titles and not any("Mentor" in s["line"] for s in off), titles)
+    def counts_ok(walk):   # each section reads 'k of N' with N the steps shown in it, and no counter when it has one step
+        for t in dict.fromkeys(s["title"] for s in walk):
+            sec = [s for s in walk if s["title"] == t]
+            want = [("%d of %d" % (i + 1, len(sec))) if len(sec) > 1 else "" for i in range(len(sec))]
+            if [s["count"] for s in sec] != want: return False
+        return True
+    check("Mentor off: every section's counter reads right (Settings now 1 to 3 of 3)", counts_ok(off) and [s["count"] for s in off if s["title"] == "Settings"] == ["1 of 3", "2 of 3", "3 of 3"], [(s["title"], s["count"]) for s in off])
+    check("Mentor on: every section's counter reads right too", counts_ok(on))
+    last_title = off[-1]["title"]
+    check("Mentor off: Skip section shows everywhere except the last section", all(s["skip"] == (s["title"] != last_title) for s in off), [(s["title"], s["skip"]) for s in off])
     page.close()
     page = new_page(b, settings=dict(BASE, hideMentor=True))
     page.evaluate("() => showTab('help')"); page.click("#tour-replay"); page.wait_for_selector("#tour:not(.hidden)")
     seen = []
-    for _ in range(4):
+    for _ in range(len(dict.fromkeys(titles)) - 1):
         page.wait_for_timeout(120); seen.append(page.evaluate("() => document.getElementById('tour-title').textContent")); page.click("#tour-skip-section")
-    check("Mentor off: Skip section goes Models, Painting, Shopping, Settings (never Mentor)", seen == ["Models", "Painting", "Shopping", "Settings"], seen)
+    page.wait_for_timeout(120); seen.append(page.evaluate("() => document.getElementById('tour-title').textContent"))
+    check("Mentor off: Skip section moves through the sections shown, one at a time (never Mentor)", seen == list(dict.fromkeys(titles)), seen)
     page.close()
 
     print("\n--- 6. sizes: 320, 360 and 390 px wide, light and dark ---")

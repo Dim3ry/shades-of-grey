@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v226", date: "20 Dec 2026", changes: [
+        "New setting: Show Mentor. Switch it off in Settings and Mentor, its button and its stops in Show me around go away. You can switch it back on any time.",
+        "Mentor's round button is smaller and quieter."
+      ] },
       { version: "v225", date: "20 Dec 2026", changes: [
         "The tour's Compare step now says what it is for: checking a new list against what you own.",
         "Fixes and tidying."
