@@ -5893,6 +5893,28 @@
     if (settings.mentorLook !== undefined && !goodMentorLook(settings.mentorLook)) delete settings.mentorLook;
     applyMentorLook();
 
+    // MD1: SETTINGS > SHOW MENTOR. On by default; settings.hideMentor is saved only as an explicit true (so old saved settings keep Mentor on, and no
+    // DATA_VERSION change). Off: <html data-mentor="off"> (early.js sets it too, before the first frame) hides the round button (CSS keeps its place, so the
+    // bar and the start circle keep their shape and motion), the Mentor window closes, the "Mentor look" part and the Help lines that are only about Mentor
+    // go, and the guided tour skips its Mentor stops (tourSections). Mentor's "Tell us" links live inside its window, so they go with it. Guides in
+    // Painting and the colour tips and Colour ideas in recipes are not Mentor and are untouched. On again: everything is back at once, no reload.
+    const mentorOn = () => settings.hideMentor !== true;
+    const mentorSwitch = document.getElementById("show-mentor");
+    function applyMentorShown() {
+      const on = mentorOn();
+      if (on) delete document.documentElement.dataset.mentor; else document.documentElement.dataset.mentor = "off";
+      mentorSwitch.checked = on;
+      document.getElementById("mentor-look-card").hidden = !on;
+      if (!on && mentorState) closeMentor(false);
+    }
+    mentorSwitch.addEventListener("change", () => {
+      if (mentorSwitch.checked) delete settings.hideMentor; else settings.hideMentor = true;
+      saveSettings();
+      applyMentorShown();
+    });
+    if (settings.hideMentor !== undefined && typeof settings.hideMentor !== "boolean") delete settings.hideMentor;
+    applyMentorShown();
+
     // The orb for the window: the chosen look in one of its states (U6b). Its box (class ml-live) is the only place the look's own slow motion runs.
     // U7: drawn with the drawing's own viewBox (round 6 cropped it to "25 25 150 150" to zoom in; round 7's brackets and loose shards reach the
     // edge, so the crop would cut them off). A mood swaps in a fresh drawing, so a part that keeps turning (.ml-orbit: Magical's stone ring) is
@@ -25775,9 +25797,9 @@
         { line: "A built-in knowledge base of how-to guides and advice.", go: () => showTab("recipes"), target: () => tourPaintTab("guides"), first: true },
       ] },
       { title: "Mentor", steps: [
-        { line: "Ask a painting question from any screen.", go: () => showTab("dashboard"), target: () => [tourById("mentor-button")] },
+        { line: "Ask a painting question from any screen.", mentor: true, go: () => showTab("dashboard"), target: () => [tourById("mentor-button")] },
         { line: "Mentor answers basic painting questions from the Guides, and can help you find your way around the app.",
-          go: () => showTab("dashboard"), target: () => [tourPic], pic: true },
+          mentor: true, go: () => showTab("dashboard"), target: () => [tourPic], pic: true },
       ] },
       { title: "Shopping", steps: [
         { line: "Turn your wish list into real purchases.", go: () => openShopping(), target: () => [tourById("basket-button")] },
@@ -25786,7 +25808,7 @@
       { title: "Settings", steps: [
         { line: "Pick a theme, light or dark.", go: tourSettings, target: () => [tourById("theme-card")], scroll: true },
         { line: "Rename your stages or add your own.", go: tourSettings, target: () => [tourById("stages-card")], scroll: true },
-        { line: "Change how Mentor looks.", go: tourSettings, target: () => [tourById("mentor-look-card")], scroll: true },
+        { line: "Change how Mentor looks.", mentor: true, go: tourSettings, target: () => [tourById("mentor-look-card")], scroll: true },
         { line: "Backups, help and more. Have a look around yourself.", go: tourSettings, target: () => [tourById("more-seg")] },
       ] },
       { title: "Updates", steps: [
@@ -25800,7 +25822,10 @@
     ];
     // Every step in order, each knowing its section (s) and its place in it (i). Made when the tour starts (tourState.flat);
     // tourState.step is a place in this list.
-    const tourFlat = () => TOUR_STOPS.flatMap((section, s) => section.steps.map((step, i) => ({ ...step, section, s, i })));
+    // MD1: with Show Mentor off, the steps marked mentor: true are left out, and a section left with no steps goes too (so "2 of 4", the last-section
+    // test and Skip section all count only what is shown). Each step carries total, the number of sections shown.
+    const tourSections = () => TOUR_STOPS.map(sec => ({ ...sec, steps: sec.steps.filter(st => !st.mentor || mentorOn()) })).filter(sec => sec.steps.length);
+    const tourFlat = () => { const secs = tourSections(); return secs.flatMap((section, s) => section.steps.map((step, i) => ({ ...step, section, s, i, total: secs.length }))); };
     const TOUR_PAD = 6, TOUR_GAP = 12, TOUR_EDGE = 8;
     const tourShown = (el) => !!el && el.getClientRects().length > 0 && !el.closest(".hidden");
 
@@ -26020,7 +26045,7 @@
       const last = n === tourState.flat.length - 1;
       tourBack.classList.toggle("hidden", n === 0);
       tourNext.textContent = last ? "Done" : "Next";
-      tourSkipSection.classList.toggle("hidden", stop.s === TOUR_STOPS.length - 1);
+      tourSkipSection.classList.toggle("hidden", stop.s === stop.total - 1);
       tourSkip.classList.toggle("hidden", last);
       tourSkips.classList.toggle("hidden", tourSkipSection.classList.contains("hidden") && last);
       tourEl.dataset.stop = stop.section.title.toLowerCase();
@@ -26210,6 +26235,7 @@
         fixDoneFrom();
         applyPalette(settings.palette);
         applyMentorLook();   // U6b: a look chosen in the other window
+        applyMentorShown();  // MD1: and Show Mentor
       }
       if (wasPaused) unreadableParts = [];
       const revsBefore = new Map();   // PE3: a photo whose picture was replaced in the other window is read again here
