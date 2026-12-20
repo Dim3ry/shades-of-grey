@@ -115,7 +115,7 @@ def main():
         n = page.locator("#changelog .release").count()
         check("the page draws the newest five entries", n == shown_n == 5, (n, shown_n))
         heads = page.evaluate("() => [...document.querySelectorAll('#changelog .release h3')].map(h => h.textContent)")
-        versions = page.evaluate("CHANGELOG.slice(0, UPDATES_SHOWN).map(r => [r.version, r.date])")
+        versions = page.evaluate("CHANGELOG.filter(r => r.big === true).slice(0, UPDATES_SHOWN).map(r => [r.version, r.date])")   # UD1: the entries drawn as .release are the big ones (Highlights)
         check("each entry shows its version and its date", all(vh.shown(v) in h and d in h for h, (v, d) in zip(heads, versions)), heads)
         buttons = page.locator("#changelog .release .more-info-button")
         check("each entry has one More info button, a real button, at least 44 px, with aria-expanded and aria-controls",
@@ -126,11 +126,11 @@ def main():
               == [f"What changed in {vh.shown(v)}" for i, (v, d) in enumerate(versions)])   # AB10: arrow-only buttons, named by what they open
         check("the newest entry is open, the other four are shut", release_states(page) == ["true", "false", "false", "false", "false"], release_states(page))
         newest_lines = page.locator("#changelog .release").nth(0).locator("li")
-        check("the newest entry's lines are in view", newest_lines.count() == page.evaluate("CHANGELOG[0].changes.length") and newest_lines.first.is_visible())
+        check("the newest entry's lines are in view", newest_lines.count() == page.evaluate("CHANGELOG.filter(r => r.big === true)[0].changes.length") and newest_lines.first.is_visible())
         older = page.locator("#changelog .release").nth(1)
         check("an older entry's lines are not in view", not older.locator("li").first.is_visible())
         check("an older entry still holds all its lines in the page (read with text_content)",
-              all(c[:30] in (page.locator("#changelog .release").nth(1).text_content() or "") for c in page.evaluate("CHANGELOG[1].changes")))
+              all(c[:30] in (page.locator("#changelog .release").nth(1).text_content() or "") for c in page.evaluate("CHANGELOG.filter(r => r.big === true)[1].changes")))
         h_before = page.evaluate("document.getElementById('view-updates').getBoundingClientRect().height")
         # v83: the newest entry grew to nine lines, so the old 1400 px limit was too tight. Four entries are still tucked away, so 1800 keeps the point.
         check("the page is much shorter than before (the lines of four entries are tucked away)", h_before < 1800, h_before)

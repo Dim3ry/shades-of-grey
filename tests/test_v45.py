@@ -72,7 +72,8 @@ def main():
         open_more(page, "help")
         page.evaluate("document.querySelectorAll('#view-help details').forEach(d => d.open = true)")
         help_text = page.inner_text("#view-help")
-        check("Help says the Updates tab lists the latest five versions", "lists what changed in the latest five versions" in help_text)
+        # UD1: the Updates page now shows the big changes first and the smaller fixes below, so Help says that instead of "latest five versions"
+        check("Help says the Updates tab lists the big changes first, with smaller fixes below", "shows the big changes first, with smaller fixes below" in help_text)
         privacy = page.inner_text("#privacy")
         check("Privacy names Cloudflare as the site's host", "(Cloudflare) sees basic technical details" in privacy, privacy[-300:])
         check("Privacy no longer names GitHub Pages", "GitHub" not in privacy, privacy[-300:])
