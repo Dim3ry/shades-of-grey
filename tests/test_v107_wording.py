@@ -18,6 +18,14 @@ def check(name, ok, detail=""):
     results.append(bool(ok))
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {detail}"))
 
+def close_mentor(page):
+    """Escape closes the Mentor window. FL2: opening it adds a Back step to the browser's history, and closing it takes that step away again
+    with history.back() a moment AFTER the window has gone. A reload or a page load sent before that is cancelled by it ("net::ERR_ABORTED",
+    seen in about 1 run in 10 with the machine busy). So wait for the window to go AND for the step to be gone."""
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => !document.querySelector('.mentor-backdrop')")
+    page.wait_for_function("() => !(history.state && history.state.minifolio === 'back')")
+
 BAD = re.compile(r"\bthe mentor\b", re.I)
 
 # Every readable string on the page now: text of the sections that are not Updates, plus label-like attributes everywhere.
@@ -53,14 +61,13 @@ def main():
         check("no 'the Mentor' in any readable string, with the Mentor window open and a reply shown", not BAD.search(text), BAD.findall(text))
         check("the window's labels say Mentor", page.get_attribute(".mentor-window", "aria-label") == "Mentor" and page.get_attribute(".mentor-close", "aria-label") == "Close Mentor")
 
-        page.keyboard.press("Escape")
-        page.wait_for_function("() => !document.querySelector('.mentor-backdrop')")
+        close_mentor(page)
         page.reload()
         wait_settled(page)
         page.click("#mentor-button")
         page.wait_for_selector(".mentor-window")
         check("the chat is cleared when the app reloads", page.locator(".mentor-msg").count() == 0)
-        page.keyboard.press("Escape")
+        close_mentor(page)
 
         for tab in ("guides", "settings", "dashboard"):
             t.load(page, launch=True, settings={"tab": tab, "examplesChecked": True})

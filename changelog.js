@@ -6,6 +6,33 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v225", date: "20 Dec 2026", changes: [
+        "The tour's Compare step now says what it is for: checking a new list against what you own.",
+        "Fixes and tidying."
+      ] },
+      { version: "v224", date: "20 Dec 2026", changes: [
+        "Your Wishlist now stops at 2,000 wishes and tells you when it's full, instead of quietly dropping the last one later. \"Add missing to wish list\" shows how many it will add and only adds each unit once.",
+        "Fixes and tidying."
+      ] },
+      { version: "v223", date: "19 Dec 2026", changes: [
+        "Show me around now opens the real screen at each step: a unit's stage button, the Add menu, your Wishlist and each Painting tab, with a new Colour step.",
+        "Fixes and tidying."
+      ] },
+      { version: "v222", date: "19 Dec 2026", changes: [
+        "Mentor now finds the right guide for getting back into painting and for model pieces that won't stick together.",
+        "Fixes and tidying."
+      ] },
+      { version: "v221", date: "19 Dec 2026", changes: [
+        "The Add button on Models now opens a short menu: add one unit, paste an army list or import a CSV file.",
+        "Fixes and tidying."
+      ] },
+      { version: "v220", date: "19 Dec 2026", changes: [
+        "Mentor now reads everyday words like starts, first thing, in order to and next to as plain English, so a question such as why my paint starts to flake finds the right guide."
+      ] },
+      { version: "v219", date: "19 Dec 2026", changes: [
+        "Show me around now visits Nexus right after Models.",
+        "Asking Mentor about paint streaking now finds the painting guides first."
+      ] },
       { version: "v218", date: "19 Dec 2026", changes: [
         "Asking Mentor how to stop paint going streaky, pooling or showing brush marks now finds the right guide, not the one about when to stop painting."
       ] },

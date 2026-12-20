@@ -13,6 +13,7 @@
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import datetime, json, os, sys, time
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -34,9 +35,8 @@ def stored(page):
 
 def import_csv(page, data, name="army.csv"):
     e.main_tab(page, "units")
-    page.click("#toggle-add")
     with page.expect_file_chooser() as chooser:
-        page.click("#add-csv")
+        import_csv_button(page)
     chooser.value.set_files(files=[{"name": name, "mimeType": "text/csv", "buffer": data}])
     page.wait_for_selector("#review:not(.hidden)")
 
@@ -162,9 +162,8 @@ def main():
             rows.append(f"Unit {i},40K,Orks,{stages[last] if i % 2 else stages[0]},,1,no,,{bad},{(d + datetime.timedelta(days=10)).strftime('%d/%m/%Y')}")
         data = ("﻿" + "\r\n".join(rows) + "\r\n").encode("utf-8")
         e.main_tab(page, "units")
-        page.click("#toggle-add")
         with page.expect_file_chooser() as chooser:
-            page.click("#add-csv")
+            import_csv_button(page)
         start = time.time()
         chooser.value.set_files(files=[{"name": "excel.csv", "mimeType": "text/csv", "buffer": data}])
         page.wait_for_selector("#review:not(.hidden)")

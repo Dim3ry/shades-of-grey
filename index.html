@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=218"></script>
-  <script src="early.js?v=218"></script>
+  <script src="mentor-looks.js?v=225"></script>
+  <script src="early.js?v=225"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -3283,6 +3283,11 @@
     .tour-pic .mentor-scroll { overflow: visible; }
     .tour-pic .mentor-input { display: flex; align-items: center; color: var(--muted); }
     .tour-pic .mentor-close, .tour-pic .mentor-back { pointer-events: none; }
+    /* TR4: the drawn copy of the + Add sheet (Models, steps 3 and 4): the real sheet's own classes, but sitting in the tour layer as a plain box,
+       with no slide-in, no shadow and rounded all round. Nothing in it is a button. */
+    .tour-pic-add .as-sheet { max-width: none; animation: none; box-shadow: none; border-bottom: var(--border-width) var(--border-style) var(--border);
+      border-radius: var(--radius-card); padding-bottom: 16px; overflow: visible; }
+    .tour-pic-add .as-row { cursor: default; }
     .tour-offer { position: fixed; inset: 0; z-index: 250; background: var(--scrim); }
     .tour-offer-card { left: 50%; top: var(--ring-cy, 50%); width: min(320px, calc(100vw - 32px)); transform: translate(-50%, -50%); }
     .tour-replay { width: 100%; min-height: 44px; margin-bottom: 12px; }
@@ -3502,6 +3507,15 @@
     .fs-chip[aria-pressed="true"]::before { width: 1em; margin-right: 0; opacity: 1; }
     .fs-foot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: var(--border-width) var(--border-style) var(--border); }
     .fs-foot button { min-height: 44px; }
+    /* AS1: the + Add sheet on Models (openAddSheet() in app.js): three ways in. Same look as the Filters sheet. Reduced motion is switched off by the page-wide rule. */
+    .as-backdrop { position: fixed; inset: 0; z-index: 150; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; overscroll-behavior: contain; animation: fs-fade var(--motion-fast) var(--motion-ease) both; }
+    .as-sheet { width: 100%; max-width: 480px; max-height: calc(100dvh - 24px - env(safe-area-inset-top)); overflow-y: auto; box-sizing: border-box; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 8px;
+      background: var(--card); color: var(--text); border: var(--border-width) var(--border-style) var(--border); border-bottom: 0; border-radius: var(--radius-card) var(--radius-card) 0 0;
+      box-shadow: 0 -8px 28px var(--shadow); animation: fs-rise var(--motion-med) var(--motion-ease) both; }
+    .as-title { margin: 0 0 4px; font-size: 1.125rem; }
+    .as-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; box-sizing: border-box; text-align: left; font: inherit; color: var(--text); background: var(--card); border: var(--border-width) var(--border-style) var(--border); border-radius: var(--radius-card); cursor: pointer; }
+    .as-row svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .as-cancel { min-height: 48px; }
     @keyframes fs-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes fs-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
     /* SF4: with the sheet open the message sits above the sheet's buttons (app.js sets --fs-toast-bottom) and above the sheet. */
@@ -3670,7 +3684,7 @@
       <!-- v26: a kept, unfinished unit (the Add unit boxes). Filled by fillDraftCard(). -->
       <div class="card notice-card draft-card hidden" id="draft-card-unit" role="note"></div>
       <div class="units-toolbar">
-        <button class="primary-button" id="toggle-add" aria-expanded="false" aria-controls="add-form">+ Add unit</button>
+        <button class="primary-button" id="toggle-add" aria-expanded="false" aria-controls="add-form">+ Add</button>
         <!-- v21.1: tick several units and move them to a stage in one go. -->
         <button class="plain-button" id="toggle-select" aria-pressed="false">Select</button>
         <button class="plain-button" id="toggle-filters" aria-haspopup="dialog">Filters</button>
@@ -3697,11 +3711,6 @@
           <select id="stage-input" class="stage-pick"></select>
         </label>
         <button class="primary-button" type="submit">Add</button>
-        <!-- v19: bringing in a whole army is offered right here, not only in Settings. -->
-        <div class="button-grid" id="add-import-buttons">
-          <button type="button" class="plain-button" id="add-wh">Paste army list</button>
-          <button type="button" class="plain-button" id="add-csv">Import CSV</button>
-        </div>
       </form>
 
       <!-- v19: the army-list paste and the import check, when started from the Units tab.
@@ -3943,9 +3952,9 @@
         <details>
           <summary>Getting started</summary>
           <ol>
-            <li><strong>Show me around</strong>, at the top of this page, points out the main parts of the app, a section at a time: Models, Painting, Mentor, Shopping, Settings, Updates and Nexus. Back goes one step back, Skip section moves on to the next section, and Skip all or the phone's Back button ends it.</li>
+            <li><strong>Show me around</strong>, at the top of this page, opens each screen and rings the part it's about, a section at a time: Models, Nexus, Painting, Mentor, Shopping, Settings and Updates. Back goes one step back, Skip section moves on to the next section, and Skip all or the phone's Back button ends it.</li>
             <li id="help-example-recipes">A new start comes with example units, recipes, schemes and paints. Each example says <strong>Example recipe</strong> or <strong>Example scheme</strong> above its name, and the example recipes sit inside the example schemes. <strong>Clear examples</strong>, on Models, removes them (one Undo brings them back); anything you've changed stays yours. <strong>Keep them</strong> makes them yours. To make a recipe real, open an example paint on Palette and choose <strong>More options → Swap for a real paint</strong>. <strong>Settings → Your data → Restore example recipes</strong> brings the examples back.</li>
-            <li>Add your units: one at a time with <strong>Models → + Add unit</strong>, or a whole army at once with <strong>Paste army list</strong> or <strong>Import CSV</strong>, which are on the same panel (see <strong>Importing</strong>). <strong>Category</strong> is optional: type any words you like, such as Characters, to group units your way.</li>
+            <li>Add your units: one at a time with <strong>Models → + Add → Add one unit</strong>, or a whole army at once with <strong>Paste army list</strong> or <strong>Import CSV</strong>, which are in the same + Add menu (see <strong>Importing</strong>). <strong>Category</strong> is optional: type any words you like, such as Characters, to group units your way.</li>
             <li>As you build and paint, press the right arrow on a unit to move it up a stage (or open <strong>Details</strong> and pick any stage from <strong>Jump to stage</strong>).</li>
             <li>Check the <strong>Nexus</strong> to see how far you've got.</li>
             <li>Save a backup now and then (see <strong>Your data and backups</strong>).</li>
@@ -3957,7 +3966,7 @@
         <details>
           <summary>Adding and updating units</summary>
           <ul>
-            <li><strong>+ Add unit</strong> on the Models tab. The number box is how many models are in the unit (up to 999; tracking each model separately works for up to 100). The game and faction you used last are filled in the next time you open the form.</li>
+            <li><strong>+ Add</strong> then <strong>Add one unit</strong> on the Models tab. The number box is how many models are in the unit (up to 999; tracking each model separately works for up to 100). The game and faction you used last are filled in the next time you open the form.</li>
             <li>Add the same unit twice (same name, game and faction) and they're numbered for you: Spearmen 1, Spearmen 2.</li>
             <li id="help-wish-list">The <strong>Wishlist</strong> switch at the top of Models keeps models you want but do not own yet. <strong>Got it</strong> moves one into Models, at your first stage. Undo puts it back. Paints you mark Wishlist go on your shopping list; models you want stay here until you press Got it. The <strong>Wishlist models</strong> tab on the Shopping screen shows the same models, with the same Got it.</li>
             <li><strong>Starting stage</strong> in the Add form puts a new unit straight at the stage it's really at (it stays picked for the next unit you add).</li>
@@ -4119,11 +4128,11 @@
         <details>
           <summary>Importing (CSV and army lists)</summary>
           <ul>
-            <li>From your army list app: open a list, tap Export, copy it as text, then on the Models tab tap <strong>+ Add unit → Paste army list</strong> (it's also in Settings), paste it and press Read list. Unit names, model counts and the list's headings (as each unit's category) are kept: points, wargear and rules text are thrown away.</li>
+            <li>From your army list app: open a list, tap Export, copy it as text, then on the Models tab tap <strong>+ Add → Paste army list</strong> (it's also in Settings), paste it and press Read list. Unit names, model counts and the list's headings (as each unit's category) are kept: points, wargear and rules text are thrown away.</li>
             <li>New Recruit lists work too: paste them the same way.</li>
             <li>To see what a list needs without adding anything, choose <strong>Compare only</strong> after Read list. It shows what you're missing, what needs painting and what's ready, and saves nothing. Add missing to wish list is the one button that does save, and only to your wish list.</li>
             <li id="help-typed-list">A list typed by hand works too: one unit per line with its count, such as <strong>10x Goblins</strong>, <strong>Goblins x10</strong> or <strong>Goblins (10 models)</strong>. A unit with no count comes in as 1 model. Lists from other list builders work too, such as <strong>10x Spearmen [180pts]</strong>. Any line that can't be read is listed by its line number in the check.</li>
-            <li>From a spreadsheet: save it as CSV with the columns name, game, faction, stage, nickname, count, repaint, notes, category, date_added, date_stage, then use <strong>Import CSV</strong> (under + Add unit, or in Settings). <strong>CSV template</strong> in Settings gives you an example file. Cells can be split by commas or by semicolons (as Excel saves them in much of Europe).</li>
+            <li>From a spreadsheet: save it as CSV with the columns name, game, faction, stage, nickname, count, repaint, notes, category, date_added, date_stage, then use <strong>Import CSV</strong> (under + Add, or in Settings). <strong>CSV template</strong> in Settings gives you an example file. Cells can be split by commas or by semicolons (as Excel saves them in much of Europe).</li>
             <li id="help-csv-checks">The first line of the CSV must be the column titles, and one must be <strong>name</strong>. The other columns are found by their titles, so they can be in any order or left out. A file without a name column, a picture, an Excel file that isn't saved as CSV, or a file over 2 MB is refused with a message that stays until you press OK, and nothing changes.</li>
             <li id="help-csv-dates"><strong>date_added</strong> is the day a unit joined your collection and <strong>date_stage</strong> the day it reached its stage, read day first (02/11/2026) or as YYYY-MM-DD (2026-11-02). The progress graph then shows it on those days. A date in another style, before 1980 or in the future is left out but the unit still comes in. <strong>Export CSV</strong> writes both dates.</li>
             <li>Before anything changes, you choose <strong>Add to my collection</strong> or <strong>Replace my collection</strong>, and can untick any units you don't want.</li>
@@ -4473,7 +4482,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=218" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=225" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4486,18 +4495,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=218"></script>
-  <script src="schemes.js?v=218"></script>
-  <script src="detail-recipes.js?v=218"></script>
-  <script src="basing-tips.js?v=218"></script>
-  <script src="mentor-tips.js?v=218"></script>
-  <script src="guides-data.js?v=218"></script>
-  <script src="guides-groups.js?v=218"></script>
-  <script src="mentor-data.js?v=218"></script>
-  <script src="mentor-engine.js?v=218"></script>
-  <script src="where-to-buy.js?v=218"></script>
-  <script src="photo-editor.js?v=218"></script>
-  <script src="changelog.js?v=218"></script>
-  <script src="app.js?v=218"></script>
+  <script src="colour.js?v=225"></script>
+  <script src="schemes.js?v=225"></script>
+  <script src="detail-recipes.js?v=225"></script>
+  <script src="basing-tips.js?v=225"></script>
+  <script src="mentor-tips.js?v=225"></script>
+  <script src="guides-data.js?v=225"></script>
+  <script src="guides-groups.js?v=225"></script>
+  <script src="mentor-data.js?v=225"></script>
+  <script src="mentor-engine.js?v=225"></script>
+  <script src="where-to-buy.js?v=225"></script>
+  <script src="photo-editor.js?v=225"></script>
+  <script src="changelog.js?v=225"></script>
+  <script src="app.js?v=225"></script>
 </body>
 </html>

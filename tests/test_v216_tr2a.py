@@ -11,6 +11,15 @@
 # the LAST step of the section before (LAST, with its count and ring); the old section 3 no longer adds test steps to Models (it has four of its own);
 # a step that scrolls its area into view (Settings, Updates) is not expected to be at scroll 0; and the layout check (section 4) walks each
 # section's first step at every size (the same checks) instead of Next six times.
+# TR4 (v223) changed this file: Models has five steps (a stage-button step is new) and Painting four (Colour is new), so the counts are "1 of 5" and
+# "1 of 4", Models' first step rings + Add (was the switch and toolbar), Painting's first rings the Recipes list, and the last steps ring the
+# Wishlist side's + Add model button and the Guides content. Section 3 now walks to "2 of 5" (the stage button) and back into "5 of 5". Every
+# check is as it was.
+# TR3 (v219) changed this file: Nexus now comes straight after Models (Models, Nexus, Painting, Mentor, Shopping, Settings, Updates), so Updates is
+# the last section. SECTIONS, LAST and COUNT follow the new order; Nexus has no count, so the Back loop counts one step for it; the last section's
+# first step is now Updates 1 of 2 (Back, Next, Skip all), so the "last step has Back and Done" check presses Next first, and Skip all is pressed
+# on Updates 1 of 2 (it is hidden on the very last step); Skip section from Models 2 of 4 now lands on Nexus; the Shopping-to-Mentor Back check
+# is at section 4, not 3.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -22,14 +31,14 @@ def check(name, ok, extra=""):
     if not ok: failed.append(name)
 
 # section title, the screen it opens, the element its ring is round: the FIRST step of each section
-SECTIONS = [("Models", "units", "#models-seg"), ("Painting", "recipes", "#recipe-seg"), ("Mentor", "dashboard", "#mentor-button"),
-            ("Shopping", "shopping", "#basket-button"), ("Settings", "settings", "#theme-card"), ("Updates", "updates", "#changelog"),
-            ("Nexus", "dashboard", "#headline-card")]
-# the LAST step of each section but Nexus: its count, screen and the element its ring is round (and whether it scrolls its area into view)
-LAST = [("4 of 4", "units", '#models-seg button[data-mview="wishes"]', False), ("3 of 3", "recipes", '#recipe-seg button[data-view="guides"]', False),
-        ("2 of 2", "dashboard", ".tour-pic", False), ("2 of 2", "shopping", "#shop-seg", False), ("4 of 4", "settings", "#more-seg", False),
-        ("2 of 2", "updates", "#feedback-link", True)]
-COUNT = ["1 of 4", "1 of 3", "1 of 2", "1 of 2", "1 of 4", "1 of 2", ""]   # the count on each section's first step
+SECTIONS = [("Models", "units", "#toggle-add"), ("Nexus", "dashboard", "#headline-card"), ("Painting", "recipes", "#recipe-home"),
+            ("Mentor", "dashboard", "#mentor-button"), ("Shopping", "shopping", "#basket-button"), ("Settings", "settings", "#theme-card"),
+            ("Updates", "updates", "#changelog")]
+# the LAST step of each section but Updates: its count, screen and the element its ring is round (and whether it scrolls its area into view)
+LAST = [("5 of 5", "units", "#wish-add", False), ("", "dashboard", "#headline-card", False),
+        ("4 of 4", "recipes", "#guides-view", False), ("2 of 2", "dashboard", ".tour-pic", False),
+        ("2 of 2", "shopping", "#shop-seg", False), ("4 of 4", "settings", "#more-seg", False)]
+COUNT = ["1 of 5", "", "1 of 4", "1 of 2", "1 of 2", "1 of 4", "1 of 2"]   # the count on each section's first step
 
 # The open tour as a person sees it: title, count, the buttons showing, the screen, scroll, whether the ring is round the step's own
 # element (a point near the top middle of it is inside the ring), the card clear of the ring and inside the screen, targets 44 px or more.
@@ -93,9 +102,14 @@ with sync_playwright() as p:
         forward.append((s["title"], s["shown"], s["ringRound"]))
         if n == 0: check("the first step has no Back", s["buttons"] == ["Next", "Skip section", "Skip all"], s)
         if n < 6: page.click("#tour-skip-section")
-    check("sections in order Models, Painting, Mentor, Shopping, Settings, Updates, Nexus, each on its screen with its own ring",
+    check("sections in order Models, Nexus, Painting, Mentor, Shopping, Settings, Updates, each on its screen with its own ring",
           forward == [(t, v, True) for t, v, _ in SECTIONS], forward)
-    check("the last step has Back and Done (no Skip section or Skip all)", s["buttons"] == ["Back", "Done"], s)
+    check("the last section's first step has Back, Next and Skip all (no Skip section)", s["buttons"] == ["Back", "Next", "Skip all"], s)
+    page.click("#tour-next")
+    s = at(page, 6, "2 of 2", "#feedback-link")
+    check("the very last step has Back and Done (no Skip section or Skip all)", s["buttons"] == ["Back", "Done"], s)
+    page.click("#tour-back")
+    at(page, 6)
     back = []
     for n in range(6, 0, -1):   # at the first step of section n: Back lands on the last step of the section before, then Back to its first
         page.evaluate("() => window.scrollTo(0, 400)")   # a scroll left over from the step before must not stay
@@ -103,9 +117,9 @@ with sync_playwright() as p:
         count, shown, sel, scrolls = LAST[n - 1]
         s = at(page, n - 1, count, sel)
         back.append((s["title"], s["shown"], s["ringRound"], s["scrollY"] == 0 or scrolls, not s["overlap"], s["focusIn"]))
-        if n == 3: check("Back across a section boundary (Shopping to Mentor) closes Shopping, opens Nexus and shows Mentor's picture, ringed",
+        if n == 4: check("Back across a section boundary (Shopping to Mentor) closes Shopping, opens Nexus and shows Mentor's picture, ringed",
                          s["shown"] == "dashboard" and s["ringRound"] and s["title"] == "Mentor", s)
-        for _ in range(int(count.split()[2]) - 1):
+        for _ in range((int(count.split()[2]) if count else 1) - 1):
             page.keyboard.press("Enter")
         s = at(page, n - 1)
     check("Back from the first step of each section lands on the last step of the one before: its screen and ring, card clear, focus in the card",
@@ -114,6 +128,7 @@ with sync_playwright() as p:
           "Back" not in s["buttons"] and page.evaluate("() => document.activeElement.id") == "tour-next", s)
     for n in range(6): page.click("#tour-skip-section")
     at(page, 6)
+    page.click("#tour-next"); at(page, 6, "2 of 2", "#feedback-link")
     page.click("#tour-next")   # Done
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     s = page.evaluate(STATE, None)
@@ -137,8 +152,7 @@ with sync_playwright() as p:
     check("Skip section goes from each section to the first step of the next, with its screen and ring",
           skipped == [(t, v, True, True) for t, v, _ in SECTIONS[1:]], skipped)
     check("Skip section is hidden in the last section", "Skip section" not in s["buttons"], s)
-    page.click("#tour-back"); at(page, 5, "2 of 2", "#feedback-link")   # from Nexus, Back lands on the last step of Updates
-    page.click("#tour-skip")   # Skip all, on that step
+    page.click("#tour-skip")   # Skip all, on Updates 1 of 2 (the very last step has none)
     page.wait_for_function("() => document.getElementById('tour').classList.contains('hidden')")
     s = page.evaluate(STATE, None)
     gone = page.evaluate("() => views.updates.getBoundingClientRect().height === 0")
@@ -154,24 +168,24 @@ with sync_playwright() as p:
     check("the phone's Back button changed nothing saved", page.evaluate(SAVED) == before)
     page.close()
 
-    print("\n--- 3. A section with more than one step: 'Models 2 of 4', Skip section from its middle, and Back into it from the next section ---")
+    print("\n--- 3. A section with more than one step: 'Models 2 of 5', Skip section from its middle, and Back into it from the next section ---")
     page = new_page(b, 390, 844, "light")
     page.goto(URL)
     page.wait_for_function(RING_DONE)
     page.click("#tour-offer >> text=Skip")
     replay(page, True)
     s = at(page, 0)
-    check("the first step shows 'Models' with '1 of 4' beside it, and no Back", s["title"] == "Models" and s["count"] == "1 of 4" and "Back" not in s["buttons"], s)
+    check("the first step shows 'Models' with '1 of 5' beside it, and no Back", s["title"] == "Models" and s["count"] == "1 of 5" and "Back" not in s["buttons"], s)
     page.click("#tour-next")
-    s = at(page, 0, "2 of 4", "#toggle-add")
-    check("Next goes to 'Models 2 of 4', with Back, Next, Skip section and Skip all", s["buttons"] == ["Back", "Next", "Skip section", "Skip all"] and s["ringRound"], s)
+    s = at(page, 0, "2 of 5", "li.unit .up-button")
+    check("Next goes to 'Models 2 of 5' (the first unit card's stage button), with Back, Next, Skip section and Skip all", s["buttons"] == ["Back", "Next", "Skip section", "Skip all"] and s["ringRound"], s)
     page.click("#tour-skip-section")
     s = at(page, 1)
-    check("Skip section from the middle of a section goes to the next section, with its own count",
-          s["title"] == "Painting" and s["count"] == "1 of 3" and s["shown"] == "recipes", s)
+    check("Skip section from the middle of a section goes to the next section, Nexus, which has no count",
+          s["title"] == "Nexus" and s["count"] == "" and s["shown"] == "dashboard", s)
     page.click("#tour-back")
-    s = at(page, 0, "4 of 4", '#models-seg button[data-mview="wishes"]')
-    check("Back from the next section lands on the last step of this one, 'Models 4 of 4', on Models",
+    s = at(page, 0, "5 of 5", "#wish-add")
+    check("Back from the next section lands on the last step of this one, 'Models 5 of 5', on Models",
           s["shown"] == "units" and s["ringRound"], s)
     page.close()
 

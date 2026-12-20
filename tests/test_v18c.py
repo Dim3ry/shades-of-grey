@@ -17,7 +17,7 @@ python3 tests/test_v18c.py
 The port comes from the SOG_PORT environment variable, or 8765 if it isn't set."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
-from launch_helpers import quiet
+from launch_helpers import quiet, leave_launch
 
 PORT = os.environ.get("SOG_PORT", "8765")
 BASE = f"http://localhost:{PORT}"
@@ -38,6 +38,11 @@ def start(page, book=None):
                      if (book) localStorage.setItem('shades-of-grey-recipes', JSON.stringify(book)); }""", book)
     page.goto(f"{BASE}/index.html")
     quiet(page)
+    # FL2: the app opens on the start circle, and the first thing a test does (startNewRecipe) used to leave it, which starts the circle's
+    # travel into the menu bar (about a second, drawn frame by frame, so quiet() cannot see it). When that travel ended the real bar and the
+    # Ask Mentor button appeared at the bottom of the screen, on top of the Save recipe button a test was pressing: the press went down on
+    # Save and came up on the button (seen with the machine busy: 13 of 24 runs). So leave the circle first, like the other tests do.
+    leave_launch(page)
 
 def saved_book(page):
     return json.loads(page.evaluate(f"localStorage.getItem('{RECIPES_KEY}') || '{{}}'"))

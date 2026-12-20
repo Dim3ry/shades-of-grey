@@ -8,7 +8,13 @@
 # and the offer says "About two minutes." (was "About a minute."). The rest of the checks are as TR1 wrote them.
 # TR2b (v217) changed this file again: the tour is now 18 steps in seven sections (Models 4, Painting 3, Mentor 2, Shopping 2, Settings 4,
 # Updates 2, Nexus 1). Section 1 walks all 18 steps and checks each one's heading and count (STOPS below); the exact words of every step
-# are now checked once, in tests/test_v217_tr2b.py, so this file no longer lists them. Section 3 (320 x 568 replay) walks the first five steps.
+# are now checked once, in tests/test_v217_tr2b.py, so this file no longer lists them.
+# TR4 (v223) changed this file: Models is five steps (a stage-button step is new) and Painting four (Colour is new), so STOPS is 20 steps and the Ask
+# Mentor and Shopping step numbers move on by two. The replay with no units (section 3) has no stage step, so its first five steps end on Nexus;
+# its checks (ring shown, card clear, no sideways scroll) are as they were.
+# TR3 (v219) changed this file: Nexus now comes straight after Models, so STOPS is Models 4, Nexus 1, Painting 3, Mentor 2, Shopping 2, Settings 4,
+# Updates 2; Updates is the last section (no Skip section there, and Done only on its second step), and the step numbers for the Ask Mentor
+# and Shopping checks move on by one. Section 3 (320 x 568 replay) walks the first five steps.
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -19,10 +25,11 @@ def check(name, ok, extra=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok or extra == "" else "  -> " + str(extra)))
     if not ok: failed.append(name)
 
-# (section title, count beside it) for each of the 18 steps, in order. The words are checked in tests/test_v217_tr2b.py.
-STOPS = [("Models", "1 of 4"), ("Models", "2 of 4"), ("Models", "3 of 4"), ("Models", "4 of 4"), ("Painting", "1 of 3"), ("Painting", "2 of 3"),
-         ("Painting", "3 of 3"), ("Mentor", "1 of 2"), ("Mentor", "2 of 2"), ("Shopping", "1 of 2"), ("Shopping", "2 of 2"), ("Settings", "1 of 4"),
-         ("Settings", "2 of 4"), ("Settings", "3 of 4"), ("Settings", "4 of 4"), ("Updates", "1 of 2"), ("Updates", "2 of 2"), ("Nexus", "")]
+# (section title, count beside it) for each of the 20 steps, in order. The words are checked in tests/test_v217_tr2b.py.
+STOPS = [("Models", "1 of 5"), ("Models", "2 of 5"), ("Models", "3 of 5"), ("Models", "4 of 5"), ("Models", "5 of 5"), ("Nexus", ""), ("Painting", "1 of 4"),
+         ("Painting", "2 of 4"), ("Painting", "3 of 4"), ("Painting", "4 of 4"), ("Mentor", "1 of 2"), ("Mentor", "2 of 2"), ("Shopping", "1 of 2"),
+         ("Shopping", "2 of 2"), ("Settings", "1 of 4"), ("Settings", "2 of 4"), ("Settings", "3 of 4"), ("Settings", "4 of 4"), ("Updates", "1 of 2"),
+         ("Updates", "2 of 2")]
 LAST = len(STOPS) - 1
 
 # One look at the open tour: words, buttons, where the ring and card are, what a tap on the ringed area would hit, the section showing.
@@ -54,7 +61,7 @@ def tour_state(page):
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    print("\n--- 1. A brand-new start offers the tour once; the 18 steps in order ---")
+    print("\n--- 1. A brand-new start offers the tour once; the 20 steps in order ---")
     page = new_page(b)
     page.goto(URL)
     page.wait_for_function(RING_DONE)
@@ -74,15 +81,15 @@ with sync_playwright() as p:
         s = tour_state(page)
         seen.append((s["title"], s["count"]))
         last_of_section = i == LAST or STOPS[i + 1][0] != title
-        last_section = title == "Nexus"
+        last_section = title == "Updates"
         ok_buttons = s["buttons"] == (["Back", "Done"] if i == LAST else (["Back"] if i else []) + ["Next"] + ([] if last_section else ["Skip section"]) + ["Skip all"])
         check(f"step {i + 1} ({title} {count}): ring on screen, card clear of it, buttons right, nothing underneath tappable, focus in the card",
               s["ringOn"] and not s["overlap"] and ok_buttons and s["hitTour"] and s["focusIn"] and not s["sideways"] and s["small"] == 0, s)
-        if i == 7: check("the Ask Mentor step stays on Nexus and does not open Mentor", s["shown"] == "dashboard" and not page.evaluate("() => !!mentorState"), s)
-        if i == 9: check("the Shopping step opens Shopping", s["shown"] == "shopping", s)
+        if i == 10: check("the Ask Mentor step stays on Nexus and does not open Mentor", s["shown"] == "dashboard" and not page.evaluate("() => !!mentorState"), s)
+        if i == 12: check("the Shopping step opens Shopping", s["shown"] == "shopping", s)
         if i < LAST:
             page.keyboard.press("Enter")   # Next has the focus
-    check("the 18 steps come in order, each with its section's heading and count", seen == STOPS, seen)
+    check("the 20 steps come in order, each with its section's heading and count", seen == STOPS, seen)
     page.keyboard.press("Tab"); page.keyboard.press("Tab")
     check("Tab goes round the card's Back and Done buttons and back to Done", page.evaluate("() => document.activeElement.id === 'tour-next'"))
     page.click("#tour-next")

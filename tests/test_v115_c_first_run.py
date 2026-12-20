@@ -9,6 +9,7 @@
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -109,7 +110,7 @@ def main():
         t.load(page, units=[unit(1)], settings={"lastGame": "Sci-fi", "lastFaction": "Orks"})
         tap_tab(page, "units")
         wait_settled(page)
-        page.click("#toggle-add")
+        toggle_add(page)
         check("the boxes are filled with the last values", page.input_value("#hobby-input") == "Sci-fi" and page.input_value("#faction-input") == "Orks")
         for box, clear, name in (("#hobby-input", "#clear-game", "Clear game"), ("#faction-input", "#clear-faction", "Clear faction")):
             r = page.evaluate("(s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.width, r.height, document.querySelector(s).getAttribute('aria-label')]; }", clear)

@@ -12,6 +12,7 @@ New behaviour only:
 Item 7 of the chunk (Dashboard bars) is not built: the Dashboard has doughnuts and a line graph, no bars."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -112,7 +113,7 @@ def main():
 
         print("\n--- 6. New unit ---")
         page.evaluate("() => { clearFilters(); render(); }")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.fill("#name-input", "Newcomers")
         page.click("#add-form button[type=submit]")
         page.wait_for_timeout(60)

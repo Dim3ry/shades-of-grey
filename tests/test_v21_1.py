@@ -20,6 +20,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import quiet, open_settings, tap_tab
 from launch_helpers import leave_launch
 from dialog_watch import DialogAnswers
@@ -312,10 +313,10 @@ def main():
         tab(page, "units")
         check("leaving the tab ends select mode", not selecting(page))
         page.click("#toggle-select")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.wait_for_timeout(80)
         check("+ Add unit ends select mode", not selecting(page) and page.is_visible("#add-form"))
-        page.click("#toggle-add")
+        toggle_add(page)
         page.click("#toggle-select")
         page.wait_for_timeout(50)
         check("Select closes the Add form", not page.is_visible("#add-form"))

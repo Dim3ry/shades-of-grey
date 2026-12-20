@@ -9,6 +9,7 @@ That counts an enlarged ::after hit area (the Shopping pill, the version button)
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_v31 as t
@@ -70,8 +71,7 @@ def run_look(page, tag):
     page.evaluate("() => { const d = document.activeElement; if (d && d.blur) d.blur(); }")
     page.click('nav button[data-tab="units"]')
     page.wait_for_timeout(300)
-    page.click("#toggle-add")
-    page.click("#add-wh")
+    paste_army_list(page)
     page.fill("#wh-text", ARMY)
     page.click("#wh-read")
     page.wait_for_selector("#review:not(.hidden)")

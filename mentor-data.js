@@ -564,7 +564,7 @@ const MENTOR_DATA = {
     ["ventilation","ventilated","ventilate","ventilating","fresh air","air flow","airflow","air circulation","open window","open a window","window open","windows open","no window","no windows","without a window","window shut","windows shut","window closed","windows closed","stuffy","extractor fan","no air","no fresh air"],
     ["inhale","breathe in","breathing in","breathed in","breathe","inhaling","inhaled","lungs","lung"],
     ["respirator","face mask","dust mask","particle mask","breathing mask","respirators"],
-    ["patchy","streaky"],
+    ["patchy","streaky","streaking"],
     ["brush strokes","brush marks","brush streaks","brushstrokes","brush lines"],
     ["pick","which model should","which model to","which mini should","which mini to","which miniature should","which miniature to","which figure should","which figure to","what model should","what model to","what mini should","what mini to","what miniature should","what miniature to","what figure should","what figure to","choose a model","choose a mini","choose a miniature","choose a figure","choose my model","choose my mini","choose my miniature","choose my figure","choose model","choose mini","choose miniature","choose figure","choosing a model","choosing a mini","choosing a miniature","choosing a figure","choosing my model","choosing my mini","choosing my miniature","choosing my figure","choosing model","choosing mini","choosing miniature","choosing figure"],
     ["spilled apparel","spilled on clothes","spilled on clothing","spilled on jeans","spilled on trousers","spilt on clothes","spilt on clothing","spilt on jeans","spilt on trousers","spill on clothes","spill on clothing","spill on jeans","spill on trousers","spills on clothes","spills on clothing","spills on jeans","spills on trousers","splashed on clothes","splashed on clothing","splashed on jeans","splashed on trousers","dropped on clothes","dropped on clothing","dropped on jeans","dropped on trousers"],
@@ -609,6 +609,9 @@ const MENTOR_DATA = {
     ["glitter","glittery","sparkles","sparkly"],
     ["chain mail","chainmail","chain-mail","chainmaille","chain maille","hauberk","hauberks"],
     ["tentacle","tentacles","tendril","tendrils"],
+    ["glue together","pieces stick together","pieces wont stick together","pieces will not stick together","pieces dont stick together","pieces do not stick together","pieces not sticking together","pieces arent sticking together","pieces wont stay together","pieces keep coming apart","parts stick together","parts wont stick together","parts will not stick together","parts dont stick together","parts do not stick together","parts not sticking together","parts arent sticking together","parts wont stay together","parts keep coming apart","bits stick together","bits wont stick together","bits will not stick together","bits dont stick together","bits do not stick together","bits not sticking together","bits arent sticking together","bits wont stay together","bits keep coming apart"],
+    ["resume","get back into","getting back into","got back into","gets back into","back into painting","get back to painting","getting back to painting","come back to painting","coming back to painting","return to painting","returning to painting","go back to painting","going back to painting"],
+    ["suitable paint","right paint","right paints","correct paint","correct paints","proper paint","proper paints"],
   ],
   phrases: {
     "accent-colour": ["my model looks boring","spot colour","accent color","what colour should i add","model looks unfinished","add a pop of colour","everything is brown and grey","how do i make a plain model more interesting","contrasting colour for details","complementary colour accent"],

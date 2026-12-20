@@ -26,6 +26,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import quiet, tap_tab
 from launch_helpers import app_ready
 
@@ -132,7 +133,7 @@ def shown(page, kind):
 
 def type_unit(page, name="Half typed unit", count="7", game="40K", faction="Tyranids", stage="3"):
     main_tab(page, "units")
-    page.click("#toggle-add")
+    toggle_add(page)
     page.fill("#name-input", name)
     page.fill("#count-input", count)
     page.fill("#hobby-input", game)
@@ -291,7 +292,7 @@ def main():
         print("\n--- 3. What is not kept ---")
         fresh(page)
         main_tab(page, "units")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.fill("#hobby-input", "40K")
         page.fill("#faction-input", "Tyranids")
         page.fill("#count-input", "12")
@@ -427,7 +428,7 @@ def main():
         reload(page)
         reload(page)
         check("and after two more reloads", not shown(page, "unit") and store_text(page) is None)
-        page.click("#toggle-add")
+        toggle_add(page)
         quiet(page)
         check("opening the Add form now gives an empty form, with no question", not ask_open(page) and page.input_value("#name-input") == "")
 
@@ -500,7 +501,7 @@ def main():
         reload(page)
         old = store_text(page)
         # A2: the card at the top of Models already offers it, so Add unit no longer opens a second box: it takes you to the card.
-        page.click("#toggle-add")
+        toggle_add(page)
         quiet(page)
         check("opening the Add form while a unit is kept shows no second box, and the form stays shut",
               not ask_open(page) and not page.is_visible("#add-form") and shown(page, "unit"))
@@ -628,7 +629,7 @@ def main():
         page.click("#draft-card-unit .draft-keep")
         quiet(page)
         check("a stage that no longer exists falls back to the stage already picked", page.evaluate("stageInput.value") in [str(i) for i in range(10)])
-        page.click("#toggle-add")
+        toggle_add(page)
         quiet(page)
         recipe_bad = json.loads(json.dumps(GOOD_RECIPE))
         recipe_bad.update({"id": 999, "linkUnit": 999, "name": "Bad bits"})

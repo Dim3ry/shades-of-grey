@@ -15,6 +15,7 @@ Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run 
 import os, re, sys
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -63,7 +64,7 @@ def go(page, name):
 def add_unit(page, name, count, stage):
     go(page, "units")
     if page.get_attribute("#toggle-add", "aria-expanded") != "true":   # the form stays open after an Add
-        page.click("#toggle-add")
+        toggle_add(page)
     page.fill("#name-input", name)
     page.fill("#count-input", str(count))
     page.fill("#hobby-input", "Test game")

@@ -18,6 +18,7 @@ Checks:
 Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run this file on its own."""
 import json, os, re, struct, sys, zlib
 from playwright.sync_api import sync_playwright
+from common import toggle_add, paste_army_list, import_csv_button
 from launch_helpers import app_ready, quiet, open_settings, tap_tab
 from launch_helpers import leave_launch
 from dialog_watch import DialogAnswers
@@ -263,7 +264,7 @@ def main():
         seed(page, units=many)
         tab(page, "units")
         page.evaluate("() => window.scrollTo(0, 0)")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.wait_for_timeout(200)
         page.fill("#name-input", "Zzz Hellblasters")   # sorts/lands at the end of the list
         new_id = 31
@@ -288,7 +289,7 @@ def main():
         page.set_viewport_size({"width": 390, "height": 1400})
         seed(page)
         tab(page, "units")
-        page.click("#toggle-add")
+        toggle_add(page)
         page.wait_for_timeout(200)
         y0 = page.evaluate("() => window.scrollY")
         page.fill("#name-input", "Bladeguard")
@@ -306,7 +307,7 @@ def main():
         cp.on("console", lambda m: csp.append(m.text) if "Content Security Policy" in m.text else None)
         seed(cp, units=many)
         tab(cp, "units")
-        cp.click("#toggle-add")
+        toggle_add(cp)
         cp.fill("#name-input", "Zzz Hellblasters")
         cp.press("#name-input", "Enter")
         cp.wait_for_timeout(150)
@@ -332,7 +333,7 @@ def main():
                 page.set_viewport_size({"width": width, "height": 800})
                 seed(page, settings=full_settings(appearance=appearance))
                 tab(page, "units")
-                page.click("#toggle-add")
+                toggle_add(page)
                 page.fill("#name-input", "Bladeguard Veterans")
                 page.press("#name-input", "Enter")
                 page.wait_for_timeout(700)
@@ -341,7 +342,7 @@ def main():
                       page.evaluate("() => document.querySelector('#view-units li.unit[data-id=\"4\"]').classList.contains('just-added')"))
                 check(f"{appearance} {width}px: nothing scrolls sideways", no_sideways(page))
                 shot(page, f"v21-5-new-unit-{appearance}-{width}.png")
-                page.click("#toggle-add")   # close the form
+                toggle_add(page)   # close the form
                 page.wait_for_timeout(150)
                 open_unit(page, 2)
                 delete_button(page, 2).click()
