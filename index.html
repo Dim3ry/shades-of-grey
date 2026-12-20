@@ -1345,6 +1345,13 @@
     .release h3 { margin: 0; font-size: 0.9375rem; color: var(--accent); }
     .release .date { color: var(--muted); font-size: 0.8125rem; margin-left: 8px; font-weight: 400; }
     .release ul { margin: 8px 0 0; padding-left: 20px; color: var(--text); font-size: 0.875rem; line-height: 1.5; }
+    /* UD1: Highlights heading, and the closed Smaller fixes fold-out grouped by date. */
+    #changelog .updates-heading { margin: 0 0 12px; font-size: 1rem; }
+    .small-fixes { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 4px; }
+    .small-fixes > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 0.9375rem; }
+    .small-day h4 { margin: 12px 0 4px; font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+    .small-entry { margin-bottom: 8px; font-size: 0.875rem; color: var(--text); }
+    .small-entry ul { margin: 2px 0 0; padding-left: 20px; line-height: 1.5; overflow-wrap: anywhere; }
 
     /* ----- Recipes tab ----- */
     ul.recipe-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
@@ -4171,7 +4178,7 @@
         <details>
           <summary>Updates and feedback</summary>
           <ul>
-            <li>The version number is at the top of every screen. Tap it to open <strong>Updates</strong>, which lists what changed in the latest five versions.</li>
+            <li>The version number is at the top of every screen. Tap it to open <strong>Updates</strong>, which shows the big changes first, with smaller fixes below.</li>
             <li>Found a bug or have an idea? Use <strong>Give feedback</strong> under <strong>Settings → Updates</strong>.</li>
             <li id="help-feedback-prompt">About a week after you start using the app, a small card on the Nexus asks if you'd like to send feedback. <strong>Give feedback</strong> opens the same form and the card goes away for good. <strong>Not now</strong> hides it for 30 days. <strong>Don't ask again</strong> hides it for good. If you don't answer, it hides itself the next day and waits 30 days, so it never shows two days running. The app only remembers the date you started and your choice, on this device. Nothing is sent anywhere.</li>
           </ul>
