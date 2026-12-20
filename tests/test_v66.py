@@ -50,6 +50,7 @@ def popup_open(page):
     return page.evaluate("() => !!document.querySelector('.similar-backdrop')")
 
 def open_for(page, index=0):
+    page.wait_for_function("() => typeof openSimilarPaints === 'function' && Array.isArray(book.paints)")   # FL4: act only once the app has really started
     page.evaluate(f"() => openSimilarPaints(book.paints[{index}], null)")
     quiet(page)
 

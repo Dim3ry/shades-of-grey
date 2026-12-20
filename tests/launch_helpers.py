@@ -143,6 +143,24 @@ def press_examples(page, which="clear"):
         page.wait_for_timeout(80)
 
 
+# FL4: the app keeps ONE spare step in the browser's history while something can be closed (a dialog, the Mentor window, the Similar paints
+# pop-up). Closing the thing (Escape, a Close button) removes the step with history.back() from a timer that runs just AFTER the key or tap,
+# and the browser finishes that Back a moment after that. A page.goto sent in between is cancelled by the Back ("net::ERR_ABORTED", about 1
+# run in 8 with three or four test files running at once). So before leaving a page that has been used, let that timer run (it is queued
+# ahead of ours) and wait until the history entry we are on is no longer the app's spare step. On a page with no spare step (or a page with no
+# app at all) this returns at once.
+_HISTORY_SETTLED = """() => new Promise(r => setTimeout(r, 0)).then(() => !(history.state && history.state.minifolio === 'back'))"""
+
+def history_settled(page, timeout=15000):
+    page.wait_for_function(_HISTORY_SETTLED, timeout=timeout)
+
+
+def goto_settled(page, url):
+    """page.goto(url) after the page we are leaving has finished taking its spare Back step away (see history_settled)."""
+    history_settled(page)
+    page.goto(url)
+
+
 def park_before_seeding(page):
     """IV2: a test that writes its own saved data into storage first opens the app, and a brand new app saves its starter book a moment after opening
     (more than once: the first draw, then a later redraw). A save that lands after the test's seed would overwrite it. So: wait for the app's first

@@ -22,7 +22,7 @@ Run all tests with `python3 tests/run_all.py`, or serve the repo folder and run 
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
 from launch_helpers import press_examples   # AB9: Clear and Keep are on the Models strip only
-from launch_helpers import app_ready, quiet, park_before_seeding, tap_tab
+from launch_helpers import app_ready, quiet, park_before_seeding, tap_tab, goto_settled
 from launch_helpers import leave_launch
 
 PORT = os.environ.get("SOG_PORT", "8765")
@@ -59,7 +59,7 @@ BOOK_KEYS = ["paints", "parts", "recipes", "schemes", "shorthand", "techniques",
 
 def fresh(page, settings=None):
     """A brand-new start: nothing saved at all (apart from the look, if asked)."""
-    page.goto(URL)
+    goto_settled(page, URL)   # FL4: see launch_helpers
     park_before_seeding(page)   # FL3: the first load saves its own default settings a moment later; that save must not land after the seed
     page.evaluate("""async (s) => { localStorage.clear();
         if (s) localStorage.setItem('shades-of-grey-settings', JSON.stringify(s));
@@ -71,7 +71,7 @@ def fresh(page, settings=None):
 
 def existing(page, units, book=None, settings=None):
     """Someone who has used the app before: units saved (and maybe recipes and settings)."""
-    page.goto(URL)
+    goto_settled(page, URL)   # FL4: see launch_helpers
     park_before_seeding(page)   # IV2: see launch_helpers
     page.evaluate("""async ([u, b, s]) => { localStorage.clear();
         localStorage.setItem('mini-tracker-models', JSON.stringify(u));
