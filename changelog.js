@@ -6,8 +6,12 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
-      { version: "v224", date: "20 Dec 2026", changes: [
+      { version: "v225", date: "20 Dec 2026", changes: [
         "The tour's Compare step now says what it is for: checking a new list against what you own.",
+        "Fixes and tidying."
+      ] },
+      { version: "v224", date: "20 Dec 2026", changes: [
+        "Your Wishlist now stops at 2,000 wishes and tells you when it's full, instead of quietly dropping the last one later. \"Add missing to wish list\" shows how many it will add and only adds each unit once.",
         "Fixes and tidying."
       ] },
       { version: "v223", date: "19 Dec 2026", changes: [
