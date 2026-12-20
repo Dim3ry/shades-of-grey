@@ -25244,12 +25244,12 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=224".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=225".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN entries (v45), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;
-    const APP_VERSION = "v224";
+    const APP_VERSION = "v225";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25888,7 +25888,7 @@
         // The army list and CSV rows are on the + Add sheet, which sits outside the tour's inert layer: so these two draw a small copy of it
         // (nothing tappable, no real sheet opened). Import rings all three rows; Compare rings only "Paste army list".
         { line: "Paste an army list or import a CSV file to add lots of units at once.", go: tourModels, target: () => [tourPic], pic: "add" },
-        { line: "Paste a list to see what is ready, what needs painting and what is missing.", go: tourModels,
+        { line: "Compare a new list with your collection and see what is missing.", go: tourModels,
           target: () => [tourPic.querySelector('[data-row="paste"]')], pic: "add" },
         { line: "Models you want go on your Wishlist.", go: () => { showTab("units"); setModelsView("wishes"); },
           target: () => [tourById("wish-add"), tourById("wish-list")] },

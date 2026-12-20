@@ -111,7 +111,7 @@ with sync_playwright() as p:
     next_(page)
     s = at(page, "Models", "4 of 5")
     check("step 4 (Compare) rings only the 'Paste army list' row of the picture, keeping its words",
-          page.inner_text("#tour-line") == "Paste a list to see what is ready, what needs painting and what is missing." and s["has"][".tour-pic [data-row=\"paste\"]"]
+          page.inner_text("#tour-line") == "Compare a new list with your collection and see what is missing." and s["has"][".tour-pic [data-row=\"paste\"]"]
           and not s["has"][".tour-pic [data-row=\"add\"]"] and not s["has"][".tour-pic [data-row=\"csv\"]"] and s["whole"]["paste"], s)
     next_(page)
     s = at(page, "Models", "5 of 5")
@@ -231,7 +231,7 @@ with sync_playwright() as p:
         if i < 3: next_(page)
     check("with no units the Models steps are Add, Import, Compare and Wishlist, counted '1 of 4' to '4 of 4', with no stage step",
           lines == ["Add your units here.", "Paste an army list or import a CSV file to add lots of units at once.",
-                    "Paste a list to see what is ready, what needs painting and what is missing.", "Models you want go on your Wishlist."], lines)
+                    "Compare a new list with your collection and see what is missing.", "Models you want go on your Wishlist."], lines)
     next_(page)
     at(page, "Nexus", "")
     page.click("#tour-back")
