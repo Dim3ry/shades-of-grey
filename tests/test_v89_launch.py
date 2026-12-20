@@ -3,7 +3,7 @@
 New behaviour only:
 1. A fresh load shows the launch page: four quarter segments (Dashboard, Models, Painting, Help) around the round Ask Mentor
    button, no section open, nothing lit, no sentences. The header keeps the title (a button), the basket (X2: the cog is gone).
-2. The circle: centred under the header, 124 px Mentor button, 340 px across at 390 px, each segment is its own tap area, a tap in a gap hits nothing.
+2. The circle: centred under the header, 100 px Mentor button (MD1: was 124), 340 px across at 390 px, each segment is its own tap area, a tap in a gap hits nothing.
 3. A segment opens its section lit; Ask Mentor opens Ask the Mentor; the title goes back to the launch page, and the section you were in is untouched.
 4. Switching away and back (visibilitychange, blur, focus) never changes the screen, typed text or scroll position; only a reload shows the circle.
 5. A link that names a section (#units) opens it. Back on the launch page has nothing to close.
@@ -80,13 +80,13 @@ def main():
         print("\n--- 2. The circle ---")
         cx, cy, o = circle(page)
         head = page.evaluate("() => document.querySelector('.app-bar').getBoundingClientRect().bottom")
-        check("the Mentor button is 124 px across", abs(o[2] - 124) < 1 and abs(o[3] - 124) < 1, o)
+        check("the Mentor button is 100 px across", abs(o[2] - 100) < 1 and abs(o[3] - 100) < 1, o)
         check("centred across the screen and in the space under the header (about 450 px down at 844 px tall)",
               abs(cx - 195) < 1 and abs(cy - (head + (844 - head) / 2)) < 2 and 440 <= cy <= 460, (cx, cy, head))
         r = lambda d: d  # readability
         check("the ring is 340 px across: a tap 165 px out hits a segment, 175 px out hits nothing",
               hit(page, cx - 118, cy - 118) == "units" and hit(page, cx - 128, cy - 128) == "" and hit(page, cx + 118, cy + 118) == "settings")   # v127 (MN1): Models is top left now
-        check("a tap on the round button (56 px from its centre) hits Ask Mentor, not a segment", hit(page, cx - 40, cy - 40) == "mentor-button")
+        check("a tap on the round button (42 px from its centre; the button is 100 px across, MD1) hits Ask Mentor, not a segment", hit(page, cx - 30, cy - 30) == "mentor-button")
         # v127 (MN1, James): the circle's order now matches the bar's: Models top left, Painting top right, Dashboard bottom left, Tools bottom right
         check("segments sit Models top left, Painting top right, Dashboard bottom left, Tools bottom right",
               hit(page, cx - 90, cy - 90) == "units" and hit(page, cx + 90, cy - 90) == "recipes" and hit(page, cx - 90, cy + 90) == "dashboard" and hit(page, cx + 90, cy + 90) == "settings")
@@ -173,7 +173,7 @@ def main():
             for mode in ["dark", "light"]:
                 start(page, w, h, settings={"appearance": mode})
                 cx, cy, o = circle(page)
-                scale = o[2] / 124
+                scale = o[2] / 100
                 head = page.evaluate("() => document.querySelector('.app-bar').getBoundingClientRect().bottom")
                 thick = min(box(page, seg(s))[2] for s in SEGMENTS) / 167.1 * 90   # the ring is 90 px thick (drawn), times the scale
                 inside = cy - 170 * scale >= head - 0.5 and cy + 170 * scale <= h and cx - 170 * scale >= -0.5 and cx + 170 * scale <= w + 0.5
@@ -183,19 +183,19 @@ def main():
         for w, h in [(640, 360), (390, 420)]:
             start(page, w, h)
             cx, cy, o = circle(page)
-            scale = o[2] / 124
+            scale = o[2] / 100
             head = page.evaluate("() => document.querySelector('.app-bar').getBoundingClientRect().bottom")
             thick = min(box(page, seg(s))[2] for s in SEGMENTS) / 167.1 * 90
             check(f"short screen {w} x {h}: the circle shrinks to fit the height, ring {thick:.0f} px thick",
                   cy - 170 * scale >= head - 0.5 and cy + 170 * scale <= h and thick >= 44 and no_sideways(page), (cy, scale, head, thick))
         start(page, 1280, 800)
         cx, cy, o = circle(page)
-        check("1280 px wide: full size and centred", abs(o[2] - 124) < 1 and abs(cx - 640) < 1)
+        check("1280 px wide: full size and centred", abs(o[2] - 100) < 1 and abs(cx - 640) < 1)
         start(page)
         page.click(seg("dashboard"))
         wait_settled(page)   # v93 (Mo3b): the circle now takes half a second to turn into the bar; measure once it has settled
-        check("after going in, the bar is back to the curved band along the bottom (Mentor button 100 px, near the bottom)",
-              abs(box(page, "#mentor-button")[2] - 100) < 1 and box(page, "#mentor-button")[1] > 844 - 200)
+        check("after going in, the bar is back to the curved band along the bottom (Mentor button 80 px, near the bottom)",
+              abs(box(page, "#mentor-button")[2] - 80) < 1 and box(page, "#mentor-button")[1] > 844 - 200)
         check("help says how the start page works", "start page" in page.evaluate("() => document.getElementById('help-tabs').textContent"))
 
         check("no page errors", not errors, errors)

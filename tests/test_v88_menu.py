@@ -103,7 +103,7 @@ def main():
         print("\n--- 4. Ask Mentor ---")
         page.click(seg("units"))
         m = box(page, "#mentor-button")
-        check("100 px across and round", abs(m[2] - 100) < 0.6 and abs(m[3] - 100) < 0.6 and page.evaluate("getComputedStyle(document.getElementById('mentor-button')).borderRadius") in ("50%", "50px"), m)
+        check("80 px across and round", abs(m[2] - 80) < 0.6 and abs(m[3] - 80) < 0.6 and page.evaluate("getComputedStyle(document.getElementById('mentor-button')).borderRadius") in ("50%", "50px"), m)
         check("its centre is 40 px above the bottom edge (26 px, plus the 14 px the whole bar was lifted in A1 so the Ask Mentor label shows in full)", abs((m[1] + m[3] / 2) - (844 - 40)) < 1, m)
         check("it has the name Ask Mentor", page.get_attribute("#mentor-button", "aria-label") == "Ask Mentor")
         page.click("#mentor-button")

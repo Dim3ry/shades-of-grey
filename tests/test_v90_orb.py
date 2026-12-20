@@ -3,7 +3,7 @@
 New behaviour only:
 1. The round Ask Mentor button holds one inline orb graphic (hidden from screen readers, four arcs, a lens), the same button in the bar
    and on the start page, with no image file and no new network request.
-2. Size: 50 px in the bar, 64 px on the start page; the button keeps its size, its name and its tap area.
+2. Size (MD1: quieter): 40 px in the bar, 52 px on the start page; the button keeps its size, its name and its tap area.
 3. Colours: every theme, dark and light, paints the arcs and the lens from the theme's own colours (no arc invisible, lens and core differ).
 4. The button still opens Ask the Mentor."""
 import os, sys
@@ -60,12 +60,12 @@ def main():
         check("nothing was fetched from another site for it", all(u.startswith(t.BASE) or u.startswith("data:") or u.startswith("blob:") for u in requests if "goatcounter" not in u), requests)
 
         print("\n--- 2. Size ---")
-        check("start page: button 124 px, orb 64 px", size(page, "#mentor-button") == [124, 124] and size(page, "#mentor-button svg") == [64, 64],
+        check("start page: button 100 px, orb 52 px", size(page, "#mentor-button") == [100, 100] and size(page, "#mentor-button svg") == [52, 52],
               (size(page, "#mentor-button"), size(page, "#mentor-button svg")))
         check("the orb has no resting scale on it", page.evaluate("() => getComputedStyle(document.querySelector('#mentor-button svg')).transform") == "none"
               and page.evaluate("() => getComputedStyle(document.querySelector('#mentor-button')).transform") == "none")
         start(page, launch=False)
-        check("in the bar: button 100 px (a tap area over 44 px), orb 50 px", size(page, "#mentor-button") == [100, 100] and size(page, "#mentor-button svg") == [50, 50],
+        check("in the bar: button 80 px (a tap area over 44 px), orb 40 px", size(page, "#mentor-button") == [80, 80] and size(page, "#mentor-button svg") == [40, 40],
               (size(page, "#mentor-button"), size(page, "#mentor-button svg")))
         label = page.evaluate("() => { const b = document.querySelector('#mentor-button').getBoundingClientRect(), s = document.querySelector('#mentor-button svg').getBoundingClientRect();"
                               " return [s.top >= b.top, s.bottom <= b.bottom - 14]; }")

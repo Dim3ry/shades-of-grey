@@ -54,6 +54,7 @@ try {
   const saved = JSON.parse(localStorage.getItem("shades-of-grey-settings") || "{}") || {};
   const look = window.minifolioLook.known(saved.mentorLook) ? saved.mentorLook : "futuristic";
   root.dataset.look = look;
+  if (saved.hideMentor === true) root.dataset.mentor = "off";   // MD1: Settings > Show Mentor off, before the first frame
   window.minifolioLook.styles();
   if (look !== "futuristic") {
     const swap = () => {

@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=226"></script>
-  <script src="early.js?v=226"></script>
+  <script src="mentor-looks.js?v=227"></script>
+  <script src="early.js?v=227"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -304,13 +304,13 @@
     .arc [data-tab]:focus-visible, .mentor-orb:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
     /* The round Mentor button: one component, so its look can be restyled later (the orb comes with the Mentor chunks). */
     .mentor-orb {
-      left: 145px; top: 82px; width: 100px; height: 100px; padding: 9px 0 0; border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+      left: 155px; top: 92px; width: 80px; height: 80px; padding: 8px 0 0; border-radius: 50%;   /* MD1: quieter, 80 px (was 100); same centre */
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
       background-color: var(--accent-fill, var(--accent)); background-image: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35) 0%, transparent 34%);   /* TH5: the shine stops above the label (it ended at 60%, under "Ask Mentor", which dropped light label text below 4.5:1) */
-      color: var(--on-accent); font-size: 13px; font-weight: 700; line-height: 16px;
-      box-shadow: 0 0 28px color-mix(in srgb, var(--accent-fill, var(--accent)) 50%, transparent);
+      color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 14px;
+      box-shadow: 0 0 16px color-mix(in srgb, var(--accent-fill, var(--accent)) 35%, transparent);
     }
-    .mentor-orb svg { width: 50px; height: 50px; flex: none; }
+    .mentor-orb svg { width: 40px; height: 40px; flex: none; }
     /* A3: the keyboard ring sits just outside the circle (on the page colour, where the text colour reads at 3:1 or more in every theme); inside, it sat on the accent fill and was too faint. */
     .mentor-orb:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     /* A3: no square tap flash or long-press text selection over the round and pill buttons (the phone drew a box around the button's square frame).
@@ -339,6 +339,8 @@
     :root[data-t="parchment"] { --mentor-dot: #dc6575; --mentor-t1: #8cbf7a; --mentor-t2: #6fb8a6; --mentor-t3: #a79877; }
     :root[data-t="forge"] { --mentor-dot: #e8642c; --mentor-t1: #80c56b; --mentor-t2: #6fc3b5; --mentor-t3: #9c9a93; }   /* TH2: the new forge orange; U7: TH2's dark good, note and muted */
     :root[data-t="bench"] { --mentor-dot: #cdbd89; --mentor-t1: #86d096; --mentor-t2: #86c7d2; --mentor-t3: #abb1a2; }   /* U7: TH4's dark good, note and muted */
+    #mentor-look-card .mentor-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 8px; color: var(--text); font-size: 0.9375rem; cursor: pointer; }   /* MD1 */
+    .mentor-look-chips[hidden] { display: none; }
     .mentor-look-chips .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
     .mentor-look-chips .ml-orb { width: 24px; height: 24px; flex: none; }   /* v126: 24 px keeps the chip at the one-line height (28 made it 52 px, a stretched pill) */
 
@@ -382,10 +384,14 @@
     :is(body.launching, .mo-ring) .arc [data-tab="dashboard"] { left: 25.10px; top: 182.79px; width: 167.10px; height: 167.10px; clip-path: path('M0.00 3.14 A170 170 0 0 0 163.96 167.10 L167.10 77.16 A80 80 0 0 1 89.95 0.00 Z'); }
     :is(body.launching, .mo-ring) .arc [data-tab="settings"] { left: 197.79px; top: 182.79px; width: 167.10px; height: 167.10px; clip-path: path('M3.14 167.10 A170 170 0 0 0 167.10 3.14 L77.16 0.00 A80 80 0 0 1 0.00 77.16 Z'); }
     body.launching .mentor-orb {
-      left: 133px; top: 118px; width: 124px; height: 124px; padding: 0; justify-content: center; gap: 4px; font-size: 14px; line-height: 18px;
-      box-shadow: 0 0 56px color-mix(in srgb, var(--accent-fill, var(--accent)) 55%, transparent);
+      left: 145px; top: 130px; width: 100px; height: 100px; padding: 0; justify-content: center; gap: 3px; font-size: 12px; line-height: 16px;   /* MD1: 100 px (was 124); same centre */
+      box-shadow: 0 0 30px color-mix(in srgb, var(--accent-fill, var(--accent)) 40%, transparent);
     }
-    body.launching .mentor-orb svg { width: 64px; height: 64px; }
+    body.launching .mentor-orb svg { width: 52px; height: 52px; }
+    /* MD1: Settings > Show Mentor off. The button stays in its place (so the bar and the start circle keep their shape and their motion) but cannot be seen,
+       tapped or reached by keyboard or screen reader. app.js and early.js set data-mentor="off" on <html>. Things only about Mentor in Help carry .mentor-only. */
+    :root[data-mentor="off"] .mentor-orb { visibility: hidden; pointer-events: none; }
+    :root[data-mentor="off"] .mentor-only { display: none; }
     body.launching .toast { bottom: calc(12px + env(safe-area-inset-bottom)); }
 
     /* Mo4a: the loading ring (a fresh load only), drawn inside .arc so it scales with the circle. Three arcs in the Mentor orb's own colours,
@@ -3944,7 +3950,7 @@
         <ul class="five-list">
           <li>Add units in Models, then tap the arrows to move them through the stages.</li>
           <li>Painting holds recipes (one part of a model) and schemes (a whole army). Colour suggests paints that go together, and you can add any to your shopping list.</li>
-          <li>Mentor looks things up in the guides on your phone. Works offline.</li>
+          <li class="mentor-only">Mentor looks things up in the guides on your phone. Works offline.</li>
           <li>Everything stays on this phone. Save a backup in Settings.</li>
         </ul>
       </div>
@@ -3960,8 +3966,8 @@
             <li>Check the <strong>Nexus</strong> to see how far you've got.</li>
             <li>Save a backup now and then (see <strong>Your data and backups</strong>).</li>
           </ol>
-          <p id="help-tabs" style="margin: 8px 0 0;">The bar at the bottom has four sections around the round <strong>Ask Mentor</strong> button: <strong>Nexus</strong>, <strong>Models</strong>, <strong>Painting</strong> and <strong>Settings</strong>. The one you are in is lit. <strong>Settings</strong> has four pages: <strong>Settings</strong>, <strong>How it works</strong>, <strong>Updates</strong> and <strong>About</strong>. <strong>Painting</strong> has five: <strong>Recipes</strong>, <strong>Schemes</strong>, <strong>Colour</strong>, <strong>Palette</strong> and <strong>Guides</strong>. The <strong>Shopping</strong> button, a basket with the word Shopping and a count, is at the top right of every screen. The app opens on a <strong>start page</strong>: the same four sections in a circle around Ask Mentor. Tap the round arrow at the bottom left, or the <strong>Minifolio</strong> title, to come back to it. Switching to another app and back leaves you where you were.</p>
-          <p id="help-mentor" style="margin: 8px 0 0;">Tap the round <strong>Ask Mentor</strong> button. Type a question, or tap <strong>Suggestions</strong> and pick one. Under the answer, <strong>Read the guide</strong> or a guide link opens that guide. If Mentor gets it wrong, tap <strong>Not what I asked?</strong> under the answer (or <strong>Tell us</strong> when it does not know) to send us the question.</p>
+          <p id="help-tabs" style="margin: 8px 0 0;">The bar at the bottom has four sections<span class="mentor-only"> around the round <strong>Ask Mentor</strong> button</span>: <strong>Nexus</strong>, <strong>Models</strong>, <strong>Painting</strong> and <strong>Settings</strong>. The one you are in is lit. <strong>Settings</strong> has four pages: <strong>Settings</strong>, <strong>How it works</strong>, <strong>Updates</strong> and <strong>About</strong>. <strong>Painting</strong> has five: <strong>Recipes</strong>, <strong>Schemes</strong>, <strong>Colour</strong>, <strong>Palette</strong> and <strong>Guides</strong>. The <strong>Shopping</strong> button, a basket with the word Shopping and a count, is at the top right of every screen. The app opens on a <strong>start page</strong>: the same four sections in a circle around Ask Mentor. Tap the round arrow at the bottom left, or the <strong>Minifolio</strong> title, to come back to it. Switching to another app and back leaves you where you were.</p>
+          <p id="help-mentor" class="mentor-only" style="margin: 8px 0 0;">Tap the round <strong>Ask Mentor</strong> button. Type a question, or tap <strong>Suggestions</strong> and pick one. Under the answer, <strong>Read the guide</strong> or a guide link opens that guide. If Mentor gets it wrong, tap <strong>Not what I asked?</strong> under the answer (or <strong>Tell us</strong> when it does not know) to send us the question.</p>
           <p id="help-back" style="margin: 8px 0 0;">The phone's <strong>Back</strong> button closes what's open first, one thing per press: a question box (it counts as No), a photo, the camera, a recipe, the paste box. Then it goes to the Nexus. On the Nexus, with nothing open, it leaves the app.</p>
         </details>
         <details>
@@ -4017,7 +4023,7 @@
           <summary>Appearance (light and dark) and stage colours</summary>
           <ul>
             <li>Choose how the app looks in <strong>Settings → Appearance and Themes → Theme</strong>: <strong>Match my phone</strong> (where you start) follows your phone's dark mode setting, or pick <strong>Dark</strong> or <strong>Light</strong>.</li>
-            <li><strong>Settings → Appearance and Themes → Mentor look</strong> changes Mentor's orb: <strong>Futuristic</strong> (the app icon's ring), <strong>Magical</strong> or <strong>Grounded</strong>. The orb also shows when Mentor is getting ready, has an answer, is not sure, or has signed off.</li>
+            <li class="mentor-only"><strong>Settings → Appearance and Themes → Mentor look</strong> changes Mentor's orb: <strong>Futuristic</strong> (the app icon's ring), <strong>Magical</strong> or <strong>Grounded</strong>. The orb also shows when Mentor is getting ready, has an answer, is not sure, or has signed off.</li>
             <li>The looks in the same <strong>Theme</strong> part change the whole look: colours, lettering, corners and borders. Choose <strong>Classic</strong> (the usual look), <strong>Parchment Codex</strong>, <strong>Grim Forge</strong> or <strong>Paint Bench</strong>. Each square shows what its theme looks like. Every theme has a dark and a light version, chosen by Appearance.</li>
             <li><strong>Settings → Appearance and Themes → Stage colours</strong> picks the colour set for your stages: <strong>Match the look</strong> (each look has its own), Ice, Frost, Greyscale, Colour-blind friendly, <strong>Forge</strong> (warm: ember red through amber and gold to cream), or <strong>Custom</strong>.</li>
             <li><strong>Custom</strong> lets you pick a colour for each stage. It starts from the set you had. Tap a stage's colour square to change it; the whole app updates as you go.</li>
@@ -4290,7 +4296,9 @@
       <!-- U6b: Mentor look. Three buttons, each with its own small orb (drawn by app.js); only one is pressed at a time. Saved as settings.mentorLook. -->
       <div class="settings-part" id="mentor-look-card">
         <h3>Mentor look</h3>
-        <div class="chips mentor-look-chips" role="group" aria-label="Mentor look" style="margin-top: 0;">
+        <!-- MD1: Show Mentor. On by default; saved as settings.hideMentor (only an explicit true is off). Off hides the three looks below. -->
+        <label class="check-label mentor-switch"><input type="checkbox" id="show-mentor"> Show Mentor</label>
+        <div class="chips mentor-look-chips" id="mentor-look-chips" role="group" aria-label="Mentor look" style="margin-top: 0;">
           <button type="button" class="chip" data-mentor-look="futuristic" aria-pressed="true">Futuristic</button>
           <button type="button" class="chip" data-mentor-look="magical" aria-pressed="false">Magical</button>
           <button type="button" class="chip" data-mentor-look="grounded" aria-pressed="false">Grounded</button>
@@ -4481,7 +4489,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=226" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=227" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4494,18 +4502,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=226"></script>
-  <script src="schemes.js?v=226"></script>
-  <script src="detail-recipes.js?v=226"></script>
-  <script src="basing-tips.js?v=226"></script>
-  <script src="mentor-tips.js?v=226"></script>
-  <script src="guides-data.js?v=226"></script>
-  <script src="guides-groups.js?v=226"></script>
-  <script src="mentor-data.js?v=226"></script>
-  <script src="mentor-engine.js?v=226"></script>
-  <script src="where-to-buy.js?v=226"></script>
-  <script src="photo-editor.js?v=226"></script>
-  <script src="changelog.js?v=226"></script>
-  <script src="app.js?v=226"></script>
+  <script src="colour.js?v=227"></script>
+  <script src="schemes.js?v=227"></script>
+  <script src="detail-recipes.js?v=227"></script>
+  <script src="basing-tips.js?v=227"></script>
+  <script src="mentor-tips.js?v=227"></script>
+  <script src="guides-data.js?v=227"></script>
+  <script src="guides-groups.js?v=227"></script>
+  <script src="mentor-data.js?v=227"></script>
+  <script src="mentor-engine.js?v=227"></script>
+  <script src="where-to-buy.js?v=227"></script>
+  <script src="photo-editor.js?v=227"></script>
+  <script src="changelog.js?v=227"></script>
+  <script src="app.js?v=227"></script>
 </body>
 </html>

@@ -70,8 +70,8 @@ def main():
               page.evaluate("() => document.getAnimations().filter(a => a.effect.target && a.effect.target.closest('.tabs, .mo-ring, .mo-ghost')).length") == 0
               and page.evaluate("() => document.querySelectorAll('.mo-ring, .mo-ghost').length") == 0)
         ring_orb = page.evaluate(GEOM)["orb"]
-        check("the Mentor button is 124 px across (times the circle's scale) on the circle",
-              abs(ring_orb[2] - 124 * page.evaluate("() => parseFloat(document.documentElement.style.getPropertyValue('--ring-scale'))")) < 0.05, ring_orb)
+        check("the Mentor button is 100 px across (times the circle's scale) on the circle",
+              abs(ring_orb[2] - 100 * page.evaluate("() => parseFloat(document.documentElement.style.getPropertyValue('--ring-scale'))")) < 0.05, ring_orb)
 
         print("\n--- 2. Circle to bar ---")
         r = page.evaluate(TAP, '.tabs button[data-tab="recipes"]')
@@ -98,7 +98,7 @@ def main():
         check("the real circle segments wait see-through (the old growing-in is gone)", r["segs"] == 0 and r["copies"] == 4, r)
         settle(page)
         end = page.evaluate(GEOM)
-        check("end: the start page is showing, nothing left, the button is 124 px again at its circle place",
+        check("end: the start page is showing, nothing left, the button is 100 px again at its circle place",
               page.evaluate("() => document.body.classList.contains('launching')") and page.evaluate(TIDY) and end["orb"] == ring_orb, (end["orb"], ring_orb))
 
         print("\n--- 4. Other ways out, and interruptions ---")

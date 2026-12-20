@@ -229,8 +229,9 @@ def main():
             ask(page, "asdf qwerty")
             orb = page.locator(".mentor-orbbox svg").bounding_box()
             sideways = page.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth")
-            check(f"{w}x{h} {mode} {theme} {look}: start circle orb 64 px, bar orb 50 px, window orb shown, no sideways scroll",
-                  round(centre["width"]) == 64 and round(bar["width"]) == 50 and orb and orb["width"] >= 36 and not sideways, (centre, bar, orb, sideways))
+            check(f"{w}x{h} {mode} {theme} {look}: start circle orb 52 px, bar orb 40 px, window orb shown, no sideways scroll",
+                  round(centre["width"]) == 52 and round(bar["width"]) == 40 and   # MD1: quieter button, drawings 52 and 40 (were 64 and 50)
+                   orb and orb["width"] >= 36 and not sideways, (centre, bar, orb, sideways))
             page.keyboard.press("Escape")
         check("no page errors", not errors, errors[:3])
         browser.close()
