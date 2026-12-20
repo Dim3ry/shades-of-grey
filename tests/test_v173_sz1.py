@@ -54,7 +54,7 @@ def main():
         shown = page.evaluate("UPDATES_SHOWN")
         check("the Updates screen is open", page.evaluate("settings.tab") == "updates", page.evaluate("settings.tab"))
         drawn = page.evaluate("() => [...document.querySelectorAll('#changelog .release h3')].map(h => h.firstChild.textContent)")
-        check("it draws the newest UPDATES_SHOWN entries, newest first, and no more", drawn == [vh.shown(n) for n in names[:shown]] and len(drawn) == shown, (shown, drawn))
+        check("it draws the newest UPDATES_SHOWN big entries, newest first, and no more", drawn == [vh.shown(e["version"]) for e in [e for e in entries if e.get("big") is True][:shown]] and len(drawn) == shown, (shown, drawn))   # UD1: the screen draws the newest big entries as Highlights
         check("no page error", not errors, errors)
         browser.close()
 

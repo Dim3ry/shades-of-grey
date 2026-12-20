@@ -25244,13 +25244,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=225".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=226".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v225";
+    const APP_VERSION = "v226";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -25791,7 +25791,7 @@
     // SZ1 (v173): the CHANGELOG list moved out of this file into changelog.js, which index.html loads just before app.js. Add the new entry
     // for each version at the TOP of the list in changelog.js. renderUpdates() below reads it exactly as before.
 
-    function renderUpdates() {
+    function renderUpdates(list = CHANGELOG) {   // UD1: the list can be handed in (the tests do this with made-up lists)
       const link = document.getElementById("feedback-link");
       link.classList.toggle("hidden", !FEEDBACK_URL);
       document.getElementById("feedback-soon").classList.toggle("hidden", !!FEEDBACK_URL);
@@ -25803,8 +25803,8 @@
       box.innerHTML = "";
       // UD1: Highlights are the latest UPDATES_SHOWN entries flagged big (shown in full); an entry with no flag counts as small. The latest
       // SMALL_SHOWN small entries sit in a closed fold-out, grouped under their date. An empty part gets no heading.
-      const bigOnes = CHANGELOG.filter(r => r.big === true).slice(0, UPDATES_SHOWN);
-      const smallOnes = CHANGELOG.filter(r => r.big !== true).slice(0, SMALL_SHOWN);
+      const bigOnes = list.filter(r => r.big === true).slice(0, UPDATES_SHOWN);
+      const smallOnes = list.filter(r => r.big !== true).slice(0, SMALL_SHOWN);
       if (bigOnes.length) {
         const heading = document.createElement("h3");
         heading.className = "updates-heading";
