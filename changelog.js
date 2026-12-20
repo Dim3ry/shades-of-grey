@@ -6,6 +6,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v224", date: "20 Dec 2026", changes: [
+        "The tour's Compare step now says what it is for: checking a new list against what you own.",
+        "Fixes and tidying."
+      ] },
       { version: "v223", date: "19 Dec 2026", changes: [
         "Show me around now opens the real screen at each step: a unit's stage button, the Add menu, your Wishlist and each Painting tab, with a new Colour step.",
         "Fixes and tidying."

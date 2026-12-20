@@ -30,7 +30,7 @@ STEPS = [
     ("Models", "1 of 5", "Add your units here.", "units", "#toggle-add"),
     ("Models", "2 of 5", "Move a unit up a stage as you paint.", "units", "li.unit .up-button"),
     ("Models", "3 of 5", "Paste an army list or import a CSV file to add lots of units at once.", "units", ".tour-pic"),
-    ("Models", "4 of 5", "Paste a list to see what is ready, what needs painting and what is missing.", "units", '.tour-pic [data-row="paste"]'),
+    ("Models", "4 of 5", "Compare a new list with your collection and see what is missing.", "units", '.tour-pic [data-row="paste"]'),
     ("Models", "5 of 5", "Models you want go on your Wishlist.", "units", "#wish-add"),
     ("Nexus", "", "Your home. A summary of all your progress.", "dashboard", "#headline-card"),
     ("Painting", "1 of 4", "Recipes and colour schemes for your models.", "recipes", "#recipe-home"),
