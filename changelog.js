@@ -7,6 +7,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v230", date: "21 Dec 2026", changes: [
+        "In Compare only, tap \"(you have 7)\" to see how those models are split by stage, such as \"4 Tabletop ready, 3 Primed\". Tap again to close it."
+      ] },
       { version: "v229", date: "21 Dec 2026", changes: [
         "Compare only now says \"(you have 7)\" next to a name when you own more of it than the list needs. It doesn't change what's needed."
       ] },
