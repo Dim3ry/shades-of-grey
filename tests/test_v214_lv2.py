@@ -198,18 +198,19 @@ with sync_playwright() as p:
     s = summary(page)
     check("renamed stages: Needs painting headings are the person's names, furthest along first, in their colours",
           [g[0] for g in s["paint"]] == ["Black", "Clipped", "Box"] and [g[1] for g in s["paint"]] == [rgb(colours[2]), rgb(colours[1]), rgb(colours[0])], s["paint"])
-    check("renamed stages: the unit tracked model by model is at its lowest stage", s["paint"][1][2] == ["Bravo", "Echo"], s["paint"])
-    check("Done starts at Base: Delta and Foxtrot are Ready", s["ready"] == ["Delta", "Foxtrot"], s["ready"])
+    check("renamed stages: the unit tracked model by model has its one Clipped model under Clipped (LV3: each model counts at its own stage)", s["paint"][1][2] == ["Bravo", "Echo"], s["paint"])
+    # LV3 (v228): Echo is tracked model by model ([6, 6, 6, 6, 1]), so its 4 Finished models are Ready and its 1 Clipped model needs painting.
+    check("Done starts at Base: Delta, Echo (its 4 Finished models) and Foxtrot are Ready", s["ready"] == ["Delta", "Echo", "Foxtrot"], s["ready"])
     page.close()
     # the same collection with Done moved up to "Shaded"
     page = load(b, LIST6, on7, {"stages": seven, "doneFrom": 5, "useCustom": True, "customColours": colours})
     s = summary(page)
-    check("Done moved to Shaded: Delta now needs painting under Base, only Foxtrot is Ready",
-          s["ready"] == ["Foxtrot"] and [g[0] for g in s["paint"]] == ["Base", "Black", "Clipped", "Box"] and s["paint"][0][2] == ["Delta"], s)
+    check("Done moved to Shaded: Delta now needs painting under Base; Echo's 4 Finished models and Foxtrot are Ready",
+          s["ready"] == ["Echo", "Foxtrot"] and [g[0] for g in s["paint"]] == ["Base", "Black", "Clipped", "Box"] and s["paint"][0][2] == ["Delta"], s)
     page.close()
     # a Done setting the list can't hold: 99 is the last stage, 0 is the second
     page = load(b, LIST6, on7, {"stages": seven, "doneFrom": 99})
-    check("Done starts at 99 on 7 stages means the last stage", summary(page)["ready"] == ["Foxtrot"] and len(summary(page)["paint"]) == 4, summary(page))
+    check("Done starts at 99 on 7 stages means the last stage", summary(page)["ready"] == ["Echo", "Foxtrot"] and len(summary(page)["paint"]) == 4, summary(page))
     page.close()
     page = load(b, LIST6, on7, {"stages": seven, "doneFrom": 0})
     check("Done starts at 0 means the second stage (the first can't be Done)", summary(page)["ready"] == ["Bravo", "Charlie", "Delta", "Echo", "Foxtrot"], summary(page))
@@ -219,9 +220,9 @@ with sync_playwright() as p:
              unit(5, "Echo", 2, 5, each=[2, 2, 2, 2, 1]), unit(6, "Foxtrot", 5, 5)]
     page = load(b, LIST6, three, {"stages": ["Raw", "Started", "Finished"], "doneFrom": 2})
     s = summary(page)
-    check("a shorter list: Charlie is Ready, the rest are grouped under Started and Raw", s["ready"] == ["Charlie"] and [g[0] for g in s["paint"]] == ["Started", "Raw"], s)
+    check("a shorter list: Charlie and Echo's 4 Finished models are Ready, the rest are grouped under Started and Raw", s["ready"] == ["Charlie", "Echo"] and [g[0] for g in s["paint"]] == ["Started", "Raw"], s)
     check("a unit saved past the end of the list is treated as the first stage (as the Models tab does), and nothing breaks",
-          s["paint"][1][2] == ["Alpha", "Delta", "Foxtrot"] and s["paint"][0][2] == ["Bravo", "Echo"] and "of 6 units" in s["total"], s)
+          s["paint"][1][2] == ["Alpha", "Delta", "Foxtrot"] and s["paint"][0][2] == ["Bravo", "Echo"] and s["total"] == "You have 30 of the 30 models this list needs.", s)
     page.close()
     # a longer list (10 stages, one long name), phone width, light and dark
     ten = ["Unboxed", "Cleaned", "Built", "Primed", "Base coats", "Shading", "Highlights and edge glazing complete", "Details", "Based", "Varnished"]
