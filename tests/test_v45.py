@@ -61,8 +61,11 @@ def main():
         check("UPDATES_SHOWN is five", page.evaluate("UPDATES_SHOWN") == 5)
         open_more(page, "updates")
         check("the Updates page draws five entries", page.locator("#changelog .release").count() == 5, page.locator("#changelog .release").count())
+        # UD1: the first card in the list is the newest BIG entry (a small newest entry sits in the Smaller fixes fold-out), so its heading shows
+        # that entry's version; the current version is always shown by the version tag. Both are still checked.
+        newest_big = page.evaluate("(CHANGELOG.find(r => r.big === true) || {}).version")
         check("the heading still shows the version number next to the title",
-              page.inner_text("#changelog .release h3").startswith(vh.shown(version)) and page.inner_text("#version-tag").strip() == vh.shown(version),
+              page.inner_text("#changelog .release h3").startswith(vh.shown(newest_big)) and page.inner_text("#version-tag").strip() == vh.shown(version),
               page.inner_text("#changelog .release h3"))
         page.evaluate("""() => { for (let i = 1; i <= 4; i++) CHANGELOG.push({ version: 'v0.' + i, date: 'test', changes: ['extra'] }); renderUpdates(); }""")
         check("even with a longer list, the page draws only five", page.locator("#changelog .release").count() == 5, page.locator("#changelog .release").count())
