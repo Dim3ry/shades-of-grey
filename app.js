@@ -24692,6 +24692,9 @@
       for (const g of groups) {
         // LV4: every model you own under this name (used or spare), so Compare can say when you have more than the list needs.
         g.owned = g.got + pool.filter(p => p.faction === looseName(g.faction) && namesMatch(p.name, g.name)).reduce((n, p) => n + p.left.reduce((a, b) => a + b, 0), 0);
+        // LV5: the same models by stage (used ones plus spare ones), for the "(you have 7)" fold-out.
+        g.ownedBy = g.used.slice();
+        pool.filter(p => p.faction === looseName(g.faction) && namesMatch(p.name, g.name)).forEach(p => p.left.forEach((n, s) => { g.ownedBy[s] += n; }));
         needModels += g.need;
         haveModels += g.got;
         if (g.got < g.need) missing.push({ name: g.name, short: g.need - g.got, need: g.need, game: g.game, faction: g.faction });
@@ -24702,9 +24705,9 @@
           const yours = g.yours[stage];
           if (isDone(stage)) { doneCount += count; yours.forEach(n => doneNames.add(n)); return; }
           if (!stages.has(stage)) stages.set(stage, []);
-          stages.get(stage).push({ name: g.name, have: count, yours: [...yours], owned: g.owned, need: g.need });
+          stages.get(stage).push({ name: g.name, have: count, yours: [...yours], owned: g.owned, ownedBy: g.ownedBy, need: g.need });
         });
-        if (doneCount) ready.push({ name: g.name, have: doneCount, yours: [...doneNames], owned: g.owned, need: g.need });
+        if (doneCount) ready.push({ name: g.name, have: doneCount, yours: [...doneNames], owned: g.owned, ownedBy: g.ownedBy, need: g.need });
       }
       const painting = [...stages.entries()].sort((a, b) => b[0] - a[0]);   // furthest along first
       return { needModels, haveModels, ready, painting, missing };
@@ -24768,18 +24771,42 @@
       reviewSummary.textContent = `You have ${c.haveModels} of the ${plural(c.needModels, "model")} this list needs.`;   // LV3: models only
       // LV4: a quiet "(you have 7)" once per name, on its first row below Missing, only when you own more than the list needs.
       const spareShown = new Set();
+      let foldId = 0;
       const more = (x) => {
-        if (x.owned <= x.need || spareShown.has(x.name)) return "";
+        if (x.owned <= x.need || spareShown.has(x.name)) return null;
         spareShown.add(x.name);
-        return ` (you have ${x.owned})`;
+        // LV5: every stage the models under this name are at, furthest along first, in the person's own stage names.
+        const split = x.ownedBy.map((n, s) => n ? `${n} ${STAGES[s]}` : "").filter(Boolean).reverse().join(", ");
+        return { text: `(you have ${x.owned})`, split };
       };
       const row = (name, right, note, extra) => {
         const li = document.createElement("li");
         li.className = "review-row cmp-row";
         const left = document.createElement("span");
         left.append(name);
-        if (extra) { const q = document.createElement("span"); q.className = "cmp-more"; q.textContent = extra; left.appendChild(q); }
+        let detail = null;
+        if (extra) {
+          // LV5: the note is a button; closed by default, nothing saved, each one opens and closes on its own.
+          const q = document.createElement("button");
+          q.type = "button";
+          q.className = "cmp-more";
+          q.textContent = extra.text;
+          q.setAttribute("aria-expanded", "false");
+          detail = document.createElement("div");
+          detail.className = "cmp-split";
+          detail.id = "cmp-split-" + (++foldId);
+          detail.hidden = true;
+          detail.textContent = extra.split;
+          q.setAttribute("aria-controls", detail.id);
+          q.addEventListener("click", () => {
+            const open = q.getAttribute("aria-expanded") !== "true";
+            q.setAttribute("aria-expanded", String(open));
+            detail.hidden = !open;
+          });
+          left.appendChild(q);
+        }
         if (note) { const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = note; left.appendChild(meta); }
+        if (detail) left.appendChild(detail);
         const n = document.createElement("span");
         n.className = "cmp-n";
         n.textContent = right;
@@ -25317,13 +25344,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=229".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=230".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v229";
+    const APP_VERSION = "v230";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

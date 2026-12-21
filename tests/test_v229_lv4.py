@@ -47,7 +47,7 @@ def load(b, text, owned, settings=None, width=390, scheme="dark", compare=True):
 
 
 def notes(page):
-    return page.evaluate("""() => [...document.querySelectorAll('#review-compare .cmp-row')].map(r => [r.closest('.cmp-group').querySelector('h3').textContent, r.querySelector('span').childNodes[0].textContent, (r.querySelector('.cmp-more') || {}).textContent || ''])""")
+    return page.evaluate("""() => [...document.querySelectorAll('#review-compare .cmp-row')].map(r => [r.closest('.cmp-group').querySelector('h3').textContent, r.querySelector('span').childNodes[0].textContent, (r.querySelector('.cmp-more') ? ' ' + r.querySelector('.cmp-more').textContent : '')])   // LV5: the note is a button now""")
 def copy_text(page):
     page.evaluate("() => { window.__c = ''; navigator.clipboard.writeText = (t) => { window.__c = t; return Promise.resolve(); }; }")
     page.click("#review-compare .cmp-copy:not(.cmp-wish)")
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         for scheme in ("light", "dark"):
             page = load(b, "1x Kilo\n2x Averyveryverylongmodelnamethatwillneedtowrapontoanewline", [unit(1, "Kilo", PAINTED, 4), unit(2, "Averyveryverylongmodelnamethatwillneedtowrapontoanewline", PAINTED, 9)], width=width, scheme=scheme)
             ok = page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            st = page.evaluate("() => { const e = document.querySelector('#review-compare .cmp-more'); const s = getComputedStyle(e); return [s.backgroundColor, s.borderTopWidth, e.children.length]; }")
+            st = page.evaluate("() => { const e = document.querySelector('#review-compare .cmp-more'); const s = getComputedStyle(e); return [s.backgroundColor, s.borderTopWidth, e.children.length]; }")   # LV5: the note is a button now, still no fill or border
             check("%d px %s: no sideways scroll, plain text note (no badge)" % (width, scheme), ok and st[0] == "rgba(0, 0, 0, 0)" and st[1] == "0px" and st[2] == 0, (ok, st))
             page.close()
     check("no console errors", not errors, errors)
