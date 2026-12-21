@@ -24641,37 +24641,78 @@
     }
 
     // ----- LV1: "Compare only" -----
-    // Lines up a pasted army list against your collection and changes nothing. It uses the same matching as the clash check (matchRows),
-    // so each unit of yours is used once. A unit is Ready when it is at or past "Done starts at" and you own enough models; the rest
-    // that you own are "Needs painting", grouped by stage with the furthest along first (closest to finished first); anything you
-    // don't own, or own too few of, is Missing. A unit tracked model by model counts at its lowest stage (model.stage).
+    // Lines up a pasted army list against your collection and changes nothing.
+    // LV3: it counts MODELS, not units, so how either side is split into units doesn't matter. For each model name in the list the models
+    // needed are added up over every row of that name (two rows of 3 are 6). Every model you own under that name is pooled across all your
+    // units (a unit tracked model by model counts each model at its own stage), and the furthest-along models are used first, as many as the
+    // list needs; the rest are spare. Names are matched as the clash check does (same faction; exact names first for EVERY list name, then
+    // close ones for what is left), and each model of yours is used once. A model used is Ready when its stage is at or past "Done starts at",
+    // otherwise it needs painting (grouped by stage, furthest along first). Fewer models than needed means the difference is Missing.
     // Points are never read here. Nothing is saved, except by the one button under Missing (LV2: "Add missing to wish list"), which writes only the Models wish list.
     function compareList(matched) {
-      const ready = [], stages = new Map(), missing = [];
-      let found = 0, needModels = 0, haveModels = 0;
+      const last = STAGES.length - 1;
+      const stageOf = (s) => Number.isInteger(s) && s >= 0 && s <= last ? s : 0;   // a saved stage outside the list counts as the first stage
+      const groups = [], byName = new Map();
       matched.forEach((m, i) => {
-        const need = choices[i].count;
-        needModels += need;
-        const where = { game: m.row.hobby || "", faction: m.row.faction || "" };   // LV2: for "Add missing to wish list"
-        if (!m.match) { missing.push({ name: m.row.name, short: need, need, ...where }); return; }
-        const have = cleanCount(m.match.count);
-        const stage = Number.isInteger(m.match.stage) && m.match.stage >= 0 && m.match.stage < STAGES.length ? m.match.stage : 0;
-        found++;
-        haveModels += Math.min(have, need);
-        const item = { name: m.row.name, have, yours: m.kind === "close" ? m.match.name : "" };
-        if (have < need) missing.push({ name: m.row.name, short: need - have, need, ...where });
-        if (!isDone(stage)) { if (!stages.has(stage)) stages.set(stage, []); stages.get(stage).push(item); }
-        else if (have >= need) ready.push(item);
+        const key = looseName(m.row.name) + "|" + looseName(m.row.faction);
+        let g = byName.get(key);
+        if (!g) {
+          g = { name: m.row.name, game: m.row.hobby || "", faction: m.row.faction || "", need: 0, got: 0,
+            used: new Array(STAGES.length).fill(0), yours: STAGES.map(() => new Set()) };   // LV2: game and faction are for "Add missing to wish list"
+          byName.set(key, g);
+          groups.push(g);
+        }
+        g.need += choices[i].count;
       });
+      // Your models by stage, one tally per unit (a unit of 999 isn't 999 objects).
+      const pool = models.map(u => {
+        const left = new Array(STAGES.length).fill(0);
+        if (u.each && Array.isArray(u.stages) && u.stages.length) u.stages.forEach(s => left[stageOf(s)]++);
+        else left[stageOf(u.stage)] = cleanCount(u.count);
+        return { name: u.name, faction: looseName(u.faction), left };
+      });
+      const take = (g, kind) => {
+        let want = g.need - g.got;
+        if (want <= 0) return;
+        const mine = pool.filter(p => p.faction === looseName(g.faction) && namesMatch(p.name, g.name) === kind);
+        for (let s = last; s >= 0 && want > 0; s--) {   // furthest along first
+          for (const p of mine) {
+            const n = Math.min(p.left[s], want);
+            if (!n) continue;
+            p.left[s] -= n; want -= n; g.used[s] += n; g.got += n;
+            if (kind === "close") g.yours[s].add(p.name);
+          }
+        }
+      };
+      groups.forEach(g => take(g, "exact"));
+      groups.forEach(g => take(g, "close"));
+
+      const ready = [], stages = new Map(), missing = [];
+      let needModels = 0, haveModels = 0;
+      for (const g of groups) {
+        needModels += g.need;
+        haveModels += g.got;
+        if (g.got < g.need) missing.push({ name: g.name, short: g.need - g.got, need: g.need, game: g.game, faction: g.faction });
+        const doneNames = new Set();
+        let doneCount = 0;
+        g.used.forEach((count, stage) => {
+          if (!count) return;
+          const yours = g.yours[stage];
+          if (isDone(stage)) { doneCount += count; yours.forEach(n => doneNames.add(n)); return; }
+          if (!stages.has(stage)) stages.set(stage, []);
+          stages.get(stage).push({ name: g.name, have: count, yours: [...yours] });
+        });
+        if (doneCount) ready.push({ name: g.name, have: doneCount, yours: [...doneNames] });
+      }
       const painting = [...stages.entries()].sort((a, b) => b[0] - a[0]);   // furthest along first
-      return { total: matched.length, found, needModels, haveModels, ready, painting, missing };
+      return { needModels, haveModels, ready, painting, missing };
     }
 
     function missingText(list) { return list.map(x => `${x.name}, ${x.short}`).join("\n"); }
 
-    // LV2: "Add missing to wish list". Each missing unit goes on the Models wish list (settings.modelWishes) the way a model added by hand does
-    // (same fields, same commit), with the number missing as its count (5 of 10 owned adds a wish for 5). The same unit twice in the list becomes one wish
-    // with the counts added up. A name already on the wish list is skipped: the same exact or close match as the clash check, your wish being "yours".
+    // LV2: "Add missing to wish list". Each missing name goes on the Models wish list (settings.modelWishes) the way a model added by hand does
+    // (same fields, same commit), with the number of models missing as its count (5 of 10 owned adds a wish for 5). LV3: the same name twice in the list
+    // is already one entry with its models added up, so one wish. A name already on the wish list is skipped: the same exact or close match as the clash check, your wish being "yours".
     // The wish list holds WISH_MAX wishes: past that the rest are not added and the message says so. Undo takes out exactly the wishes this press added.
     // WL1b: wishPlan works out what pressing the button would do, and the button's count and the press both come from it, so they cannot differ.
     // The same unit twice is one wish (counts added up); a name already on the list is skipped; only as many as fit are added.
@@ -24722,7 +24763,7 @@
 
     function renderCompare(matched) {
       const c = compareList(matched);
-      reviewSummary.textContent = `You have ${c.found} of ${plural(c.total, "unit")} and ${c.haveModels} of ${plural(c.needModels, "model")}.`;
+      reviewSummary.textContent = `You have ${c.haveModels} of the ${plural(c.needModels, "model")} this list needs.`;   // LV3: models only
       const row = (name, right, note) => {
         const li = document.createElement("li");
         li.className = "review-row cmp-row";
@@ -24791,13 +24832,13 @@
           dot.className = "dot";
           dot.style.setProperty("--dot", `var(--stage-${stage})`);
           h.append(dot, STAGES[stage]);
-          g.append(h, list(items.map(x => row(x.name, plural(x.have, "model"), x.yours && `You have: "${x.yours}"`))));
+          g.append(h, list(items.map(x => row(x.name, plural(x.have, "model"), x.yours.length && `You have: ${x.yours.map(n => `"${n}"`).join(", ")}`))));
         }
         parts.push(g);
       }
       if (c.ready.length) {
         const g = group("Ready");
-        g.appendChild(list(c.ready.map(x => row(x.name, plural(x.have, "model"), x.yours && `You have: "${x.yours}"`))));
+        g.appendChild(list(c.ready.map(x => row(x.name, plural(x.have, "model"), x.yours.length && `You have: ${x.yours.map(n => `"${n}"`).join(", ")}`))));
         parts.push(g);
       }
       reviewCompare.replaceChildren(...parts);
@@ -25266,13 +25307,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=227".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=228".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v227";
+    const APP_VERSION = "v228";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

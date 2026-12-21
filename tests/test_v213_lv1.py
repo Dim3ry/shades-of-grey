@@ -68,8 +68,9 @@ with sync_playwright() as p:
           page.is_visible('#review .mode-button[data-mode="compare"]') and not page.is_visible('#review .mode-button[data-mode="replace"]'))
     compare(page)
     miss = group(page, "Missing")
-    check("empty collection: totals line", page.inner_text("#review-summary") == "You have 0 of 17 units and 0 of %d models." % need, page.inner_text("#review-summary"))
-    check("empty collection: all 17 units missing and the numbers add up", len(miss) == 17 and sum(int(n) for _, n in miss) == need, (len(miss), need))
+    # LV3 (v228): Compare only counts models, and rows of one name add up, so the 17 rows are 12 names and the totals line has no units.
+    check("empty collection: totals line", page.inner_text("#review-summary") == "You have 0 of the %d models this list needs." % need, page.inner_text("#review-summary"))
+    check("empty collection: all 12 names missing (17 rows, same names added up) and the numbers add up", len(miss) == 12 and sum(int(n) for _, n in miss) == need, (len(miss), need))
     check("no Ready or Needs painting heading when empty", headings(page) == ["Missing"], headings(page))
     check("tick boxes, Tick all and the Import button are hidden", not any(page.is_visible(s) for s in ("#review-list", "#review-go", "#review-all", "#review-none")))
     page.close()
@@ -88,9 +89,10 @@ with sync_playwright() as p:
     ticks = page.evaluate("() => [...document.querySelectorAll('#review-list input[type=checkbox]')].map(i => i.checked)")
     before = page.evaluate("() => JSON.stringify(Object.entries(localStorage))")
     compare(page)
-    check("totals line with some owned", page.inner_text("#review-summary").startswith("You have 6 of 17 units and 28 of ") , page.inner_text("#review-summary"))
+    check("totals line with some owned (LV3: models only)", page.inner_text("#review-summary").startswith("You have 28 of the ") and page.inner_text("#review-summary").endswith("models this list needs."), page.inner_text("#review-summary"))
     ready = group(page, "Ready")
-    check("Ready: full-count units at or past Done", [n for n, _ in ready] == ["Broodlord", "Gargoyles"] and ready[1][1] == "10 models", ready)
+    # LV3 (v228): Ready lists the models used that are at or past Done, so a part-owned name is Ready for the models it has (and Missing for the rest).
+    check("Ready: owned models at or past Done, one row per name", ready == [["Broodlord", "1 model"], ["Gargoyles", "10 models"], ["Genestealers", "5 models"]], ready)
     stages = page.evaluate("() => [...document.querySelectorAll('#review-compare h4')].map(h => h.textContent)")
     check("Needs painting: grouped by stage, furthest along first", stages[:2] == ["Part painted", "Primed"] and len(stages) == 3, stages)
     paint = page.evaluate("() => [...document.querySelectorAll('#review-compare .cmp-group')].find(g => g.querySelector('h3').textContent === 'Needs painting').querySelectorAll('.cmp-row').length")   # LV2: found by its heading, the order changed
@@ -98,9 +100,9 @@ with sync_playwright() as p:
     miss = group(page, "Missing")
     names = [n for n, _ in miss]
     check("same-name rows against one owned unit: one found, one missing", names.count("Broodlord") == 1 and names.count("Gargoyles") == 1, names)
-    check("owning 5 of 10 says 5 of 10", ["Genestealers", "5 of 10"] in miss and "Genestealers" not in [n for n, _ in ready], miss)
+    check("owning 5 of 20 (two rows of 10 add up) says 15 of 20", ["Genestealers", "15 of 20"] in miss and ["Genestealers", "5 models"] in ready, miss)
     check("a unit owned in full is not listed as missing", "Hormagaunts" not in names and "Hive Tyrant" not in names, names)
-    check("a unit with none owned shows its count", ["Gargoyles", "10"] in miss, miss)
+    check("a name with none owned shows its count", ["Neurotyrant", "1"] in miss and ["Gargoyles", "10 of 20"] in miss, miss)
 
     # copy missing as text
     page.evaluate("() => { window.__copied = null; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; }")
@@ -108,7 +110,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(150)
     text = page.evaluate("window.__copied") or ""
     lines = text.split("\n")
-    check("Copy missing as text: one line per missing unit, name and number", len(lines) == len(miss) and "Genestealers, 5" in lines and "Gargoyles, 10" in lines, lines)
+    check("Copy missing as text: one line per missing name, name and models missing", len(lines) == len(miss) and "Genestealers, 15" in lines and "Gargoyles, 10" in lines, lines)
     check("Copy missing as text has no points", not re.search(r"pts|points", text, re.I), text)
 
     # nothing changed, no Undo
@@ -129,7 +131,7 @@ with sync_playwright() as p:
     check("Warhammer app list compares", page.inner_text("#review-summary").startswith("You have") and len(headings(page)) >= 2, headings(page))
     read(page, NR)
     compare(page)
-    check("New Recruit list compares", "of 17 units" in page.inner_text("#review-summary"), page.inner_text("#review-summary"))
+    check("New Recruit list compares", "models this list needs." in page.inner_text("#review-summary"), page.inner_text("#review-summary"))
     check("no sideways scroll at 390 dark", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
     # the same review from the Units tab

@@ -7,6 +7,9 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v228", date: "21 Dec 2026", big: true, changes: [
+        "Compare only now counts models, not units. It doesn't matter how your units or the list are split: two units of 3 in the list need 6 models, and it uses your furthest-along models first."
+      ] },
       { version: "v227", date: "20 Dec 2026", big: true, changes: [
         "New setting: Show Mentor. Switch it off in Settings and Mentor, its button and its stops in Show me around go away. You can switch it back on any time.",
         "Mentor's round button is smaller and quieter."
