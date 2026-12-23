@@ -995,6 +995,10 @@
         "If the lamp gives hard shadows or glare, tape baking parchment or tracing paper over it, or move it back a little. Switch the other lights off, close the blinds and turn the flash off: mixed light gives odd colours and flash flattens your shading.",
         "You don't need a lightbox. A desk lamp is already big next to a miniature, so its shadows are soft enough, and two lamps from the front often do better. If you want one anyway, a matte see-through plastic tub with one side cut away, with lamps shining on its walls from outside, makes a cheap one.",
         "Keep the phone still with a cheap phone tripod or a stack of books, and use the self-timer so tapping the button doesn't shake it. Don't zoom in. Shoot from where it focuses sharply, about 30 cm away, and crop afterwards.",
+        "Use the main 1x lens. The 0.5 wide lens bends a model out of shape. A 2x or 3x setting is fine if your phone has a real lens for it; beyond that the phone only enlarges the picture and it goes soft.",
+        "Turn off portrait mode. Its fake blur eats into weapon tips, banners and the edges of the model.",
+        "If the phone switches to its close-up lens on its own as you move in, the picture can jump or go soft. Move back a little, or turn automatic macro off in the camera settings.",
+        "Leave HDR on auto. If photos come out slightly blurred, turn it off and keep the phone on its stand. Wipe the lens with a soft cloth first; a fingerprint makes every photo hazy.",
         "Tap the screen on the model's face to focus, then drag the brightness slider down until the highlights aren't blown out and the contrast looks like the model in your hand. If the phone keeps shifting the colours on its own, a camera app with manual settings lets you fix focus, exposure and white balance.",
         "Afterwards make only small changes to brightness, contrast and white balance, and compare the photo with the real model. Shoot each model the same way every time and your progress photos will line up."
       ],
@@ -1002,7 +1006,8 @@
         "photographing-models",
         "editing-model-photos",
         "progress-photo-records",
-        "photo-check-for-mistakes"
+        "photo-check-for-mistakes",
+        "photographing-tricky-finishes"
       ],
       "keywords": [
         "photos with my phone",
@@ -1016,7 +1021,14 @@
         "photo backdrop paper",
         "phone photos too dark",
         "blurry phone photos",
-        "cheap photo setup"
+        "cheap photo setup",
+        "portrait mode",
+        "which lens for model photos",
+        "0.5 lens",
+        "macro mode",
+        "phone keeps switching lens",
+        "hdr",
+        "hazy photos"
       ]
     },
     {

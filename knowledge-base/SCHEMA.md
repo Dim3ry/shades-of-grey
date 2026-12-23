@@ -37,6 +37,8 @@ All text fields: no em dashes, no emoji, no angle brackets, and none of the bann
 | `keywords` | list of text | 6 to 12. Lower case, 2 to 40 characters each, no repeats. Plain words or phrases a beginner would type, including common wrong names. |
 | `credit` | object, optional | `{ "name": "...", "url": "https://..." }`. Both required if present. |
 
+**Named exceptions** (photo guides are longer by design): `photos-with-a-phone` may have 12 body paragraphs and 19 keywords, `editing-model-photos` 9 body paragraphs and 16 keywords, and `photographing-models` 7 related links. They are listed in `LONG_GUIDES` in the checker.
+
 ## starters (new): starter questions
 
 | Field | Type | Rule |

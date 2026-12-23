@@ -79,6 +79,10 @@ python3 knowledge-base/check_knowledge.py detail-recipes.js basing-tips.js mento
 
 The checker also reads those three app files, so your new IDs can be checked against the existing ones.
 
+## Keeping these files and the app in step
+
+`tools/kb_import.py` rebuilds the app's Guides, recipes and basing tips from `data/`. After changing a Guide in the app, update `knowledge-base/data` too; a test checks they agree (`tests/test_v231_kb1.py`).
+
 ## What to hand back
 
 A pull request against the app repo per chunk with only that chunk's data file(s), the checker passing, and a short note of anything you are unsure about (a fact, a credit, a word that might be a brand). The owner reviews and merges. Claude Code wires the data into the app later. Do not change app code.

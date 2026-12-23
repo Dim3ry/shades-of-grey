@@ -61,6 +61,14 @@ FIELDS = {
 LEGACY_SHARED_KEYS = {"mud": {"detail-recipes", "basing-tips"}}
 STEP_FIELDS = {"technique", "coats", "mix", "look", "hex", "note"}
 
+# KB1: named exceptions to the list limits, for these guides only. The number is the most each list may hold.
+# Reason: photo guides are longer by design. Every other guide and every other limit is unchanged.
+LONG_GUIDES = {
+    "photos-with-a-phone": {"body": 12, "keywords": 19},
+    "editing-model-photos": {"body": 9, "keywords": 16},
+    "photographing-models": {"related": 7},
+}
+
 # The app's own group lists. Used when a JS data file is not given; the keys are the ones in the app today.
 DEFAULT_GROUPS = {
     "detail-recipes": ["body", "metal", "material", "light"],
@@ -326,11 +334,12 @@ def check_entry(rep, kind, entry, groups):
         # (the 140 character limit above still holds). Recipes, tips and steps still need one sentence.
         if isinstance(entry.get("summary"), str) and len([x for x in re.split(r"(?<=[.!?])\s+", entry["summary"].strip()) if x]) > 4:
             rep.add(where, "'summary' must be 4 short sentences or fewer")
-        body = need_list(rep, where, entry, "body", 3, 8)
+        longer = LONG_GUIDES.get(key, {}) if isinstance(key, str) else {}
+        body = need_list(rep, where, entry, "body", 3, longer.get("body", 8))
         for i, p in enumerate(body or [], 1):
             if not (isinstance(p, str) and 20 <= len(p) <= 400):
                 rep.add(where, f"body paragraph {i} must be text of 20 to 400 characters")
-        rel = need_list(rep, where, entry, "related", 0, 5)
+        rel = need_list(rep, where, entry, "related", 0, longer.get("related", 5))
         for r in rel or []:
             if not isinstance(r, str):
                 rep.add(where, "'related' must hold keys (text)")
@@ -338,7 +347,7 @@ def check_entry(rep, kind, entry, groups):
             rep.add(where, "'related' lists the entry itself")
         if rel and len(set(rel)) != len(rel):
             rep.add(where, "'related' lists the same key twice")
-        kws = need_list(rep, where, entry, "keywords", 6, 12)
+        kws = need_list(rep, where, entry, "keywords", 6, longer.get("keywords", 12))
         for k in kws or []:
             if not (isinstance(k, str) and 2 <= len(k) <= 40 and k == k.lower().strip()):
                 rep.add(where, f"keyword {k!r} must be lower case text of 2 to 40 characters with no spaces at the ends")
