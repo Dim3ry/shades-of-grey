@@ -1651,6 +1651,7 @@
       "title": "Editing model photos",
       "summary": "Correct exposure and white balance, keep saturation gentle, and cut out or add backdrops by hand.",
       "body": [
+        "You don't need a computer. The phone's own photo editor does most of it: crop and straighten first, then warmth and tint to remove a yellow or green cast, then brightness and contrast. Skip the filters, as they change your colours. Most phone editors let you undo any change later.",
         "Shoot raw files if the camera allows it, as they keep far more room to correct light and colour. Turn on the editor's clipping warnings and keep blown highlights and crushed shadows off the model.",
         "Make small overall changes: raise exposure until the model is clear but the highlights don't clip, open the shadows a touch, pull the highlights in, then add a little contrast or clarity so the photo doesn't look grey.",
         "Use the white balance picker on the white or grey backdrop, then tweak until the colours match the real model beside the screen. Switch on the lens correction profile to remove distortion.",
@@ -1664,7 +1665,8 @@
         "photographing-models",
         "photo-check-for-mistakes",
         "plinth-backdrops",
-        "judging-colours-in-context"
+        "judging-colours-in-context",
+        "photographing-tricky-finishes"
       ],
       "keywords": [
         "editing photos",
@@ -1678,7 +1680,11 @@
         "dust on photos",
         "photo too dark",
         "resize photo",
-        "raw files"
+        "raw files",
+        "edit photos on my phone",
+        "phone photo editor",
+        "fix yellow photo on phone",
+        "no computer editing"
       ]
     },
     {
@@ -4390,6 +4396,77 @@
       ]
     },
     {
+      "key": "photographing-an-army",
+      "category": "tools-prep",
+      "title": "Photographing a unit or whole army",
+      "summary": "Rows by height, a higher camera, light across the whole width and a step back keep every model in the shot and in focus.",
+      "body": [
+        "Lay out a backdrop wider than the army: a roll of paper, a large sheet of card or a plain cloth, curving up the wall behind. If it won't fit, shoot the army in parts.",
+        "Set the models in rows by height: small ones at the front, tall models and vehicles at the back, and leaders where they'll be seen. Leave a small gap between rows so the faces behind aren't hidden.",
+        "Shoot from a little above, so the camera looks over the front row to the ones behind. From the models' own height the front rank hides everything else.",
+        "Light the whole width evenly. One lamp leaves one end darker, so use two or three lamps along the front, or move the army nearer a window. Check the corners of the photo aren't darker than the middle.",
+        "Up close, a wide army can't be sharp from front to back. Step back, crop afterwards and tap to focus on the middle rows. Don't use the 0.5 wide lens; it bends the models at the edges.",
+        "If the back row still blurs, take one photo per unit plus one wide shot of the lot. On a camera, focus stacking merges several shots into one sharp one.",
+        "Keep the lamps, angle and distance the same for every unit so the photos look like one set."
+      ],
+      "related": [
+        "photographing-models",
+        "photos-with-a-phone",
+        "editing-model-photos",
+        "progress-photo-records"
+      ],
+      "keywords": [
+        "army photo",
+        "photograph my whole army",
+        "group shot",
+        "unit photo",
+        "squad photo",
+        "army shot",
+        "fit army in one photo",
+        "back row blurry",
+        "photo of a collection",
+        "display photo",
+        "army on a table",
+        "line up models for a photo"
+      ]
+    },
+    {
+      "key": "photographing-tricky-finishes",
+      "category": "tools-prep",
+      "title": "Photographing shiny, dark, pale and glowing models",
+      "summary": "Soft light tames glare on metal and gloss, and dark, pale or glowing models need the brightness set by hand.",
+      "body": [
+        "Metal paint and gloss varnish throw back bright white spots from a bare bulb. Spread the light: tape baking parchment over the lamp or bounce it off a white card, so the shine softens instead of burning out.",
+        "Turn the model or move the lamp a little until the bright spots sit on your painted highlights, not across a face or a gem. Gloss you added on purpose, such as eyes or fresh blood, should still catch a small point of light.",
+        "Metal can look grey and flat in a photo. Hold a white card just out of shot, angled at the metal, so it has something bright to reflect.",
+        "Phones and cameras try to make every photo a middle grey. A black model on a dark backdrop comes out washed out, so drag the brightness down until the blacks look black but the edge highlights still show.",
+        "A white or pale model on a white backdrop comes out grey. Drag the brightness up until the white looks white but the shading in the folds is still there. A mid grey backdrop makes both jobs easier.",
+        "A painted glow only works when the rest of the model is darker than it. Dim the lamps or move them back, use a dark backdrop, and lower the brightness until the glow stands out the way it does on the real model.",
+        "Don't use the flash on a glow; it lights everything and flattens the effect. Less light means a slower shot, so keep the phone on a stand and use the self-timer.",
+        "For real lights fitted in a model, dim the lamps until the lit part and the rest of the model look about as bright as each other."
+      ],
+      "related": [
+        "photographing-models",
+        "photos-with-a-phone",
+        "editing-model-photos",
+        "photographing-an-army"
+      ],
+      "keywords": [
+        "photographing metallics",
+        "metal looks grey in photos",
+        "glare on model",
+        "shiny spots in photo",
+        "gloss varnish photo",
+        "photograph osl",
+        "glow effect photo",
+        "photograph black models",
+        "black model looks grey",
+        "white model looks grey",
+        "photograph white armour",
+        "led in model photo"
+      ]
+    },
+    {
       "key": "photographing-models",
       "category": "tools-prep",
       "title": "Photographing your models",
@@ -4409,7 +4486,9 @@
         "light-and-magnification",
         "photo-check-for-mistakes",
         "checking-values-in-greyscale",
-        "photos-with-a-phone"
+        "photos-with-a-phone",
+        "photographing-an-army",
+        "photographing-tricky-finishes"
       ],
       "keywords": [
         "how to photograph miniatures",
@@ -4424,6 +4503,37 @@
         "depth of field",
         "focus stacking",
         "colours look wrong in photos"
+      ]
+    },
+    {
+      "key": "photos-for-the-editor",
+      "category": "tools-prep",
+      "title": "Photographing your models for the editor",
+      "summary": "A plain, different coloured background and even light make photos look good and easy to edit.",
+      "body": [
+        "Use a plain background that is as different in colour from the model as you can: a sheet of card or cloth. Pick a colour the model doesn't use, such as pale grey or mid blue for a warm model, or warm sand for a cold one. Avoid a background the same colour as the grey primer or the base.",
+        "Keep the background evenly lit, with no strong shadows on it and no fade from light to dark. A window to one side and a sheet of white card on the other side works well.",
+        "Put the model a little way in front of the background, so its shadow doesn't fall on it.",
+        "Hold the phone steady, at the model's height, and tap to focus on the face or the main detail.",
+        "Take one extra photo from straight on and one from above, for the record.",
+        "The editor's Select tool works best on a plain, different coloured background. Thin gaps, such as between legs or weapons, need the Brush or Rubber."
+      ],
+      "related": [
+        "photographing-models",
+        "editing-model-photos",
+        "photos-with-a-phone"
+      ],
+      "keywords": [
+        "photo editor",
+        "select tool",
+        "black out",
+        "blur",
+        "block colours",
+        "plain background",
+        "photo backdrop",
+        "easy to edit photos",
+        "photograph for editing",
+        "thin gaps"
       ]
     },
     {
