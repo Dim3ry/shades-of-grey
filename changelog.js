@@ -7,6 +7,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v232", date: "27 Dec 2026", big: true, changes: [
+        "The Progress timeline can now show bars of the models you've painted each month, or each week on 1 month. Switch between that and Total.",
+        "A unit you add and finish on the same day now counts as painted that day."
+      ] },
       { version: "v231", date: "27 Dec 2026", big: true, changes: [
         "The Progress timeline now covers the whole period you pick, so 1 month, 3 months and 1 year don't look alike when your history is short.",
         "Its dates fall on Mondays or the first of a month, with a faint line at each."
