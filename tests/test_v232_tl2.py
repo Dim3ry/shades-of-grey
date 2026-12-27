@@ -25,7 +25,7 @@ UNITS = [
     unit(2, "Same day", 2, [["2026-12-07", 0], ["2026-12-07", 5]]),                           # 2, week of 7 Dec
     unit(3, "Batch", 5, [["2026-10-01", 0], ["2026-10-13", 5]]),                              # 5, October
     unit(4, "Moved back", 7, [["2026-10-01", 0], ["2026-11-03", 5], ["2026-11-04", 4]]),      # nothing: back in the same period
-    unit(5, "Repaint", 3, [["2026-09-01", 0], ["2026-09-10", 5], ["2026-12-01", 2]]),         # 3 stay in September; nothing below zero
+    unit(5, "Repaint", 3, [["2026-09-01", 0], ["2026-09-10", 5], ["2026-12-01", 2]]),         # TL3: moved back later, so nothing in September
     # tracked one by one: model 1 done in October, model 2 done in December, model 3 never
     {"id": 6, "name": "Each", "hobby": "", "faction": "", "stage": 1, "count": 3, "added": "2026-10-01", "each": True, "stages": [5, 6, 1],
      "log": [["2026-10-01", 1], ["2026-10-20", 5, 0], ["2026-12-08", 6, 1]]},
@@ -72,12 +72,12 @@ with sync_playwright() as p:
     r = page.evaluate(READ)
     check("the right arrow key switches to the bars, and focus follows",
           selected(page)[1][1] == "true" and page.evaluate("document.activeElement.dataset.hview") == "bars", selected(page))
-    check("All: September 3, October 6, December 3; November has no bar or number",
-          r["counts"] == ["3", "6", "3"] and r["bars"] == 3 and r["dates"] == ["Sept", "Oct", "Nov", "Dec"], r)
+    check("All: October 6, December 3; September (moved back since, TL3) and November have no bar or number",
+          r["counts"] == ["6", "3"] and r["bars"] == 2 and r["dates"] == ["Sept", "Oct", "Nov", "Dec"], r)
     check("the Added key is hidden, Painted stays", page.is_hidden("#history-added-key") and page.is_visible("#history-legend"))
     check("the aria-label describes the bars",
-          r["label"] == "Models painted each month. 12 in all. Sept 2026: 3. Oct 2026: 6. Dec 2026: 3.", r["label"])
-    want = [["Month", "Painted"], ["Dec 2026", "3"], ["Nov 2026", "0"], ["Oct 2026", "6"], ["Sept 2026", "3"]]
+          r["label"] == "Models painted each month. 9 in all. Oct 2026: 6. Dec 2026: 3.", r["label"])
+    want = [["Month", "Painted"], ["Dec 2026", "3"], ["Nov 2026", "0"], ["Oct 2026", "6"], ["Sept 2026", "0"]]
     check("the table follows: months and painted counts, newest first", table(page) == want, table(page))
     r = pick(page, "1 month")
     check("1 month: 'Each week', Monday weeks, the same day unit counts (2 + 1 in the week of 7 Dec)",
