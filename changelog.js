@@ -7,6 +7,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v231", date: "27 Dec 2026", big: true, changes: [
+        "The Progress timeline now covers the whole period you pick, so 1 month, 3 months and 1 year don't look alike when your history is short.",
+        "Its dates fall on Mondays or the first of a month, with a faint line at each."
+      ] },
       { version: "v230", date: "21 Dec 2026", changes: [
         "In Compare only, tap \"(you have 7)\" to see how those models are split by stage, such as \"4 Tabletop ready, 3 Primed\". Tap again to close it."
       ] },

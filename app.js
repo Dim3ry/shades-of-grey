@@ -7580,6 +7580,66 @@
                changeDays: [...days].sort((a, b) => a - b) };
     }
 
+    // TL1: the dates along the bottom sit on calendar boundaries. 1 month: each Monday; 3 months: the first of each month;
+    // 1 year: every second month; All: the first of every `every`-th month (every 1, 2, 3, 6, 12... months, counted from January).
+    let monthFormat = null;
+    function historyTicks(range, x0, x1, every) {
+      const ticks = [];
+      const long = range === "all" && x1 - x0 > 365;   // past a year a month name alone is unclear
+      let year = null;
+      for (let day = x0; day <= x1; day++) {
+        const date = new Date(day * DAY_MS);
+        if (range === "30") {
+          if (date.getUTCDay() === 1) ticks.push({ day, text: dayLabel(day, false) });
+          continue;
+        }
+        if (date.getUTCDate() !== 1) continue;
+        if (range !== "90" && (date.getUTCFullYear() * 12 + date.getUTCMonth()) % (range === "365" ? 2 : every)) continue;
+        monthFormat = monthFormat || new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+        let text = monthFormat.format(date);
+        if (long && date.getUTCFullYear() !== year) { year = date.getUTCFullYear(); text = dayLabel(day, true); }
+        ticks.push({ day, text });
+      }
+      return ticks;
+    }
+
+    // TL1: draw those dates, each with a faint line. A date that would touch "Today" or the next one is left out (its line stays).
+    // All history uses the closest spacing whose dates fit, and a very short one also shows its start date.
+    function drawHistoryDates(svg, range, x0, x1, X, height, pad) {
+      const text = (day, label, anchor) => {
+        const t = svgEl("text", { x: X(day), y: height - 8, fill: "var(--muted)", "font-size": 11, "text-anchor": anchor }, svg);
+        t.textContent = label;
+        const b = t.getBBox();
+        return { t, left: b.x, right: b.x + b.width };
+      };
+      const GAP = 6;
+      const today = text(x1, "Today", "end");
+      let ticks, labels;
+      for (const every of range === "all" ? [1, 2, 3, 6, 12, 24, 36, 60, 120] : [1]) {
+        if (labels) for (const l of labels) l.t.remove();
+        ticks = historyTicks(range, x0, x1, every);
+        labels = ticks.filter(k => k.day < x1).map(k => text(k.day, k.text, "middle"));
+        const clear = labels.filter(l => l.right <= today.left - GAP);
+        if (clear.every((l, i) => !i || l.left - clear[i - 1].right >= GAP)) break;
+      }
+      for (const k of ticks) {
+        svgEl("line", { class: "history-date-line", x1: X(k.day), x2: X(k.day), y1: pad.top, y2: height - pad.bottom,
+                        stroke: "var(--border)", "stroke-width": 1, opacity: 0.6 }, svg);
+      }
+      let edge = today.left, startRight = -Infinity;
+      const start = range === "all" && labels.filter(l => l.right <= today.left - GAP).length < 2 ? text(x0, dayLabel(x0, false), "start") : null;
+      if (start) { if (start.right <= today.left - GAP) startRight = start.right; else start.t.remove(); }
+      for (let i = labels.length - 1; i >= 0; i--) {
+        const l = labels[i];
+        if (l.right <= edge - GAP && l.left >= startRight + GAP) edge = l.left;
+        else l.t.remove();
+      }
+      // keep the dates in the drawing in reading order, "Today" last
+      if (start && start.t.parentNode) svg.appendChild(start.t);
+      for (const l of labels) if (l.t.parentNode) svg.appendChild(l.t);
+      svg.appendChild(today.t);
+    }
+
     // A tidy gap between grid lines: 1, 2, 5, 10, 20, 50...
     function niceStep(max) {
       const raw = Math.max(max / 4, 1);
@@ -7626,9 +7686,10 @@
         ? `${plural(data.undated, "unit")} with no date, counted from the start.`
         : "";
 
-      // The points: the start of the chosen range, then every day something changed.
-      const span = settings.historyRange === "all" ? Infinity : Number(settings.historyRange);
-      const startDay = Math.max(data.first, data.today - span);
+      // The points: the first day drawn, then every day something changed. TL1: the axis covers the whole chosen period,
+      // even before the first entry, but nothing is drawn before it.
+      const axisStart = settings.historyRange === "all" ? data.first : data.today - Number(settings.historyRange);
+      const startDay = Math.max(data.first, axisStart);
       const points = [startDay, ...data.changeDays.filter(d => d > startDay)].map(data.valuesOn);
       const valueAt = (day) => { let p = points[0]; for (const q of points) if (q.day <= day) p = q; return p; };
 
@@ -7636,7 +7697,7 @@
       const width = Math.max(260, box.clientWidth);
       const height = width < 500 ? 210 : 270;
       const pad = { left: 38, right: 44, top: 12, bottom: 28 };
-      const x0 = startDay, x1 = data.today;
+      const x0 = axisStart, x1 = data.today;
       const step = niceStep(Math.max(...points.map(p => p.added), 1));
       const top = Math.max(step, Math.ceil(Math.max(...points.map(p => p.added)) / step) * step);
       const X = (day) => pad.left + (day - x0) / (x1 - x0) * (width - pad.left - pad.right);
@@ -7651,20 +7712,9 @@
         const t = svgEl("text", { x: pad.left - 8, y: Y(v) + 4, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, svg);
         t.textContent = v;
       }
-      // Dates along the bottom.
-      const ticks = width < 500 ? 3 : 5;
       const withYear = x1 - x0 > 300;
-      // A9: a middle date is left out when it would repeat or crowd the one before it or the "Today" label.
-      let lastLabelX = -Infinity;
-      for (let i = 0; i < ticks; i++) {
-        const day = Math.round(x0 + (x1 - x0) * i / (ticks - 1));
-        const middle = i > 0 && i < ticks - 1;
-        if (middle && (X(day) - lastLabelX < 70 || X(x1) - X(day) < 56 || dayLabel(day, withYear) === dayLabel(x0, withYear))) continue;
-        lastLabelX = X(day);
-        const t = svgEl("text", { x: X(day), y: height - 8, fill: "var(--muted)", "font-size": 11,
-          "text-anchor": i === 0 ? "start" : i === ticks - 1 ? "end" : "middle" }, svg);
-        t.textContent = i === ticks - 1 ? "Today" : dayLabel(day, withYear);
-      }
+      box.appendChild(svg);   // TL1: on screen first, so the dates can be measured
+      drawHistoryDates(svg, settings.historyRange, x0, x1, X, height, pad);
 
       // The two lines, drawn as steps: a total stays flat until the day it changes.
       const stepPath = (key) => {
@@ -7696,7 +7746,7 @@
       tip.className = "chart-tip hidden";
       const show = (event) => {
         const rect = svg.getBoundingClientRect();
-        const px = Math.min(Math.max(event.clientX - rect.left, pad.left), width - pad.right);
+        const px = Math.min(Math.max(event.clientX - rect.left, X(points[0].day)), width - pad.right);
         const day = Math.round(x0 + (px - pad.left) / (width - pad.left - pad.right) * (x1 - x0));
         const p = valueAt(day);
         const x = X(day);
@@ -7723,7 +7773,7 @@
       hit.addEventListener("pointermove", show);
       hit.addEventListener("pointerdown", show);
       hit.addEventListener("pointerleave", hide);
-      box.append(svg, tip);
+      box.append(tip);
 
       // The same numbers as a table, newest first.
       const rows = points.slice().reverse().map(p =>
@@ -25344,13 +25394,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=230".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=231".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v230";
+    const APP_VERSION = "v231";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
