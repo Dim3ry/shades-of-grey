@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=231"></script>
-  <script src="early.js?v=231"></script>
+  <script src="mentor-looks.js?v=232"></script>
+  <script src="early.js?v=232"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -545,6 +545,12 @@
     .legend-key { display: inline-flex; align-items: center; gap: 6px; }
     .legend-key i { display: inline-block; width: 16px; height: 3px; border-radius: var(--radius-bar); background: var(--key); }
     .history-wrap { position: relative; }
+    /* TL2: Total | Each month. The Models / Wishlist switch, with a thumb that slides to the chosen half. */
+    .seg.thumb-seg { grid-template-columns: 1fr 1fr; position: relative; isolation: isolate; }
+    .seg.thumb-seg > .seg-thumb { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); pointer-events: none;
+      background: var(--accent-fill, var(--accent)); border-radius: var(--radius-control); transition: transform var(--motion-med) var(--motion-ease); }
+    .seg.thumb-seg:has(> [data-hview="bars"][aria-selected="true"]) > .seg-thumb { transform: translateX(calc(100% + 4px)); }
+    .seg.thumb-seg > button[aria-selected="true"] { background: none; }
     .range-chips { gap: 6px; }
     .range-chips .chip { padding: 8px 12px; min-height: 44px; }   /* v53: was 36 */
     .history-wrap svg { display: block; touch-action: pan-y; }   /* lets a finger drag sideways to read values */
@@ -3645,9 +3651,14 @@
       <!-- Progress over time: drawn by renderHistory() in the JavaScript. -->
       <div class="card" id="history-card">
         <h2>Progress timeline</h2>
+        <div class="seg thumb-seg hidden" id="history-view" role="tablist" aria-label="Graph view">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" role="tab" data-hview="total" aria-selected="true">Total</button>
+          <button type="button" role="tab" data-hview="bars" aria-selected="false">Each month</button>
+        </div>
         <div class="chips range-chips" id="history-range" style="margin: 0 0 12px;"></div>
         <div class="legend-row" id="history-legend">
-          <span class="legend-key"><i style="--key: var(--series-added);"></i>Added</span>
+          <span class="legend-key" id="history-added-key"><i style="--key: var(--series-added);"></i>Added</span>
           <span class="legend-key"><i style="--key: var(--series-painted);"></i>Painted</span>
         </div>
         <div class="history-wrap" id="history-chart"></div>
@@ -4066,6 +4077,7 @@
             <li>Tap any number, chart row or faction to jump to those units.</li>
             <li><strong>Repaint projects</strong> shows units you've flagged for a repaint.</li>
             <li><strong>Progress timeline</strong> shows how many models you've added and how many are painted (Done), day by day. Touch or hover over the graph to see the numbers for any day, or open <strong>Show as a table</strong>. The dates cover the whole period you pick, and the lines start at your first entry. It appears once you have a unit. <strong>Done</strong> means the first stage counted as finished, or any stage after it.</li>
+            <li>Switch from <strong>Total</strong> to <strong>Each month</strong> (<strong>Each week</strong> on 1 month) for bars of the models painted in each. Ones already Done when you added them aren't counted.</li>
             <li>Units added before the graph began count from its start. Deleted units drop out of its history.</li>
           </ul>
         </details>
@@ -4497,7 +4509,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=231" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=232" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4510,18 +4522,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=231"></script>
-  <script src="schemes.js?v=231"></script>
-  <script src="detail-recipes.js?v=231"></script>
-  <script src="basing-tips.js?v=231"></script>
-  <script src="mentor-tips.js?v=231"></script>
-  <script src="guides-data.js?v=231"></script>
-  <script src="guides-groups.js?v=231"></script>
-  <script src="mentor-data.js?v=231"></script>
-  <script src="mentor-engine.js?v=231"></script>
-  <script src="where-to-buy.js?v=231"></script>
-  <script src="photo-editor.js?v=231"></script>
-  <script src="changelog.js?v=231"></script>
-  <script src="app.js?v=231"></script>
+  <script src="colour.js?v=232"></script>
+  <script src="schemes.js?v=232"></script>
+  <script src="detail-recipes.js?v=232"></script>
+  <script src="basing-tips.js?v=232"></script>
+  <script src="mentor-tips.js?v=232"></script>
+  <script src="guides-data.js?v=232"></script>
+  <script src="guides-groups.js?v=232"></script>
+  <script src="mentor-data.js?v=232"></script>
+  <script src="mentor-engine.js?v=232"></script>
+  <script src="where-to-buy.js?v=232"></script>
+  <script src="photo-editor.js?v=232"></script>
+  <script src="changelog.js?v=232"></script>
+  <script src="app.js?v=232"></script>
 </body>
 </html>

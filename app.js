@@ -4890,12 +4890,15 @@
     //   [date, stage]         = the whole unit moved to that stage
     //   [date, stage, n]      = just model number n (0 = first) moved
     // Several changes on the same day for the same model keep only the last one.
+    // TL2: except the entry written when the unit was added, which is never written over: a change that same day
+    // is kept as a second entry, so "added unpainted, finished today" can be told from "added already Done".
     function logStage(model, stage, index) {
       if (!Array.isArray(model.log)) model.log = [];
       const date = todayISO();
       const entry = index === undefined ? [date, stage] : [date, stage, index];
       const last = model.log[model.log.length - 1];
-      if (last && last[0] === date && last[2] === entry[2]) model.log[model.log.length - 1] = entry;
+      const added = model.log.length === 1 && last[0] === model.added;   // TL2: the entry from when it was added
+      if (last && !added && last[0] === date && last[2] === entry[2]) model.log[model.log.length - 1] = entry;
       else model.log.push(entry);
     }
 
@@ -7536,17 +7539,27 @@
       return f.format(new Date(day * DAY_MS));
     }
 
-    // How many of a unit's models were Done at the end of a given day.
-    function doneOnDay(unit, day) {
+    // TL2: the Progress timeline's two views: "total" (two running lines) or "bars" (models painted in each period).
+    if (settings.historyView !== "bars") settings.historyView = "total";
+
+    // Each model's stage at the end of a given day. each(st), if given, sees the start and every change up to that day.
+    function stagesOnDay(unit, day, each) {
       const st = unit.start.slice();
       const log = unit.m.log;
+      if (each) each(st);
       for (let i = 0; i < log.length; i++) {
         const e = log[i];
         if (unit.days[i] > day) continue;   // LQ1 (LQ12): each diary date is read once (historyData), not again for every day of the graph
         if (e[2] === undefined) st.fill(e[1]);
         else if (e[2] < st.length) st[e[2]] = e[1];
+        if (each) each(st);
       }
-      return st.filter(isDone).length;
+      return st;
+    }
+
+    // How many of a unit's models were Done at the end of a given day.
+    function doneOnDay(unit, day) {
+      return stagesOnDay(unit, day).filter(isDone).length;
     }
 
     function historyData() {
@@ -7576,7 +7589,7 @@
         }
         return { day, added, done };
       };
-      return { today, first, valuesOn, undated: models.filter(m => !m.added).length,
+      return { today, first, units, valuesOn, undated: models.filter(m => !m.added).length,
                changeDays: [...days].sort((a, b) => a - b) };
     }
 
@@ -7654,6 +7667,146 @@
       return el;
     }
 
+    // TL2: the periods of the bar view, oldest first. 1 month: Monday to Sunday weeks. 3 months and 1 year: the last 3 or 12
+    // calendar months. All: every month since the first entry, or quarters or years when there are more than `most` bars.
+    // from and to are day numbers (both inside the period).
+    function historyPeriods(range, today, first, most) {
+      const periods = [];
+      if (range === "30") {
+        const monday = (day) => day - (new Date(day * DAY_MS).getUTCDay() + 6) % 7;
+        for (let day = monday(today - 30); day <= today; day += 7) {
+          const year = new Date(day * DAY_MS).getUTCFullYear();
+          periods.push({ from: day, to: day + 6, label: dayLabel(day, false), long: `${dayLabel(day, false)} ${year}` });
+        }
+        return { unit: "week", periods };
+      }
+      // months counted from year 0, so they're easy to step through
+      const monthOf = (day) => { const d = new Date(day * DAY_MS); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+      const startOf = (month) => Date.UTC(Math.floor(month / 12), month % 12, 1) / DAY_MS;
+      const last = monthOf(today);
+      const start = range === "90" ? last - 2 : range === "365" ? last - 11 : monthOf(first);
+      let size = 1;
+      if (range === "all") {
+        const bars = (n) => Math.floor(last / n) - Math.floor(start / n) + 1;
+        size = bars(1) <= most ? 1 : bars(3) <= most ? 3 : 12;
+      }
+      monthFormat = monthFormat || new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+      const name = (month) => monthFormat.format(new Date(startOf(month) * DAY_MS));
+      for (let month = Math.floor(start / size) * size; month <= last; month += size) {
+        const year = Math.floor(month / 12);
+        const period = { from: startOf(month), to: startOf(month + size) - 1, year };
+        if (size === 12) { period.label = period.long = String(year); delete period.year; }
+        else if (size === 3) { period.label = `Q${month % 12 / 3 + 1}`; period.long = `${name(month)} to ${name(month + 2)} ${year}`; }
+        else { period.label = name(month); period.long = `${name(month)} ${year}`; }
+        periods.push(period);
+      }
+      return { unit: size === 1 ? "month" : size === 3 ? "quarter" : "year", periods };
+    }
+
+    // TL2: how many models were painted in each period. A model counts where it is Done at the end of the period and
+    // was not Done when the period began. A unit added during the period counts its models that were not Done at any
+    // point in it, so ones added already Done never count. A model moved back and painted again within one period
+    // counts once at most; no period can go below zero.
+    function paintedPerPeriod(units, periods) {
+      return periods.map(({ from, to }) => {
+        let total = 0;
+        for (const unit of units) {
+          if (unit.from > to) continue;
+          let notDone;
+          if (unit.from >= from) {
+            notDone = new Array(unit.count).fill(false);
+            stagesOnDay(unit, to, (st) => st.forEach((s, i) => { if (!isDone(s)) notDone[i] = true; }));
+          } else {
+            notDone = stagesOnDay(unit, from - 1).map(s => !isDone(s));
+          }
+          total += stagesOnDay(unit, to).filter((s, i) => isDone(s) && notDone[i]).length;
+        }
+        return total;
+      });
+    }
+
+    // TL2: the bars, each with its number above and its dates below (some dates are left out when they'd touch).
+    function drawHistoryBars(box, data) {
+      const width = Math.max(260, box.clientWidth);
+      const height = width < 500 ? 210 : 270;
+      const pad = { left: 4, right: 4, top: 20, bottom: 36 };
+      const most = Math.max(12, Math.floor((width - 56) / 24));
+      const { unit, periods } = historyPeriods(settings.historyRange, data.today, data.first, most);
+      const counts = paintedPerPeriod(data.units, periods);
+      const total = counts.reduce((a, b) => a + b, 0);
+      if (!total) return null;
+
+      const heading = { week: "Week from", month: "Month", quarter: "Quarter", year: "Year" }[unit];
+      const svg = svgEl("svg", { class: "history-bars", width, height, viewBox: `0 0 ${width} ${height}`, role: "img",
+        "aria-label": `Models painted each ${unit}. ${total} in all. ` +
+          periods.map((p, i) => counts[i] ? `${unit === "week" ? "Week from " : ""}${p.long}: ${counts[i]}.` : "").filter(Boolean).join(" ") });
+      box.appendChild(svg);   // on screen first, so the words can be measured
+      const slot = (width - pad.left - pad.right) / periods.length;
+      const barWidth = Math.max(3, Math.min(44, slot * 0.64));
+      const base = height - pad.bottom;
+      const top = Math.max(...counts);
+      const middle = (i) => pad.left + slot * (i + 0.5);
+      svgEl("line", { x1: pad.left, x2: width - pad.right, y1: base, y2: base, stroke: "var(--border)", "stroke-width": 1 }, svg);
+      counts.forEach((count, i) => {
+        if (!count) return;
+        const h = Math.max(2, count / top * (base - pad.top));
+        const r = Math.min(3, h, barWidth / 2), x = middle(i) - barWidth / 2, y = base - h;
+        svgEl("path", { class: "history-bar", fill: "var(--series-painted)",
+          d: `M ${x} ${base} V ${y + r} Q ${x} ${y} ${x + r} ${y} H ${x + barWidth - r} Q ${x + barWidth} ${y} ${x + barWidth} ${y + r} V ${base} Z` }, svg);
+        const t = svgEl("text", { class: "history-bar-count", x: middle(i), y: y - 5, "text-anchor": "middle",
+                                  fill: "var(--text)", "font-size": 12, "font-weight": 600 }, svg);
+        t.textContent = count;
+      });
+      // Dates: all of them if they fit, else every second (then third...) one, always keeping the newest.
+      // The year goes on a second line under the first date of each year, when the bars cover more than one.
+      const years = new Set(periods.map(p => p.year).filter(y => y !== undefined)).size > 1;
+      const word = (i, text, line) => {
+        const t = svgEl("text", { class: line ? "history-bar-year" : "history-bar-date", x: middle(i), y: base + 15 + line * 14,
+                                  "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, svg);
+        t.textContent = text;
+        const b = t.getBBox();
+        if (b.x < 0) t.setAttribute("x", middle(i) - b.x);   // never off either edge
+        else if (b.x + b.width > width) t.setAttribute("x", middle(i) - (b.x + b.width - width));
+        return t;
+      };
+      for (let every = 1; every <= periods.length; every++) {
+        const shown = periods.map((p, i) => i).filter(i => (periods.length - 1 - i) % every === 0);
+        const drawn = shown.map(i => word(i, periods[i].label, 0));
+        let year = null;
+        for (const i of shown) {
+          if (!years || periods[i].year === year) continue;
+          year = periods[i].year;
+          drawn.push(word(i, String(year), 1));
+        }
+        const boxes = drawn.map(t => t.getBBox());
+        const touching = boxes.some((a, i) => boxes.some((b, j) => j > i && Math.abs(a.y - b.y) < 6 && a.x < b.x + b.width + 4 && b.x < a.x + a.width + 4));
+        if (!touching || every === periods.length) break;
+        for (const t of drawn) t.remove();
+      }
+      const rows = periods.map((p, i) => `<tr><td>${p.long}</td><td>${counts[i]}</td></tr>`).reverse().join("");
+      return `<table><thead><tr><th>${heading}</th><th>Painted</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    // TL2: Total | Each month (Each week on 1 month). Left and right arrow keys move between the two.
+    const historyViewSwitch = document.getElementById("history-view");
+    function setHistoryView(view) {
+      if (settings.historyView === view) return;
+      settings.historyView = view;
+      saveSettings();
+      renderHistory();
+    }
+    historyViewSwitch.addEventListener("click", (event) => {
+      const b = event.target.closest("button[data-hview]");
+      if (b) setHistoryView(b.dataset.hview);
+    });
+    historyViewSwitch.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const b = historyViewSwitch.querySelector(`button[data-hview="${event.key === "ArrowLeft" ? "total" : "bars"}"]`);
+      b.focus();
+      setHistoryView(b.dataset.hview);
+    });
+
     function renderHistory() {
       const box = document.getElementById("history-chart");
       const note = document.getElementById("history-note");
@@ -7674,12 +7827,23 @@
           renderHistory();
         }));
       }
-      for (const el of [rangeChips, legend, tableBox]) el.classList.toggle("hidden", !ready);
+      const bars = ready && settings.historyView === "bars";
+      for (const b of historyViewSwitch.querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.hview === settings.historyView));
+      historyViewSwitch.querySelector('[data-hview="bars"]').textContent = settings.historyRange === "30" ? "Each week" : "Each month";
+      for (const el of [historyViewSwitch, rangeChips, legend, tableBox]) el.classList.toggle("hidden", !ready);
+      document.getElementById("history-added-key").classList.toggle("hidden", bars);
       box.innerHTML = "";
       if (!ready) {
         note.textContent = models.length
           ? "Graph starts today."
           : "No units yet.";
+        return;
+      }
+      if (bars) {
+        const table = drawHistoryBars(box, data);
+        note.textContent = table ? "" : "Nothing painted in this time.";
+        for (const el of [legend, tableBox]) el.classList.toggle("hidden", !table);
+        document.getElementById("history-table").innerHTML = table || "";
         return;
       }
       note.textContent = data.undated
@@ -11163,6 +11327,7 @@
       lqSegEnd();
       const b = event.target instanceof Element ? event.target.closest(".seg > button") : null;
       if (b && b.parentElement.classList.contains("tab-row")) return;   // AB7b: the section tab rows slide their own underline (below)
+      if (b && b.parentElement.classList.contains("thumb-seg")) return;   // TL2: this switch slides its own thumb
       if (!b || !lqOn() || !(window.KeyframeEffect && "pseudoElement" in KeyframeEffect.prototype)) return;   // (older browsers: the instant change)
       const seg = b.parentElement, buttons = lqSegButtons(seg);
       const old = buttons.findIndex(x => x.getAttribute("aria-selected") === "true");
@@ -25394,13 +25559,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=231".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=232".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v231";
+    const APP_VERSION = "v232";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -26547,7 +26712,7 @@
     // own copy in memory and saved over the other's changes. Now, when the OTHER window
     // saves, the browser tells this one (the "storage" event) and we load its changes.
     // Screen choices (which tab is open, sort order...) stay this window's own.
-    const VIEW_ONLY_SETTINGS = ["tab", "recipeView", "historyRange", "paintSort", "paletteLayout", "lastGame", "lastFaction", "unitSort", "foldedGames"];
+    const VIEW_ONLY_SETTINGS = ["tab", "recipeView", "historyRange", "historyView", "paintSort", "paletteLayout", "lastGame", "lastFaction", "unitSort", "foldedGames"];
     const withoutViewSettings = (s) => {
       const copy = { ...s };
       for (const key of VIEW_ONLY_SETTINGS) delete copy[key];
