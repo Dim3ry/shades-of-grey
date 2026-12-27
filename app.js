@@ -7783,8 +7783,16 @@
         if (!touching || every === periods.length) break;
         for (const t of drawn) t.remove();
       }
-      const rows = periods.map((p, i) => `<tr><td>${p.long}</td><td>${counts[i]}</td></tr>`).reverse().join("");
-      return `<table><thead><tr><th>${heading}</th><th>Painted</th></tr></thead><tbody>${rows}</tbody></table>`;
+      const table = document.createElement("table");
+      const row = (section, tag, words) => {
+        const tr = document.createElement("tr");
+        tr.append(...words.map(w => Object.assign(document.createElement(tag), { textContent: w })));
+        section.append(tr);
+      };
+      row(table.createTHead(), "th", [heading, "Painted"]);
+      const body = table.createTBody();
+      for (let i = periods.length - 1; i >= 0; i--) row(body, "td", [periods[i].long, counts[i]]);
+      return table;
     }
 
     // TL2: Total | Each month (Each week on 1 month). Left and right arrow keys move between the two.
@@ -7843,7 +7851,7 @@
         const table = drawHistoryBars(box, data);
         note.textContent = table ? "" : "Nothing painted in this time.";
         for (const el of [legend, tableBox]) el.classList.toggle("hidden", !table);
-        document.getElementById("history-table").innerHTML = table || "";
+        document.getElementById("history-table").replaceChildren(...(table ? [table] : []));
         return;
       }
       note.textContent = data.undated
