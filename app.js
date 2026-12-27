@@ -7703,26 +7703,34 @@
       return { unit: size === 1 ? "month" : size === 3 ? "quarter" : "year", periods };
     }
 
-    // TL2: how many models were painted in each period. A model counts where it is Done at the end of the period and
-    // was not Done when the period began. A unit added during the period counts its models that were not Done at any
-    // point in it, so ones added already Done never count. A model moved back and painted again within one period
-    // counts once at most; no period can go below zero.
+    // TL3: for each of a unit's models, the day it last went from not Done to Done, if it is Done still; else null. So a
+    // model moved back out of Done leaves the bar it was in, and finished again it counts once, on that later day. One added
+    // already Done has no such day unless it is moved back and finished again. Days are compared by how they ended (the
+    // first day against the stage it was added at), so a slip put right the same day changes nothing. The diary is only read.
+    function paintedDays(unit) {
+      let was = unit.start.map(isDone);
+      const since = was.map(() => null);
+      for (const day of [...new Set(unit.days)].sort((a, b) => a - b)) {
+        const now = stagesOnDay(unit, day).map(isDone);
+        now.forEach((done, i) => {
+          if (!done) since[i] = null;
+          else if (!was[i]) since[i] = day;
+        });
+        was = now;
+      }
+      return since;
+    }
+
+    // TL2: how many models were painted in each period: each model in the period of its day above, so never twice.
     function paintedPerPeriod(units, periods) {
-      return periods.map(({ from, to }) => {
-        let total = 0;
-        for (const unit of units) {
-          if (unit.from > to) continue;
-          let notDone;
-          if (unit.from >= from) {
-            notDone = new Array(unit.count).fill(false);
-            stagesOnDay(unit, to, (st) => st.forEach((s, i) => { if (!isDone(s)) notDone[i] = true; }));
-          } else {
-            notDone = stagesOnDay(unit, from - 1).map(s => !isDone(s));
-          }
-          total += stagesOnDay(unit, to).filter((s, i) => isDone(s) && notDone[i]).length;
+      const counts = periods.map(() => 0);
+      for (const unit of units) {
+        for (const day of paintedDays(unit)) {
+          const k = day === null ? -1 : periods.findIndex(p => day >= p.from && day <= p.to);
+          if (k >= 0) counts[k]++;
         }
-        return total;
-      });
+      }
+      return counts;
     }
 
     // TL2: the bars, each with its number above and its dates below (some dates are left out when they'd touch).
@@ -25567,13 +25575,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=232".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=233".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v232";
+    const APP_VERSION = "v233";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
