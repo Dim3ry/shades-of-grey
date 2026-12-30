@@ -11,6 +11,9 @@
         "On iPhone and iPad, the install card and Help now say to add Minifolio to your Home Screen before adding models.",
         "If you've already added some in Safari, save a full backup first and restore it from the new icon."
       ] },
+      { version: "v234", date: "30 Dec 2026", changes: [
+        "With Counting visits on, the app now counts each device once a month and saves that month on the device. Help, Privacy says more."
+      ] },
       { version: "v233", date: "27 Dec 2026", changes: [
         "In the Progress timeline bars, a model you move back out of Done now leaves the bar it was in. Finish it again and it counts once, when you last finished it."
       ] },
