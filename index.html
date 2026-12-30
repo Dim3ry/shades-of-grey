@@ -1943,7 +1943,7 @@
     .fold-mark { flex: none; width: 10px; height: 10px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
     .fold-button[aria-expanded="true"] .fold-mark { transform: rotate(-135deg) translate(-2px, -2px); }
     /* v53: a whole Settings card that folds shut (Faction colours, Paint brands). The heading is the button. */
-    /* IOS1: the iPhone card's buttons: the backup button (only with units of your own) and Got it, which stays on the right. */
+    /* IOS1: the iPhone card's buttons: the backup button (only with something of your own) and Got it, which stays on the right. */
     .iphone-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
     #iphone-backup { flex: 1 1 220px; }
     .card-fold > h2 { margin: 0; }
@@ -3620,10 +3620,10 @@
     <!-- ===== TAB 1: Dashboard ===== -->
     <section id="view-dashboard">
       <!-- v14: only shown on an iPhone or iPad when the app is open in Safari itself. IOS1: "install first". The first paragraph is for
-           someone with no units of their own, the second (with the backup button) for someone who has some. -->
+           someone with nothing of their own, the second (with the backup button) for someone who has something. -->
       <div class="card notice-card hidden" id="iphone-warning" role="note">
         <p id="iphone-steps"><strong>Install first, then add your models.</strong> In Safari, tap Share (on newer iPhones, the three dots first), then <strong>Add to Home Screen</strong>. Leave <strong>Open as Web App</strong> on and open Minifolio from the new icon.</p>
-        <p id="iphone-steps-own" class="hidden"><strong>Before installing, save a backup with photos:</strong> models added in Safari don't move across by themselves. Then tap Share (on newer iPhones, the three dots first), <strong>Add to Home Screen</strong>, open Minifolio from the new icon and restore the backup.</p>
+        <p id="iphone-steps-own" class="hidden"><strong>Before installing, save a backup with photos:</strong> what you've added in Safari doesn't move across by itself. Then tap Share (on newer iPhones, the three dots first), <strong>Add to Home Screen</strong>, open Minifolio from the new icon and restore the backup.</p>
         <p id="iphone-reason">Safari can delete saved data if the app isn't opened for a while.</p>
         <div class="iphone-buttons">
           <button type="button" class="primary-button hidden" id="iphone-backup">Save full backup with photos</button>
@@ -4198,7 +4198,7 @@
           <ul>
             <li>Open the app's web address in Chrome, then use the menu (⋮) and choose <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
             <li>It works with no internet. Updates arrive next time you open it online; you may need to close and reopen it once.</li>
-            <li id="help-iphone-install"><strong>On an iPhone or iPad</strong>, install before adding your models. In Safari, tap Share (on newer iPhones, the three dots first), then <strong>Add to Home Screen</strong>. Leave <strong>Open as Web App</strong> on and open Minifolio from the new icon. If you've already added models, first <strong>Save full backup with photos</strong>, then restore it from the new icon (<strong>Settings → Backups → Restore backup</strong>): they don't move across by themselves. Installing matters because Safari can clear a website's saved data (photos included) if it isn't opened for a week, but not for apps added to the Home Screen.</li>
+            <li id="help-iphone-install"><strong>On an iPhone or iPad</strong>, install before adding your models. In Safari, tap Share (on newer iPhones, the three dots first), then <strong>Add to Home Screen</strong>. Leave <strong>Open as Web App</strong> on and open Minifolio from the new icon. If you've already added anything of your own (models, recipes, paints and so on), first <strong>Save full backup with photos</strong>, then restore it from the new icon (<strong>Settings → Backups → Restore backup</strong>): it doesn't move across by itself. Installing matters because Safari can clear a website's saved data (photos included) if it isn't opened for a week, but not for apps added to the Home Screen.</li>
             <li id="help-iphone-inapp">A link opened inside another app may need <strong>Open in Safari</strong> first.</li>
           </ul>
         </details>

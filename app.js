@@ -5796,6 +5796,7 @@
       backMenu.setAttribute("aria-label", name === "shopping" && shoppingFrom ? "Back" : "Back to menu");   // SHP2: on Shopping the arrow returns to where you came from
       if (name === "about") { closeCreditsFolds(); renderThanks(); }   // CR1, FB3: the Thanks section is part of About now
       if (name === "recipes" && settings.recipeView === "guides") renderRecipes();   // v35, NAV1: Guides is built fresh each time, from your palette and units as they are now
+      if (name === "dashboard") renderIphoneWarning();   // IOS1: a recipe or paint may have been added since
       if (name === "dashboard") renderPaletteTile();   // X4: the palette may have changed since the Dashboard was last drawn
       if (name === "dashboard") renderHistory();   // the graph needs to be on screen to measure its width
       window.scrollTo(0, 0);
@@ -25551,7 +25552,7 @@
     // it isn't opened for 7 days. Apps added to the Home Screen are safe. So if the app is
     // open in Safari itself, show a card on the dashboard saying so. "Got it" hides it
     // for 30 days.
-    // IOS1: the Home Screen app and Safari don't share saved data, so the card says to install first. With units of your own
+    // IOS1: the Home Screen app and Safari don't share saved data, so the card says to install first. With anything of your own
     // (examples don't count) it says to save a full backup first and restore it in the installed app.
     function isAppleMobile() {
       return /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -25563,8 +25564,21 @@
     function iphoneWarningWanted() {
       return isAppleMobile() && !openedFromHomeScreen() && daysSince(settings.iphoneWarningHidden) > 30;
     }
+    // IOS1: is there anything here that is the person's own and would be left behind in Safari? Everything a full backup carries,
+    // except the examples (unless changed) and choices of look or order (theme, brands switched off, sorting and the like).
+    function hasOwnData() {
+      const added = (list, ...usual) => (list || []).some(x => !usual.some(u => u.some(y => sameText(x, y))));
+      const stages = STAGES.join("\n");
+      return models.some(m => m.example !== true || exampleUnitChanged(m)) ||
+        book.recipes.some(r => r.example !== true) || book.schemes.some(s => s.example !== true) ||
+        book.paints.some(p => p.example !== true || paintStatus(p) !== "") ||
+        (book.gear || []).length > 0 || wishes().length > 0 ||
+        added(book.parts, DEFAULT_PARTS, [WHOLE_MODEL]) || added(book.techniques, DEFAULT_TECHNIQUES, V15_TECHNIQUES) ||
+        ![DEFAULT_STAGES, V137_DEFAULT_STAGES, ORIGINAL_STAGES].some(list => list.join("\n") === stages) ||
+        Object.keys(settings.factionColours || {}).length > 0 || usingCustom();
+    }
     function renderIphoneWarning() {
-      const own = models.some(m => m.example !== true);
+      const own = hasOwnData();
       document.getElementById("iphone-warning").classList.toggle("hidden", !iphoneWarningWanted());
       document.getElementById("iphone-steps").classList.toggle("hidden", own);
       document.getElementById("iphone-steps-own").classList.toggle("hidden", !own);
