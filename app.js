@@ -5796,6 +5796,7 @@
       backMenu.setAttribute("aria-label", name === "shopping" && shoppingFrom ? "Back" : "Back to menu");   // SHP2: on Shopping the arrow returns to where you came from
       if (name === "about") { closeCreditsFolds(); renderThanks(); }   // CR1, FB3: the Thanks section is part of About now
       if (name === "recipes" && settings.recipeView === "guides") renderRecipes();   // v35, NAV1: Guides is built fresh each time, from your palette and units as they are now
+      if (name === "dashboard") renderIphoneWarning();   // IOS1: a recipe or paint may have been added since
       if (name === "dashboard") renderPaletteTile();   // X4: the palette may have changed since the Dashboard was last drawn
       if (name === "dashboard") renderHistory();   // the graph needs to be on screen to measure its width
       window.scrollTo(0, 0);
@@ -6837,6 +6838,7 @@
       staleTabs.delete(name);
       if (name === "dashboard") {
         renderDashboard();
+        renderIphoneWarning();   // IOS1: its words follow whether you have units of your own
         renderFeedbackCard(); renderBackupNudge();   // Dashboard cards that renderUnits used to draw for it
       } else if (name === "units") renderUnits();
       else if (name === "recipes") renderRecipes();
@@ -16137,7 +16139,6 @@
         ["stages", "About stages", ["stages-explain"]],
         ["faction-colours", "About faction colours", ["faction-colour-hint"]],
         ["your-data", "Where it is kept", ["data-summary", "photo-summary", "storage-note", "restore-examples-hint"]],
-        ["iphone", "The steps", ["iphone-steps"]],   // v53: the warning and the reason stay in view; the steps fold
       ];
       for (const [key, label, ids] of groups) {
         const nodes = ids.map(id => document.getElementById(id)).filter(Boolean);
@@ -25551,6 +25552,8 @@
     // it isn't opened for 7 days. Apps added to the Home Screen are safe. So if the app is
     // open in Safari itself, show a card on the dashboard saying so. "Got it" hides it
     // for 30 days.
+    // IOS1: the Home Screen app and Safari don't share saved data, so the card says to install first. With anything of your own
+    // (examples don't count) it says to save a full backup first and restore it in the installed app.
     function isAppleMobile() {
       return /iPhone|iPad|iPod/.test(navigator.userAgent) ||
              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // newer iPads say "Mac"
@@ -25561,10 +25564,31 @@
     function iphoneWarningWanted() {
       return isAppleMobile() && !openedFromHomeScreen() && daysSince(settings.iphoneWarningHidden) > 30;
     }
-    function showIphoneWarning() {
+    // IOS1: is there anything here that is the person's own and would be left behind in Safari? Everything a full backup carries,
+    // except the examples (unless changed) and choices of look or order (theme, brands switched off, sorting and the like).
+    function hasOwnData() {
+      const added = (list, ...usual) => (list || []).some(x => !usual.some(u => u.some(y => sameText(x, y))));
+      const stages = STAGES.join("\n");
+      return models.some(m => m.example !== true || exampleUnitChanged(m)) ||
+        book.recipes.some(r => r.example !== true) || book.schemes.some(s => s.example !== true) ||
+        book.paints.some(p => p.example !== true || paintStatus(p) !== "") ||
+        (book.gear || []).length > 0 || wishes().length > 0 ||
+        added(book.parts, DEFAULT_PARTS, [WHOLE_MODEL]) || added(book.techniques, DEFAULT_TECHNIQUES, V15_TECHNIQUES) ||
+        ![DEFAULT_STAGES, V137_DEFAULT_STAGES, ORIGINAL_STAGES].some(list => list.join("\n") === stages) ||
+        Object.keys(settings.factionColours || {}).length > 0 || usingCustom();
+    }
+    function renderIphoneWarning() {
+      const own = hasOwnData();
       document.getElementById("iphone-warning").classList.toggle("hidden", !iphoneWarningWanted());
+      document.getElementById("iphone-steps").classList.toggle("hidden", own);
+      document.getElementById("iphone-steps-own").classList.toggle("hidden", !own);
+      document.getElementById("iphone-backup").classList.toggle("hidden", !own);
+    }
+    function showIphoneWarning() {
+      renderIphoneWarning();
       renderBackupNudge();   // v57: the backup card waits while the iPhone warning is up
     }
+    document.getElementById("iphone-backup").addEventListener("click", () => document.getElementById("full-export-button").click());   // IOS1: the same full backup as Settings
     document.getElementById("iphone-warning-ok").addEventListener("click", () => {
       settings.iphoneWarningHidden = todayISO();
       saveSettings();
@@ -25575,13 +25599,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=234".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=235".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v234";
+    const APP_VERSION = "v235";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.

@@ -11,7 +11,7 @@ What changed:
      the colour wheel caption, the light mode note in Settings, Colours.
  F9  The save-failed banner uses theme variables.
  F10 The always-dark surfaces (photo viewer, question box backdrop, viewer arrows, camera) are named variables.
- F13 The iPhone card keeps the warning and the reason in view; the Add to Home Screen steps are behind More info.
+ F13 The iPhone card keeps its warning in view. (IOS1, v235: the Add to Home Screen steps are in view too, not behind More info.)
  F14 Faction colours and Paint brands fold shut as whole cards (the heading is a 44 px button with aria-expanded).
  Also: the three v34 checks about the Recipes examples card were brought up to date (the card text sits behind More info).
 
@@ -359,17 +359,10 @@ def main():
             card = ip.locator("#iphone-warning")
             check(f"{width} px: the card shows on an iPhone in Safari", card.is_visible())
             seen = ip.inner_text("#iphone-warning")
-            check(f"{width} px: the warning and the reason stay in view", "Keep your data safe on iPhone." in seen and "Safari can delete this app's saved units and photos if you don't open it for 7 days" in seen
-                  and "Add it to your Home Screen to stop that." in seen, seen)
-            check(f"{width} px: the Add to Home Screen steps are behind More info", "Share button" not in seen and "Share button" in ip.text_content("#iphone-steps"))
-            btn = ip.locator("#iphone-warning .more-info-button")
-            check(f"{width} px: More info there has aria-expanded false and is 44 px", btn.get_attribute("aria-expanded") == "false" and btn.bounding_box()["height"] >= 43.5)
-            old_height = {360: 225, 390: 205}[width]   # measured on v52 (the sweep)
-            row = ip.evaluate("() => { const a = document.querySelector('#iphone-warning .more-info-button').getBoundingClientRect(), b = document.getElementById('iphone-warning-ok').getBoundingClientRect(); return [Math.abs(a.top - b.top) < 6, a.right <= b.left + 1]; }")
-            check(f"{width} px: More info and Got it share one row", row == [True, True], row)
+            # IOS1 (v235): the card now says "install first", so the steps are in view (no More info fold) and the warning is one short line.
+            check(f"{width} px: the install steps and the warning are in view", "Install first, then add your models." in seen or "Before installing, save a backup with photos:" in seen, seen)
+            check(f"{width} px: the reason to install is in view", "Safari can delete saved data if the app isn't opened for a while." in seen, seen)
             check(f"{width} px: Got it is a full 44 px target", ip.locator("#iphone-warning-ok").bounding_box()["height"] >= 43.5)
-            press(ip, btn)
-            check(f"{width} px: More info shows the steps", "Tap Safari's Share button, then Add to Home Screen, and open it from there." in ip.inner_text("#iphone-warning"))
             ip.locator("#iphone-warning-ok").click()
             ip.wait_for_timeout(150)
             check(f"{width} px: Got it still hides the card", not ip.locator("#iphone-warning").is_visible())

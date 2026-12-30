@@ -7,6 +7,10 @@
 
     // ================= THE CHANGELOG (the Updates tab's list: add one entry at the top for each version) =================
     const CHANGELOG = [
+      { version: "v235", date: "30 Dec 2026", changes: [
+        "On iPhone and iPad, the install card and Help now say to add Minifolio to your Home Screen before adding models.",
+        "If you've already added anything of your own in Safari, save a full backup first and restore it from the new icon."
+      ] },
       { version: "v234", date: "30 Dec 2026", changes: [
         "With Counting visits on, the app now counts each device once a month and saves that month on the device. Help, Privacy says more."
       ] },

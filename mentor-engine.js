@@ -851,7 +851,7 @@
     { key: "app:install", label: "Help: Installing on your phone", alone: ["work offline", "works offline", "use it offline", "without internet", "without wifi", "no internet", "install the app", "install minifolio", "add to home screen", "home screen", "homescreen", "app store", "play store"],
       with: ["install", "offline", "internet", "android", "iphone", "update", "download", "phone", "work", "works"],
       only: ["install", "offline", "internet", "download"],
-      lead: "Minifolio works with no internet once it has loaded. To install it, open it in Chrome and choose Add to Home screen, or on an iPhone use Safari's Share button and Add to Home Screen." },
+      lead: "Minifolio works with no internet once it has loaded. To install it, open it in Chrome and choose Add to Home screen, or on an iPhone tap Share in Safari (on newer iPhones, the three dots first), then Add to Home Screen, before adding your models." },
     { key: "app:mentor", label: "Help: Getting started", alone: ["chatgpt", "chatbot", "who are you", "what can you do", "are you ai", "are you an ai", "are you a bot", "are you real", "real person", "are you human", "is mentor ai", "mentor work", "mentor works"],
       with: ["ai", "work", "works", "bot", "robot", "human"], you: ["ai", "bot", "chatbot", "human"], only: ["ai"],
       lead: "It looks things up in the guides on this phone and works offline." },

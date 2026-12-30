@@ -58,8 +58,8 @@
        (applyAppearance in app.js) takes over once the app starts.
        U6b: mentor-looks.js (the Mentor orb's three looks and five states, plain data: MENTOR_LOOKS and MENTOR_LOOKS_CSS) loads
        just before it, so early.js can put the chosen look and its styles on the page before the first frame (LR1). -->
-  <script src="mentor-looks.js?v=234"></script>
-  <script src="early.js?v=234"></script>
+  <script src="mentor-looks.js?v=235"></script>
+  <script src="early.js?v=235"></script>
 
   <style>
     /* ===== CSS: this section controls how everything LOOKS. ===== */
@@ -1943,14 +1943,9 @@
     .fold-mark { flex: none; width: 10px; height: 10px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
     .fold-button[aria-expanded="true"] .fold-mark { transform: rotate(-135deg) translate(-2px, -2px); }
     /* v53: a whole Settings card that folds shut (Faction colours, Paint brands). The heading is the button. */
-    /* v53: the iPhone card. The warning and the reason sit on top; More info and Got it share one row; the steps open underneath. (:not(.hidden)
-       so the card still hides when it should.) */
-    #iphone-warning:not(.hidden) { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; }
-    #iphone-warning > p { grid-column: 1 / -1; margin: 0 0 6px; }
-    #iphone-warning > .more-info { display: contents; }
-    #iphone-warning .more-info-button { grid-row: 2; grid-column: 1; }
-    #iphone-warning .more-info-panel { grid-row: 3; grid-column: 1 / -1; }
-    #iphone-warning-ok { grid-row: 2; grid-column: 2; }
+    /* IOS1: the iPhone card's buttons: the backup button (only with something of your own) and Got it, which stays on the right. */
+    .iphone-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+    #iphone-backup { flex: 1 1 220px; }
     .card-fold > h2 { margin: 0; }
     .card-fold-button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
     .card-fold-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -3624,11 +3619,16 @@
 
     <!-- ===== TAB 1: Dashboard ===== -->
     <section id="view-dashboard">
-      <!-- v14: only shown on an iPhone or iPad when the app is open in Safari itself. -->
+      <!-- v14: only shown on an iPhone or iPad when the app is open in Safari itself. IOS1: "install first". The first paragraph is for
+           someone with nothing of their own, the second (with the backup button) for someone who has something. -->
       <div class="card notice-card hidden" id="iphone-warning" role="note">
-        <p id="iphone-reason"><strong>Keep your data safe on iPhone.</strong> Safari can delete this app's saved units and photos if you don't open it for 7 days. Add it to your Home Screen to stop that.</p>
-        <p id="iphone-steps">Tap Safari's Share button, then <strong>Add to Home Screen</strong>, and open it from there.</p>
-        <button class="plain-button" id="iphone-warning-ok">Got it</button>
+        <p id="iphone-steps"><strong>Install first, then add your models.</strong> In Safari, tap Share (on newer iPhones, the three dots first), then <strong>Add to Home Screen</strong>. Leave <strong>Open as Web App</strong> on and open Minifolio from the new icon.</p>
+        <p id="iphone-steps-own" class="hidden"><strong>Before installing, save a backup with photos:</strong> what you've added in Safari doesn't move across by itself. Then tap Share (on newer iPhones, the three dots first), <strong>Add to Home Screen</strong>, open Minifolio from the new icon and restore the backup.</p>
+        <p id="iphone-reason">Safari can delete saved data if the app isn't opened for a while.</p>
+        <div class="iphone-buttons">
+          <button type="button" class="primary-button hidden" id="iphone-backup">Save full backup with photos</button>
+          <button type="button" class="plain-button" id="iphone-warning-ok">Got it</button>
+        </div>
       </div>
       <!-- v25: one gentle "send feedback?" card, about a week after first use. Filled by renderFeedbackCard(). -->
       <div class="card notice-card feedback-card hidden" id="feedback-card" role="note"></div>
@@ -4198,7 +4198,8 @@
           <ul>
             <li>Open the app's web address in Chrome, then use the menu (⋮) and choose <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
             <li>It works with no internet. Updates arrive next time you open it online; you may need to close and reopen it once.</li>
-            <li><strong>On an iPhone</strong>, use Safari's Share button → <strong>Add to Home Screen</strong>. This matters: iPhones can clear a website's saved data (photos included) if it isn't opened for a week, but not for apps added to the home screen.</li>
+            <li id="help-iphone-install"><strong>On an iPhone or iPad</strong>, install before adding your models. In Safari, tap Share (on newer iPhones, the three dots first), then <strong>Add to Home Screen</strong>. Leave <strong>Open as Web App</strong> on and open Minifolio from the new icon. If you've already added anything of your own (models, recipes, paints and so on), first <strong>Save full backup with photos</strong>, then restore it from the new icon (<strong>Settings → Backups → Restore backup</strong>): it doesn't move across by itself. Installing matters because Safari can clear a website's saved data (photos included) if it isn't opened for a week, but not for apps added to the Home Screen.</li>
+            <li id="help-iphone-inapp">A link opened inside another app may need <strong>Open in Safari</strong> first.</li>
           </ul>
         </details>
         <details>
@@ -4509,7 +4510,7 @@
 
   <!-- v21.4: all the app's code now lives in app.js (it used to be written right here).
        It's loaded in the same spot, at the very end, so it runs after the page is built, as before.
-       The "?v=234" makes phones fetch the new file after an update instead of an old saved one.
+       The "?v=235" makes phones fetch the new file after an update instead of an old saved one.
        v28: colour.js (the colour maths for Colour ideas) loads just before it. It only adds one name,
        MinifolioColour, and does nothing until app.js asks.
        v31: schemes.js (the starter colour schemes, plain data) loads between them. It only adds two names,
@@ -4522,18 +4523,18 @@
        names, MENTOR_PARTS, MENTOR_TECHNIQUES and MENTOR_TIPS, and does nothing until app.js asks.
        G2a: guides-groups.js (the Guides topic groups, plain data) loads after guides-data.js. It only adds one
        name, GUIDE_GROUPS, and does nothing until app.js asks. -->
-  <script src="colour.js?v=234"></script>
-  <script src="schemes.js?v=234"></script>
-  <script src="detail-recipes.js?v=234"></script>
-  <script src="basing-tips.js?v=234"></script>
-  <script src="mentor-tips.js?v=234"></script>
-  <script src="guides-data.js?v=234"></script>
-  <script src="guides-groups.js?v=234"></script>
-  <script src="mentor-data.js?v=234"></script>
-  <script src="mentor-engine.js?v=234"></script>
-  <script src="where-to-buy.js?v=234"></script>
-  <script src="photo-editor.js?v=234"></script>
-  <script src="changelog.js?v=234"></script>
-  <script src="app.js?v=234"></script>
+  <script src="colour.js?v=235"></script>
+  <script src="schemes.js?v=235"></script>
+  <script src="detail-recipes.js?v=235"></script>
+  <script src="basing-tips.js?v=235"></script>
+  <script src="mentor-tips.js?v=235"></script>
+  <script src="guides-data.js?v=235"></script>
+  <script src="guides-groups.js?v=235"></script>
+  <script src="mentor-data.js?v=235"></script>
+  <script src="mentor-engine.js?v=235"></script>
+  <script src="where-to-buy.js?v=235"></script>
+  <script src="photo-editor.js?v=235"></script>
+  <script src="changelog.js?v=235"></script>
+  <script src="app.js?v=235"></script>
 </body>
 </html>
