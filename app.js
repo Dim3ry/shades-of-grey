@@ -25575,13 +25575,13 @@
     // ================= UPDATES TAB: CHANGE HISTORY AND FEEDBACK =================
     // WHEN YOU RELEASE AN UPDATE: add a new entry at the TOP of this list, and change
     // APP_VERSION to match. (Also bump VERSION in sw.js, so phones fetch the new copy, and the
-    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=233".
+    // "?v=" number on ALL FIFTEEN script lines in index.html (mentor-looks, early, colour, schemes, detail-recipes, basing-tips, mentor-tips, guides-data, guides-groups, mentor-data, mentor-engine, where-to-buy, photo-editor, changelog, app), e.g. "app.js?v=234".
     // The v21.4, v39 to v42 and the newest tests check.)
     // The Updates page shows only the newest UPDATES_SHOWN big entries and SMALL_SHOWN small ones (v45, UD1), so older ones can simply be
     // deleted from the bottom of the list: the full history is kept outside this public repo.
     const UPDATES_SHOWN = 5;   // UD1: this many big entries show as Highlights
     const SMALL_SHOWN = 10;    // UD1: and this many small ones sit in the Smaller fixes fold-out
-    const APP_VERSION = "v233";
+    const APP_VERSION = "v234";
     // VN1: the number people read. The internal number (APP_VERSION, sw.js, ?v=) stays "vNNN" so updates still reach phones.
     // Before launch: v184 shows 0.18.4, v99 shows 0.9.9, v5 shows 0.0.5, v19.1 shows 0.19.1. The launch version (LAUNCH_VERSION, the
     // bump that made 1.0) shows 1.0; each later bump shows 1.0.1, 1.0.2 and so on. To start 1.1 later, change this function.
@@ -26002,13 +26002,19 @@
     // ================= v27: COUNTING VISITS (anonymous, no cookies) =================
     // To learn roughly how many people open Minifolio, each time the app starts it asks GoatCounter
     // (goatcounter.com, a small privacy-friendly counting service) for ONE tiny 1x1 picture, the
-    // "tracking pixel" way of counting. That request is all that is sent: no cookies, nothing saved
-    // on the device, no account or ID, and nothing from the person's units, recipes, photos or settings.
+    // "tracking pixel" way of counting (VC1 adds a second one once a month, below). No cookies, no account
+    // or ID, and nothing from the person's units, recipes, photos or settings.
     // It is a picture and not a script, so the Content Security Policy only had to allow that one
     // picture address (img-src); script-src and connect-src are unchanged.
     //   - Only counts when the app runs from minifolio.app (never on a test or local copy).
     //   - The picture is asked for without telling GoatCounter which page it came from (no referrer).
     //   - One count per start-up, never from the other-window sync or a redraw.
+    //   - VC1: MONTHLY DEVICE COUNT. A visit count is not a number of users, so at the first start-up of each
+    //     calendar month (the device's own date) one extra picture is asked for with the path "monthly-user"
+    //     and no link tag. GoatCounter's pixel help says `p` is the "page path or event name"; its server puts
+    //     a slash on the front, so the dashboard row is "/monthly-user". Only the month ("2027-01") is saved,
+    //     under its own storage name, and only once the picture has loaded, so a start with no internet tries
+    //     again next time. It is not in settings, backups or exports. Any other saved value means not counted.
     //   - No internet: the request just fails and nothing else happens (sw.js leaves it alone).
     //   - Settings -> Counting visits switches it off. The choice is settings.countVisits: only an
     //     explicit false means off (saved settings, so no DATA_VERSION change; older versions keep it).
@@ -26037,6 +26043,7 @@
     const COUNTER_CODE = "dim3ry";
     const COUNTER_URL = "https://" + COUNTER_CODE + ".goatcounter.com/count";
     const COUNTED_HOSTS = ["minifolio.app"];
+    const COUNTED_MONTH_KEY = "shades-of-grey-counted-month";   // VC1
     let visitCounted = false;
     function countingIsOn() { return settings.countVisits !== false; }
     function countingHere() { return COUNTED_HOSTS.includes(location.hostname); }
@@ -26044,16 +26051,30 @@
     function countThisVisit() {
       if (visitCounted || !countingIsOn() || !countingHere()) return false;
       visitCounted = true;
+      const tag = linkTag();
+      askCounter("?p=" + encodeURIComponent("/") + (tag ? "&q=" + encodeURIComponent("campaign=" + tag) : ""));
+      countThisMonth();
+      return true;
+    }
+    // Asks GoatCounter for its picture. loaded runs only if the picture arrives.
+    function askCounter(query, loaded) {
       try {
         const pixel = new Image();
         pixel.referrerPolicy = "no-referrer";
-        pixel.onload = pixel.onerror = () => {};
-        const tag = linkTag();
-        pixel.src = COUNTER_URL + "?p=" + encodeURIComponent("/")
-          + (tag ? "&q=" + encodeURIComponent("campaign=" + tag) : "")
-          + "&rnd=" + Math.random().toString(36).slice(2, 10);
+        pixel.onload = loaded || (() => {});
+        pixel.onerror = () => {};
+        pixel.src = COUNTER_URL + query + "&rnd=" + Math.random().toString(36).slice(2, 10);
       } catch (ignored) {}
-      return true;
+    }
+    // VC1: the once-a-month request. Only countThisVisit calls it, so it follows the same switch and address rules.
+    function countThisMonth() {
+      const now = new Date();
+      const month = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+      if (savedText(COUNTED_MONTH_KEY) === month) return;
+      askCounter("?p=" + encodeURIComponent("monthly-user"), () => {
+        if (!countingIsOn()) return;   // switched off while the picture was on its way
+        try { localStorage.setItem(COUNTED_MONTH_KEY, month); } catch (ignored) {}
+      });
     }
     // The tick box in Settings -> Counting visits.
     const countingBox = document.getElementById("count-visits");

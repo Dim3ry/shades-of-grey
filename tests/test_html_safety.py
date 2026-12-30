@@ -130,7 +130,8 @@ REVIEWED_URLS = {
     "dacfe45902fa": "download link: a blob: address the app makes",
     "9991c7aaa301": "feedback form: fixed address plus the app version",
     "e69efefb6805": "feedback form: fixed address plus the app version",
-    "26f6ac013b0c": "visit counter: fixed address, everything after it encoded",
+    # VC1: the picture moved into askCounter, shared with the monthly device count: query is fixed words passed through encodeURIComponent.
+    "7fad12fe3ee5": "visit counter: fixed address, everything after it encoded",
 }
 
 

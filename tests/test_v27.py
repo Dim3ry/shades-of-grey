@@ -97,7 +97,10 @@ def site_load(page, settings=None, units=None, url=SITE):
     # clear and put the old units and settings back. test_v46 then counted no visit, because Counting visits was still off from an
     # earlier step. With no app running while the storage is filled, nothing can write over it.
     page.goto(SITE_BASE + "privacy.html")
+    # VC1: the app also sends a "monthly-user" picture at the first start of a month. These tests are about the visit picture, so the
+    # device starts as already counted this month (tests/test_v234.py covers the monthly one).
     page.evaluate("""([u, s]) => { localStorage.clear();
+        const now = new Date(); localStorage.setItem('shades-of-grey-counted-month', now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
         if (u) localStorage.setItem('mini-tracker-models', JSON.stringify(u));
         if (s) localStorage.setItem('shades-of-grey-settings', JSON.stringify(s)); }""", [units, settings])
     clear_photos(page)
@@ -378,8 +381,9 @@ def main():
         counting = page.evaluate("() => ['privacy-counting', 'privacy-counting-extra', 'privacy-counting-switch'].map(i => document.getElementById(i).textContent).join(' ')   // v75: HELP-6 split this bullet in three")
         check("Privacy says what is counted and who gets it (GoatCounter, Ireland, Finland and Germany)",
               all(w in counting for w in ["GoatCounter", "Ireland", "Finland and Germany", "one tiny, empty picture"]), counting)
-        check("Privacy says what is NOT sent (cookies, device storage, account, units, recipes, photos, settings, referrer)",
-              all(w in counting for w in ["no cookies", "nothing is saved on your device", "no account or ID", "units, recipes, photos or settings", "which page you came from"]), counting)
+        # VC1: "nothing is saved on your device" stopped being true (the month of the last count is saved), so the wording changed
+        check("Privacy says what is NOT sent (cookies, account, units, recipes, photos, settings, referrer) and what is saved (the month)",
+              all(w in counting for w in ["no cookies", "month of the last count is saved on your device", "no account or ID", "units, recipes, photos or settings", "which page you came from"]), counting)
         check("Privacy is honest that the request carries the internet address and browser type, and that GoatCounter says it doesn't keep the address",
               "internet address and browser type" in counting and "doesn't keep the address" in counting, counting)
         check("Privacy says where it counts, that offline does nothing and where the switch is",
